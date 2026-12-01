@@ -26,7 +26,10 @@ const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x
 need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
 const conclusions = read('site/app/finance-conclusions.tsx');
 need(/General Trade and Wholesale clear the modeled 25%/.test(conclusions) && /Modern Trade \(24.71%\) and D2C \(22.97%\) also fall below/.test(conclusions) && /Marketplace 9.48% CM/.test(conclusions), 'Page 3 channel conclusion mismatch');
-for (const [source, id] of [[p1,'executive'],[p2,'performance'],[p3,'commercial'],[p4,'profitability'],[p5,'costing'],[p6,'resources'],[p7,'cash'],[p8,'forecast'],[p9,'controls'],[p10,'dashboard'],[read('site/app/excel/page.tsx'),'excel']]) need(source.includes('report="'+id+'"'), 'Detailed conclusion missing: '+id);
+for (const [source, id] of [[p1,'executive'],[p2,'performance'],[p3,'commercial'],[p4,'profitability'],[p5,'costing'],[p6,'resources'],[p7,'cash'],[p8,'forecast'],[p9,'controls'],[p10,'dashboard']]) need(source.includes('report="'+id+'"'), 'Detailed conclusion missing: '+id);
+const excel = read('site/app/excel/page.tsx');
+need(!/ManagementConclusion|Detailed conclusions/.test(excel), 'Excel route must not render detailed conclusions');
+need(excel.indexOf('className="excel-live-filebar"') > 0 && excel.indexOf('className="excel-live-filebar"') < excel.indexOf('className="excel-live-viewer"') && excel.indexOf('className="excel-live-viewer"') < excel.indexOf('className="excel-model-grid"'), 'Excel preview must precede workbook selection');
 need(/Standalone · Not Additive to Core P&amp;L/.test(p4) && /not additive to the core FY2025 company P&amp;L/.test(p4) && /SYNTHETIC REHEARSAL/.test(p4), 'Page 4 standalone boundary missing');
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
 need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovingRows.map((r) => r.sku).sort()) === JSON.stringify(['SKU018','SKU034','SKU035']), 'Page 5 source-driven slow-moving inventory mismatch');

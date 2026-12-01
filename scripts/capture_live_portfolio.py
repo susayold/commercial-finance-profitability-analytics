@@ -37,6 +37,31 @@ with sync_playwright() as p:
     if last is not None: raise last
     for name, route, key in routes:
         page.goto(address(route, 99), wait_until="domcontentloaded", timeout=45000)
+        if key == "excel":
+            viewer = page.locator(".excel-live-viewer")
+            cards = page.locator(".excel-model-card")
+            viewer.wait_for(timeout=20000)
+            cards.first.wait_for(timeout=20000)
+            assert page.get_by_role("heading", name="Detailed conclusions").count() == 0, name + ": retired conclusion remains"
+            assert page.locator('[data-conclusion="excel"]').count() == 0, name
+            assert cards.count() == 6, name + ": workbook selector incomplete"
+            assert page.locator(".excel-live-filebar").evaluate("(el) => el.getBoundingClientRect().top") < viewer.evaluate("(el) => el.getBoundingClientRect().top") < cards.first.evaluate("(el) => el.getBoundingClientRect().top"), name + ": preview must be above workbook selection"
+            assert "Evidence Boundary" not in page.locator("body").inner_text(), name
+            assert "\ufffd" not in page.locator("body").inner_text(), name
+            initial_src = viewer.locator("iframe").get_attribute("src")
+            cards.nth(1).click()
+            page.wait_for_function("(src) => document.querySelector('.excel-live-viewer iframe')?.getAttribute('src') !== src", arg=initial_src)
+            assert cards.nth(1).get_attribute("aria-pressed") == "true", name
+            cards.first.click()
+            page.wait_for_function("(src) => document.querySelector('.excel-live-viewer iframe')?.getAttribute('src') === src", arg=initial_src)
+            page.evaluate("document.fonts.ready")
+            page.wait_for_timeout(700)
+            page.evaluate("window.scrollTo(0,0)")
+            page.screenshot(path=str(out / (name + "-full.png")), full_page=True, animations="disabled", timeout=45000)
+            page.screenshot(path=str(out / (name + "-top.png")), animations="disabled", timeout=45000)
+            audit.append({"page":name,"url":page.url,"result":"PASS","workbooks":6,"preview_above_selector":True,"detailed_conclusions":False,"switching":"PASS"})
+            print("PASS:", name, page.url, flush=True)
+            continue
         panel = page.locator('[data-conclusion="' + key + '"]')
         panel.wait_for(timeout=20000)
         page.evaluate("document.fonts.ready")

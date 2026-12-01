@@ -1,5 +1,4 @@
 'use client';
-import ManagementConclusion from '../finance-conclusions';
 
 import { useState } from 'react';
 import { BarChart3, Download, ExternalLink, FileSpreadsheet } from 'lucide-react';
@@ -121,43 +120,6 @@ export default function ExcelShowcasePage() {
         </a>
       </header>
 
-      <section className="excel-library-intro" aria-labelledby="excel-library-title">
-        <div>
-          <span className="excel-library-eyebrow">EXCEL FINANCIAL MODEL LIBRARY</span>
-          <h1 id="excel-library-title">Six controlled workbooks. One integrated finance story.</h1>
-          <p>Start with the flagship FP&amp;A model, then open the specialist workbooks for management reporting, commercial profitability, working capital, costing and forecasting.</p>
-        </div>
-        <div className="excel-library-stats" aria-label="Excel model library statistics">
-          <span><strong>6</strong><small>workbooks</small></span>
-          <span><strong>99</strong><small>sheets</small></span>
-          <span><strong>55</strong><small>charts</small></span>
-        </div>
-      </section>
-
-      <section className="excel-model-grid" aria-label="Choose an Excel financial model">
-        {workbooks.map((workbook) => (
-          <button
-            key={workbook.id}
-            type="button"
-            className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active.id === workbook.id ? ' active' : ''}`}
-            onClick={() => setActiveId(workbook.id)}
-            aria-pressed={active.id === workbook.id}
-          >
-            <span className="excel-model-card-topline">
-              <span className="excel-model-badge">{workbook.flagship ? 'FLAGSHIP' : 'DEEP DIVE'}</span>
-              <span className="excel-model-meta">{workbook.sheets} sheets · {workbook.charts} charts</span>
-            </span>
-            <strong>{workbook.name}</strong>
-            <em>{workbook.role}</em>
-            <p>{workbook.purpose}</p>
-            <span className="excel-model-tags">
-              {workbook.tags.map((tag) => <span key={tag}>{tag}</span>)}
-            </span>
-          </button>
-        ))}
-      </section>
-
-      <ManagementConclusion report="excel" />
       <section className="excel-live-filebar" aria-label="Active Excel workbook controls">
         <div className="excel-live-file">
           <FileSpreadsheet size={22} />
@@ -184,8 +146,48 @@ export default function ExcelShowcasePage() {
       </section>
 
       <div className="excel-viewer-fallback">
-        Preview uses a chart-preserving Google Sheets conversion; the original Excel workbook remains the controlled download. Select any model above to switch the workbook without leaving the portfolio.
+        Preview uses a chart-preserving Google Sheets conversion; the original Excel workbook remains the controlled download. Select any model below to switch the workbook without leaving the portfolio.
       </div>
+
+      <section className="excel-library-intro" aria-labelledby="excel-library-title">
+        <div>
+          <span className="excel-library-eyebrow">EXCEL FINANCIAL MODEL LIBRARY</span>
+          <h1 id="excel-library-title">Six controlled workbooks. One integrated finance story.</h1>
+          <p>Start with the flagship FP&amp;A model, then open the specialist workbooks for management reporting, commercial profitability, working capital, costing and forecasting.</p>
+        </div>
+        <div className="excel-library-stats" aria-label="Excel model library statistics">
+          <span><strong>6</strong><small>workbooks</small></span>
+          <span><strong>99</strong><small>sheets</small></span>
+          <span><strong>55</strong><small>charts</small></span>
+        </div>
+      </section>
+
+      <section className="excel-model-grid" aria-label="Choose an Excel financial model">
+        {workbooks.map((workbook) => (
+          <button
+            key={workbook.id}
+            type="button"
+            className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active.id === workbook.id ? ' active' : ''}`}
+            onClick={() => {
+              setActiveId(workbook.id);
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }}
+            aria-pressed={active.id === workbook.id}
+          >
+            <span className="excel-model-card-topline">
+              <span className="excel-model-badge">{workbook.flagship ? 'FLAGSHIP' : 'DEEP DIVE'}</span>
+              <span className="excel-model-meta">{workbook.sheets} sheets · {workbook.charts} charts</span>
+            </span>
+            <strong>{workbook.name}</strong>
+            <em>{workbook.role}</em>
+            <p>{workbook.purpose}</p>
+            <span className="excel-model-tags">
+              {workbook.tags.map((tag) => <span key={tag}>{tag}</span>)}
+            </span>
+          </button>
+        ))}
+      </section>
+
     </main>
   );
 }
