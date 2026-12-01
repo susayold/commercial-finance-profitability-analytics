@@ -20,7 +20,7 @@ const d5 = json('site/data/generated/page5-costing.json');
 const d8 = json('site/data/generated/page8-forecast.json');
 const d9 = json('site/data/generated/page9-evidence.json');
 const d10 = json('site/data/generated/page10-dashboard.json');
-need(/RECOMMENDATION/.test(p1) && /Recommend the Base plan/.test(p1) && /OOS BACKTEST PASS/.test(p1) && /GATE A OPEN/.test(p1), 'Page 1 recommendation/evidence boundary mismatch');
+need(/RECOMMENDATION/.test(p1) && /Recommend the Base plan/.test(p1) && /Historical out-of-sample backtest passed on simulated data/.test(p1) && /live forecast accuracy has not been validated/.test(p1) && /not statutory EBITDA/.test(p1) && !/Evidence Boundary|className="exec1-evidence"/.test(p1), 'Page 1 recommendation, disclosure or retired panel mismatch');
 need(/separate from the canonical FY2025 Base scenario/.test(p2), 'Page 2 comparator boundary missing');
 const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x.channel).sort();
 need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
