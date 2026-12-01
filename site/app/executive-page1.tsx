@@ -11,7 +11,7 @@ const signedPct = (v: number) => `${v >= 0 ? '+' : ''}${one(v)}%`;
 function ContextStrip() {
   const items = [
     [CalendarDays, 'Period', page1Data.period], [FileCheck2, 'Planning Case', 'Base'], [FileCheck2, 'Review Type', 'Management Review'],
-    [Coins, 'Evidence', 'Simulated / Derived'], [ShieldCheck, 'Currency', 'VND bn'], [Clock3, 'Historical OOS', 'PASS'],
+    [Coins, 'Data type', 'Simulated / Derived'], [ShieldCheck, 'Currency', 'VND bn'], [Clock3, 'Historical OOS', 'PASS'],
   ] as const;
   return <div className="exec1-context">{items.map(([Icon, label, value]) => <div key={label}><Icon size={24} /><span><small>{label}</small><b>{value}</b></span></div>)}</div>;
 }

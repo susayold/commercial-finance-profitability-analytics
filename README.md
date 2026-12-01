@@ -70,7 +70,7 @@ The release contract records a **tested source freeze, stable metadata anchor an
 
 These are **PROXY_DERIVED** outputs from the controlled VietNova case, not reported results of a real company.
 
-## Forecast evidence — what is proven
+## Forecast backtesting
 
 The project includes a true **rolling-origin out-of-sample revenue backtest** over the 36-month simulated/derived history from 2023-01 to 2025-12. Each forecast is generated using only information available through its historical origin; target actuals are attached afterward for scoring.
 
@@ -161,7 +161,7 @@ The Monthly Business Review uses **decision → owner → value equation → gua
 
 See [reports/MONTHLY_BUSINESS_REVIEW_FINANCE_ANALYST_2026-08-30.md](reports/MONTHLY_BUSINESS_REVIEW_FINANCE_ANALYST_2026-08-30.md).
 
-## Evidence boundary
+## Data scope and limitations
 
 The repository separates evidence classes instead of blending them:
 

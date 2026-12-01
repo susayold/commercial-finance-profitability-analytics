@@ -90,7 +90,7 @@ const reportPages = [
   ['Resources', 'resources'],
   ['Cash & WC', 'cash'],
   ['Forecast', 'forecast'],
-  ['Evidence', 'evidence'],
+  ['Controls', 'evidence'],
 ] as const;
 
 export default function ExcelShowcasePage() {
