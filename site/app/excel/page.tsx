@@ -1,4 +1,5 @@
 'use client';
+import ManagementConclusion from '../finance-conclusions';
 
 import { useState } from 'react';
 import { BarChart3, Download, ExternalLink, FileSpreadsheet } from 'lucide-react';
@@ -156,6 +157,7 @@ export default function ExcelShowcasePage() {
         ))}
       </section>
 
+      <ManagementConclusion report="excel" />
       <section className="excel-live-filebar" aria-label="Active Excel workbook controls">
         <div className="excel-live-file">
           <FileSpreadsheet size={22} />

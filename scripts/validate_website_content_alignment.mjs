@@ -24,7 +24,9 @@ need(/RECOMMENDATION/.test(p1) && /Recommend the Base plan/.test(p1) && /Histori
 need(/separate from the canonical FY2025 Base scenario/.test(p2), 'Page 2 comparator boundary missing');
 const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x.channel).sort();
 need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
-need(/Modern Trade, Marketplace and D2C are below/.test(p3) && !/Wholesale is below/.test(p3), 'Page 3 takeaway mismatch');
+const conclusions = read('site/app/finance-conclusions.tsx');
+need(/General Trade and Wholesale clear the modeled 25%/.test(conclusions) && /Modern Trade \(24.71%\) and D2C \(22.97%\) also fall below/.test(conclusions) && /Marketplace 9.48% CM/.test(conclusions), 'Page 3 channel conclusion mismatch');
+for (const [source, id] of [[p1,'executive'],[p2,'performance'],[p3,'commercial'],[p4,'profitability'],[p5,'costing'],[p6,'resources'],[p7,'cash'],[p8,'forecast'],[p9,'controls'],[p10,'dashboard'],[read('site/app/excel/page.tsx'),'excel']]) need(source.includes('report="'+id+'"'), 'Detailed conclusion missing: '+id);
 need(/Standalone · Not Additive to Core P&amp;L/.test(p4) && /not additive to the core FY2025 company P&amp;L/.test(p4) && /SYNTHETIC REHEARSAL/.test(p4), 'Page 4 standalone boundary missing');
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
 need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovingRows.map((r) => r.sku).sort()) === JSON.stringify(['SKU018','SKU034','SKU035']), 'Page 5 source-driven slow-moving inventory mismatch');

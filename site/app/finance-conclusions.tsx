@@ -1,0 +1,558 @@
+'use client';
+import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import './finance-conclusions.css';
+
+const reports = {
+  "executive": {
+    "headline": "Approve the Base plan, with explicit cash and margin conditions.",
+    "verdict": "Base is the operating anchor, not an unconditional growth target. Manage the downside before committing incremental spending, and promote Upside only after operating performance supports it.",
+    "findings": [
+      [
+        "Base economics",
+        "VND 82.51bn revenue · 15.63% EBITDA proxy margin",
+        "Base combines VND 26.92bn gross profit with VND 12.90bn EBITDA proxy. This supports a planning case with a positive operating cushion, provided controllable costs and working capital remain disciplined."
+      ],
+      [
+        "Downside asymmetry",
+        "Revenue −6.8% · EBITDA proxy −72.9% vs Base",
+        "Downside revenue falls to VND 76.91bn while EBITDA proxy falls to VND 3.49bn; margin compresses to 4.54%. A relatively small sales shock can destroy a much larger share of modeled earnings. Volume growth alone is not a sufficient decision criterion."
+      ],
+      [
+        "Cash conversion",
+        "54 days Base → 68 days Downside",
+        "The 14-day increase in CCC signals more cash tied up in the operating cycle. Growth should be conditional on receivables collection and inventory quality, not merely the income statement."
+      ],
+      [
+        "Upside opportunity",
+        "VND 17.45bn EBITDA proxy · 48-day CCC",
+        "Upside shows what a favorable combination of margin, revenue and cash conversion can deliver. It is a conditional opportunity, not a guaranteed result or a reason to pre-commit the spending envelope."
+      ],
+      [
+        "Capital allocation",
+        "VND 4.35bn fixed promotion budget",
+        "Reallocation is modeled to produce VND 55m incremental contribution without raising the total budget. This is a targeted improvement hypothesis; realized value must be checked after execution."
+      ]
+    ],
+    "actions": [
+      [
+        "CFO / FP&A",
+        "Retain Base; review margin and cash together.",
+        "EBITDA proxy margin ≥15% and CCC ≤58 days; escalate if either fails for two consecutive reviews."
+      ],
+      [
+        "Commercial Finance",
+        "Reallocate promotion spend and stop value-destructive campaigns.",
+        "ROI and contribution margin ≥25%; review at monthly close."
+      ],
+      [
+        "AR / Supply-chain Finance",
+        "Collect overdue balances and reduce slow inventory without cutting service.",
+        "DSO no more than Base +5 days; service level ≥95%; review weekly."
+      ]
+    ],
+    "note": "The financial outcomes are modeled using simulated inputs. EBITDA proxy is not statutory EBITDA, and the historical forecast test does not establish live forecast accuracy."
+  },
+  "performance": {
+    "headline": "Revenue recovery is visible, but margin and cost reconciliation determine the quality of the result.",
+    "verdict": "Distinguish the canonical planning case from simulated management-close actuals. Investigate the revenue gap and controllable-cost bridge before interpreting margin or issuing revised performance guidance.",
+    "findings": [
+      [
+        "Sales performance",
+        "VND 80.11bn simulated actual revenue",
+        "Actual is about VND 4.49bn (5.3%) below budget, VND 2.40bn (2.9%) below forecast, but VND 8.96bn (12.6%) above prior year. The business shows modeled year-on-year growth while missing planned sales."
+      ],
+      [
+        "Gross margin",
+        "33.27% simulated actual gross margin",
+        "Actual gross profit of VND 26.65bn supports a margin of about 33.27%. Review the underlying price, volume, mix and COGS movements rather than assuming revenue misses automatically imply deteriorating gross margin."
+      ],
+      [
+        "Operating leverage",
+        "VND 12.13bn simulated actual EBITDA proxy",
+        "Using actual gross profit less detailed OPEX of VND 14.52bn, the actual comparator produces about 15.15% EBITDA proxy margin. This is separate from the canonical Base result of VND 12.90bn and 15.63%."
+      ],
+      [
+        "Commercial economics",
+        "VND 18.06bn actual contribution · ~22.54% margin",
+        "Contribution deducts commercial costs and measures a different economic lens from EBITDA proxy. It is useful for channel decisions, but must not be added to or deducted again from EBITDA proxy."
+      ],
+      [
+        "Reconciliation priority",
+        "+VND 496.2m detailed-to-core OPEX difference",
+        "Detailed planning spend exceeds the core P&L implied controllable OPEX measure. Resolve timing, accounts and scope mappings with a documented bridge before claiming fully reconciled operating performance."
+      ]
+    ],
+    "actions": [
+      [
+        "FP&A",
+        "Bridge actual-to-budget and forecast variances by driver; separate volume, price and residual mix.",
+        "Monthly close; compare like-for-like periods and versions."
+      ],
+      [
+        "Finance Control",
+        "Map detailed OPEX to core P&L and resolve the open difference.",
+        "Require zero unexplained balance before accepting the bridge."
+      ],
+      [
+        "Commercial Finance",
+        "Investigate contribution-margin leakage by customer, channel and SKU.",
+        "Prioritize the largest unfavorable contribution movements; validate actions after close."
+      ]
+    ],
+    "note": "Actual, budget and forecast figures here are simulated ledger comparators. They are not historical financial statements of a real employer."
+  },
+  "commercial": {
+    "headline": "Shift the fixed budget toward contribution, not gross sales.",
+    "verdict": "General Trade and Wholesale clear the modeled 25% contribution-margin hurdle. Treat weaker channels and promotions selectively; maintain price and customer economics before funding additional volume.",
+    "findings": [
+      [
+        "Channel economics",
+        "Marketplace 9.48% CM vs 25% hurdle",
+        "Marketplace is the weakest of the five modeled channels; its 12% fee assumption and 7.40% gross-to-net leakage demand a specific cost and pricing review. Modern Trade (24.71%) and D2C (22.97%) also fall below the hurdle."
+      ],
+      [
+        "Revenue quality",
+        "VND 4.68bn gross-to-net leakage",
+        "The simulated sales ledger moves from VND 84.79bn gross sales to VND 80.11bn net revenue. Gross-to-net leakage is approximately 5.52% of gross sales. Review discounts and returns before describing gross revenue growth as value creation."
+      ],
+      [
+        "Promotion discipline",
+        "3 approved · 5 rejected · 4 negative-contribution cases",
+        "The eight cases show that positive revenue lift can coexist with negative incremental contribution. E07 has positive contribution but only 23.12% ROI and misses the 25% hurdle. Scale approved cases only after verifying incremental margins and post-event results."
+      ],
+      [
+        "Pricing trade-offs",
+        "Four positive modeled contribution changes; two negative",
+        "The P04 Wholesale price test gives the largest modeled increase (~VND 376m), while the P05 Marketplace discount test destroys about VND 265m. Use controlled pricing tests and realized volume response before rolling out changes."
+      ],
+      [
+        "Budget decision",
+        "VND 55m modeled incremental contribution",
+        "Under the unchanged VND 4.35bn envelope, the proposed allocation adds VND 150m to General Trade and VND 100m to Modern Trade, funded by reductions across the other three channels. Validate marginal ROI and retain a cap on total spend."
+      ]
+    ],
+    "actions": [
+      [
+        "Commercial Finance",
+        "Implement the fixed-envelope reallocation as a monitored pilot.",
+        "ROI ≥25% and CM ≥25%; review contribution impact at next close."
+      ],
+      [
+        "Revenue Growth Manager",
+        "Reject negative-contribution promotions; redesign below-hurdle cases.",
+        "Use incremental contribution after fees, discounts and fulfillment rather than revenue lift alone."
+      ],
+      [
+        "Channel Leads",
+        "Audit Marketplace fees, discounts and returns; retest selective price changes.",
+        "Monitor volume response, gross-to-net rate and contribution by channel."
+      ]
+    ],
+    "note": "Channel and promotion results are simulated / derived. Budget uplift is a modeled estimate, not a realized business saving."
+  },
+  "profitability": {
+    "headline": "Prioritize customers by after-working-capital contribution, not sales rank.",
+    "verdict": "A high-revenue account is not automatically a high-value customer. Use a combined contribution and cash-cost view to decide whether to protect, renegotiate or selectively reduce account investment.",
+    "findings": [
+      [
+        "Portfolio economics",
+        "VND 103.2bn contribution → VND 100.1bn after WC cost",
+        "The 24-customer rehearsal includes about VND 3.1bn of working-capital cost. The roughly 1.2-percentage-point margin impact shows why commercial value should be evaluated after funding receivables."
+      ],
+      [
+        "Account exception",
+        "C06: VND 14.4bn net sales · VND 1.75bn after-WC contribution",
+        "The Modern Trade national account has only 14.58% contribution margin and approximately 89 days DSO. Its VND 350m working-capital cost lowers contribution from VND 2.10bn to VND 1.75bn; protect the relationship only with improved economics."
+      ],
+      [
+        "Channel contrast",
+        "D2C: short payment cycle; Modern Trade: higher cash use",
+        "The rehearsal shows D2C accounts with approximately seven-day DSO, while many Modern Trade accounts have approximately 75-day DSO. The difference makes payment terms, service cost and trade-spend discipline central to customer selection."
+      ],
+      [
+        "Concentration",
+        "28.6% top-five sales share · 30.9% top-five value share",
+        "The two rankings are not interchangeable. Monitor exposure to large customers separately from dependence on accounts creating the highest after-WC value."
+      ],
+      [
+        "Strategic accounts",
+        "7 designated strategic accounts",
+        "Strategic importance can justify a review rather than automatic rejection, but should not override the need for a documented margin and cash improvement plan."
+      ]
+    ],
+    "actions": [
+      [
+        "Key Account Manager / Finance",
+        "Renegotiate C06 payment terms, trade spend and service costs.",
+        "Review post-WC contribution and DSO before protecting incremental volume."
+      ],
+      [
+        "Commercial Finance",
+        "Build quarterly customer value tiers based on after-WC contribution and concentration.",
+        "Review changes in economic rank and cash-cost drivers."
+      ],
+      [
+        "Sales / Credit Control",
+        "Protect profitable short-cycle accounts and review high-DSO contracts.",
+        "Track renewal economics, payment behavior and concentration."
+      ]
+    ],
+    "note": "This is a separate 24-customer synthetic rehearsal. Its results must not be aggregated with or forced to reconcile to the core management P&L."
+  },
+  "costing": {
+    "headline": "Material-price variance is the dominant cost pressure; inventory exposure requires separate remediation.",
+    "verdict": "Prioritize sourcing and standard-cost review before generic cost reductions. The inventory snapshot also warrants a targeted stock-quality action plan rather than an across-the-board inventory cut.",
+    "findings": [
+      [
+        "Cost variance",
+        "+VND 249.4m unfavorable · +3.92%",
+        "The 36-SKU rehearsal compares VND 6.36bn standard COGS with VND 6.61bn modeled actual COGS. The modeled variance is adverse and calls for a driver-level investigation."
+      ],
+      [
+        "Driver decomposition",
+        "82% material price · 11.23% usage/yield · 6.77% conversion",
+        "Material-price effects contribute approximately VND 204.5m of the unfavorable variance, versus VND 28.0m usage/yield and VND 16.9m conversion. Procurement is the first investigation, followed by process and utilization checks."
+      ],
+      [
+        "Time profile",
+        "H2 variance +58.7% vs H1",
+        "The worsening second-half variance suggests the issue is not confined to a single month. Compare supplier quotes, standard-cost revisions and operating assumptions before deciding on corrective measures."
+      ],
+      [
+        "Inventory concentration",
+        "SKU034: 91.76% of gross inventory in this layer",
+        "The December costing snapshot contains VND 3.27bn gross inventory and VND 0.49bn modeled reserve. SKU034 dominates the balance; its extreme modeled DIO proxy is a stress signal requiring validation of sales run rate, stock grain and reserve assumptions."
+      ],
+      [
+        "Control quality",
+        "12 monthly bridges pass",
+        "The costing bridge reconciles the modeled material, usage/yield and conversion components across all 12 periods. It does not demonstrate actual plant efficiency or verified procurement savings."
+      ]
+    ],
+    "actions": [
+      [
+        "Procurement / Cost Finance",
+        "Review material-price drivers, supplier options and standard-cost assumptions.",
+        "Track material variance against standard at each close; separate price from usage effects."
+      ],
+      [
+        "Operations",
+        "Review yield, conversion assumptions and SKU-level variance.",
+        "Investigate repeated unfavorable deviations before revising standards."
+      ],
+      [
+        "Inventory / Supply Chain",
+        "Review SKU034 demand, reserve policy and disposition options.",
+        "Protect service level; verify modeled DIO and stock values before acting."
+      ]
+    ],
+    "note": "The costing model is a standalone 36-SKU rehearsal, not the core COGS ledger. No plant BOM, purchase order or production-hour data is claimed."
+  },
+  "resources": {
+    "headline": "Control non-payroll spend, protect productive capacity and resolve the OPEX bridge.",
+    "verdict": "Do not treat an apparent favorable OPEX variance as realized savings until the planning layer is mapped to the core P&L. Prioritize non-payroll commitments and independently review pending capital projects.",
+    "findings": [
+      [
+        "Cost structure",
+        "VND 14.516bn planning OPEX · 84.1% people cost",
+        "People cost of about VND 12.20bn is the largest planning category, while non-payroll OPEX is about VND 2.31bn. Separate structural payroll commitments from controllable external spending when designing cost actions."
+      ],
+      [
+        "Growth in spending",
+        "Q4 OPEX +26.3% vs Q1",
+        "Approximately 75.6% of the Q4-versus-Q1 increase is attributed to non-payroll spending in this model. A contract-level review of marketing, consulting and IT services is more targeted than blanket hiring cuts."
+      ],
+      [
+        "Headcount",
+        "87.7 average monthly headcount · 100 December closing",
+        "The planning snapshot indicates growing resource demand. OPEX per FTE is a cost-intensity measure, not proof of employee productivity; review staffing against output and service requirements."
+      ],
+      [
+        "Capital allocation",
+        "VND 6.55bn envelope · 58.74% modeled utilization",
+        "Six projects account for VND 3.85bn of modeled deployment. P-006 energy retrofit is the only pending project; the modeled 22-month payback alone does not establish an approved investment case."
+      ],
+      [
+        "Unresolved OPEX bridge",
+        "+VND 496.1m planning-to-core difference",
+        "Planning OPEX is about VND 14.516bn versus VND 14.019bn in the core P&L. Document the account, timing and scope mapping; leave the difference open rather than inserting an unsupported adjustment."
+      ]
+    ],
+    "actions": [
+      [
+        "Finance Control / FP&A",
+        "Resolve the OPEX bridge with account-level mapping and review approval.",
+        "Require a reconciled bridge and independently review exceptions."
+      ],
+      [
+        "Cost Center Owners",
+        "Review non-payroll commitments by vendor and business value.",
+        "Review monthly; track cost versus service outcomes, not just reductions."
+      ],
+      [
+        "Investment Committee",
+        "Keep P-006 pending until its assumptions, funding and benefits are reviewed.",
+        "Approve only after the project-level business case is documented."
+      ]
+    ],
+    "note": "Resource allocation is a separate simulated planning layer. The OPEX bridge remains open; no realized employer cost savings are claimed."
+  },
+  "cash": {
+    "headline": "Protect liquidity before pursuing growth; prioritize collections and inventory quality.",
+    "verdict": "Base is supportable within the modeled stress assumptions, while the Downside path breaches minimum cash. Move from monthly reporting to early intervention on receivables, inventory and funding headroom.",
+    "findings": [
+      [
+        "Cash tied up",
+        "VND 13.337bn operating working capital",
+        "Receivables of VND 10.789bn and inventory of VND 8.753bn absorb VND 19.542bn before VND 6.205bn of supplier funding. Working-capital release is therefore a material management lever."
+      ],
+      [
+        "Collection priority",
+        "VND 2.158bn of AR aged 61+ days (20%)",
+        "Approximately 45% of receivables are aged 31+ days. DSO is 38 days versus a 43-day guardrail. Prioritize the oldest balances and check payment promises before extending new credit."
+      ],
+      [
+        "Inventory discipline",
+        "VND 1.773bn reported slow-moving inventory",
+        "The core snapshot covers 12 SKUs, with a 46-day DIO proxy. SKU007 and SKU008 are the largest inventory bars; their combined carrying value is not automatically the same as the separately reported slow-moving amount. Reconcile the stock classification before setting disposal targets."
+      ],
+      [
+        "Supplier funding",
+        "VND 0.931bn overdue AP (15%)",
+        "DPO is 30 days, with overdue AP below the 20% escalation trigger. Preserve supplier relationships and optimize agreed terms rather than simply delaying payment."
+      ],
+      [
+        "Stress outcome",
+        "December headroom −VND 0.740bn",
+        "Downside ending cash is VND 0.460bn against the VND 1.2bn stress minimum; the first modeled breach occurs in October 2026. Additional working-capital use of VND 3.6bn is the largest adverse bridge item. Do not assume the modeled revolver is a real approved facility."
+      ]
+    ],
+    "actions": [
+      [
+        "AR Lead",
+        "Create weekly recovery plans for the 61+ day bucket.",
+        "DSO ≤43 days; review unresolved customer promises and credit limits."
+      ],
+      [
+        "Supply-chain Finance",
+        "Reconcile slow-stock values and develop SKU-specific reduction plans.",
+        "Maintain service level ≥95%; monitor DIO proxy and stock aging."
+      ],
+      [
+        "Treasury / CFO",
+        "Start contingency review before the minimum-cash breach.",
+        "Stress minimum cash VND 1.2bn; negative headroom triggers escalation; confirm facility terms before funding assumptions."
+      ]
+    ],
+    "note": "This 12-SKU cash snapshot and FY2026 stress model differ from the 36-SKU costing exercise and the separate VND 8.0bn long-range planning guardrail."
+  },
+  "forecast": {
+    "headline": "Use Base as the planning anchor, and make scenario upgrades conditional on margin and liquidity.",
+    "verdict": "The historical test supports a simple seasonal baseline on simulated history. Keep the live forecast claim and the long-range cash trajectory open until the required source snapshots and opening-state reconciliation exist.",
+    "findings": [
+      [
+        "Scenario economics",
+        "Downside EBITDA proxy declines ~72.9% vs Base",
+        "A revenue decline of approximately 6.8% in the FY2025 downside case produces a much larger earnings decline. The result reinforces the need to stress margin, OPEX and working-capital assumptions together."
+      ],
+      [
+        "Cash sensitivity",
+        "Base 54 days · Upside 48 days · Downside 68 days CCC",
+        "The current-landing scenarios show that earnings and cash can deteriorate at the same time. Upside needs both commercial execution and verified collections/inventory improvement."
+      ],
+      [
+        "Historical forecast method",
+        "65 origin-target pairs · 1.16–1.18% WAPE",
+        "The seasonal-naive 12-month model outperforms the trend and 50/50 ensemble challengers at 1-, 3- and 6-month horizons on simulated history. This justifies using it as the model benchmark, not a claim of real-company forecasting accuracy."
+      ],
+      [
+        "Three-year operating plan",
+        "6% Base revenue growth · 5% OPEX growth assumption",
+        "The driver-based plan combines revenue, margin, expense and working-capital assumptions. The implied Base CCC is 48 days versus 84 days under the long-range downside drivers; these are planning assumptions, not observed future outcomes."
+      ],
+      [
+        "Cash outlook limitation",
+        "VND 8.0bn long-range planning guardrail",
+        "The long-range cash path is withheld until opening cash and debt are reconciled. The guardrail is an assumption for scenario management, not a guaranteed minimum balance or an approved credit facility."
+      ]
+    ],
+    "actions": [
+      [
+        "FP&A Lead",
+        "Maintain versioned budget, latest estimate and forecast vintages.",
+        "Freeze and timestamp forecasts before close; compare against post-close actuals only."
+      ],
+      [
+        "Business Finance",
+        "Review the seven operating drivers; promote Upside only after performance clears agreed gates.",
+        "Monthly review with a quarterly scenario refresh."
+      ],
+      [
+        "Treasury / Finance Control",
+        "Reconcile opening cash and debt before publishing a three-year cash path.",
+        "Keep long-range liquidity output withheld until the bridge passes."
+      ]
+    ],
+    "note": "The rolling-origin result is from simulated historical operating data. Live forecast accuracy remains unvalidated; the three-year plan is an operating plan, not a valuation."
+  },
+  "controls": {
+    "headline": "The controlled analytical release is usable for portfolio review, with two material open items.",
+    "verdict": "Use the model and validation results within their stated analytical scopes. Passing controls demonstrates reproducibility and internal consistency, not production deployment or real-company performance.",
+    "findings": [
+      [
+        "Control status",
+        "55/55 core QA · 52/52 release-file checks · 18/18 scope checks",
+        "The reported release controls cover invoice identity, financial linkages, revenue dimensional ties, balance conventions and separation of historical actuals from scenarios. Preserve the source and review trail when changing presentation."
+      ],
+      [
+        "Scope separation",
+        "Core P&L, customer, costing, resource and stress layers",
+        "The standalone customer and costing rehearsals have different grains and financial universes. Combining them would create misleading totals even if individual calculations are correct."
+      ],
+      [
+        "Open financial reconciliation",
+        "+VND 496.1m OPEX planning-to-core bridge",
+        "This difference is explicitly recorded as an internal exception. Close it only when the accounts, periods and mapping rules reconcile and the resulting adjustment is reviewable."
+      ],
+      [
+        "Open external validation",
+        "Live forecast accuracy not established",
+        "A passed historical simulation is not a substitute for a genuine approved pre-close forecast and subsequent actuals. Obtain those records, version and timestamp them, then run the actual comparison."
+      ],
+      [
+        "Claim discipline",
+        "No realized savings or production SAP claims",
+        "Outputs are appropriate for showing finance analytics, modeling and controls. Realized business impact, statutory figures or production-system experience require separate real evidence."
+      ]
+    ],
+    "actions": [
+      [
+        "Finance Control",
+        "Complete the OPEX mapping and independently sign off the reconciliation.",
+        "Resolve the open difference; retain the before/after calculation and review record."
+      ],
+      [
+        "FP&A Lead",
+        "Capture approved forecast snapshots and matching close actuals.",
+        "No live accuracy statement until the data and validation gate pass."
+      ],
+      [
+        "Project Maintainer",
+        "Run source, link, UI and release tests on every published revision.",
+        "Record the deployed commit and preserve model/data provenance."
+      ]
+    ],
+    "note": "The QA counts describe the documented model release. They are not an audit opinion or a certification of a production finance system."
+  },
+  "dashboard": {
+    "headline": "Prioritize cash recovery, contribution quality and cost control in the next management cycle.",
+    "verdict": "The integrated scorecard supports the Base operating position, but the modeled downside and open reconciliation identify where management should spend its attention first.",
+    "findings": [
+      [
+        "Operating anchor",
+        "VND 82.51bn Base revenue · 15.63% EBITDA proxy margin",
+        "Base meets the modeled 15% margin guardrail and 54-day CCC is within the 58-day limit. Maintain the decision gates rather than treating the dashboard as a blanket approval."
+      ],
+      [
+        "Commercial priorities",
+        "3 of 5 channels below margin hurdle · 5 of 8 promotions rejected",
+        "The results point to selective channel and promotion allocation. The proposed VND 55m contribution improvement comes from reallocation of the fixed budget, not extra spending."
+      ],
+      [
+        "Working capital",
+        "VND 13.337bn operating WC · VND 2.158bn AR 61+",
+        "Receivables and slow inventory are immediate cash-management priorities. Negative downside headroom in October 2026 makes early intervention more important than waiting for year-end."
+      ],
+      [
+        "Costs and investment",
+        "+VND 249.4m modeled cost variance · +VND 496.1m open OPEX bridge",
+        "Material price contributes 82% of costing variance, and the resource-planning OPEX bridge is unresolved. Review procurement drivers and cost-center mapping before approving additional discretionary spend."
+      ],
+      [
+        "Planning and controls",
+        "FY2026–FY2028 plan; long-range cash withheld",
+        "The Base planning path shows modeled revenue and earnings growth. The live forecast accuracy and opening-cash limitations remain open; do not infer a liquidity guarantee from the earnings bars."
+      ]
+    ],
+    "actions": [
+      [
+        "AR / Supply Chain",
+        "Execute the overdue collection and slow-stock reduction priorities first.",
+        "Weekly cash call / S&OP; DSO and service-level guardrails."
+      ],
+      [
+        "Commercial Finance",
+        "Reallocate the fixed promotion budget and remove negative cases.",
+        "Monthly close; CM and ROI at least 25%."
+      ],
+      [
+        "FP&A / Finance Control",
+        "Resolve the open OPEX bridge; update scenarios and capture approved forecast vintages.",
+        "Before next close; review the Base margin / CCC decision gates."
+      ]
+    ],
+    "note": "The dashboard integrates the project's documented signals but does not add together the standalone analytical universes."
+  },
+  "excel": {
+    "headline": "Use the flagship model as the starting point, then audit the specialist workbooks.",
+    "verdict": "The library is structured to let a reviewer trace financial inputs, calculations, reporting and control outputs across six workbooks without treating every standalone model as a single consolidated ledger.",
+    "findings": [
+      [
+        "Workbook coverage",
+        "6 workbooks · 99 sheets · 55 charts",
+        "The flagship model covers integrated planning and performance. The five specialist workbooks provide focused reviews of MBR, commercial profitability, working capital, costing and forecasting."
+      ],
+      [
+        "Review sequence",
+        "From source inputs to controlled management outputs",
+        "Start with Actual / Budget / Forecast, management P&L and scenario outputs. Use the MBR workbook to understand how variance commentary becomes a decision, then open the relevant specialist workbook to review its drivers."
+      ],
+      [
+        "Excel techniques",
+        "Formula-driven modeling, variance bridges and reconciliation",
+        "Inspect cross-sheet links, formulas, assumptions, input validation and check rows. Confirm that the workbook's reporting outputs reconcile within the defined scope before treating a chart as a financial conclusion."
+      ],
+      [
+        "Use the right model",
+        "Commercial, cash, costing and forecast are distinct analyses",
+        "Commercial decisions require incremental contribution and ROI; cash decisions require AR/AP/inventory and stress outputs; costing requires a standard-to-actual bridge; forecast review requires versioning and backtest assumptions."
+      ],
+      [
+        "File integrity",
+        "Preview is not the original workbook",
+        "The embedded Google Sheets preview is intended for navigation and visual inspection. Download the source .xlsx for the definitive formula and formatting review; conversion may alter workbook behavior."
+      ]
+    ],
+    "actions": [
+      [
+        "Reviewer",
+        "Open the flagship and compare the P&L, working-capital and scenario summaries.",
+        "Check input assumptions, formula-driven outputs and check sheets."
+      ],
+      [
+        "Finance Analyst",
+        "Select the specialist workbook for the decision under review.",
+        "Confirm the data scope, calculation basis and relevant guardrails."
+      ],
+      [
+        "Model Maintainer",
+        "Use the original .xlsx for controlled changes and validate reconciliations before publishing.",
+        "Retain version history and distinguish source models from previews."
+      ]
+    ],
+    "note": "Workbook counts are those listed in the website library. The public preview is not a substitute for inspecting the original Excel files."
+  }
+} as const;
+
+export default function ManagementConclusion({ report }: { report: keyof typeof reports }) {
+  const data = reports[report];
+  return <section className="finance-conclusion" data-conclusion={report} aria-label="Detailed conclusions">
+    <div className="fincon-heading"><div><span>MANAGEMENT ASSESSMENT</span><h2>Detailed conclusions</h2></div><div className="fincon-heading-icon"><CheckCircle2 size={22} aria-hidden="true"/></div></div>
+    <div className="fincon-verdict"><div className="fincon-verdict-label"><ArrowUpRight size={18} aria-hidden="true"/> RECOMMENDATION</div><h3>{data.headline}</h3><p>{data.verdict}</p></div>
+    <h3 className="fincon-subheading">Key findings &amp; business implications</h3>
+    <div className="fincon-grid">{data.findings.map(([label,metric,explanation], i) => <article className="fincon-card" key={label}><div className="fincon-card-label"><span>{String(i+1).padStart(2,'0')}</span><h4>{label}</h4></div><strong className="fincon-metric">{metric}</strong><p>{explanation}</p></article>)}</div>
+    <h3 className="fincon-subheading">Recommended actions &amp; review criteria</h3>
+    <div className="fincon-actions">{data.actions.map(([owner,action,guardrail],i) => <article className="fincon-action" key={owner}><span className="fincon-rank">{i+1}</span><div><small>PROPOSED OWNER</small><b>{owner}</b></div><div><small>ACTION</small><p>{action}</p></div><div><small>REVIEW / TRIGGER</small><p>{guardrail}</p></div></article>)}</div>
+    <p className="fincon-note"><AlertCircle size={16} aria-hidden="true"/><span><b>Interpretation:</b> {data.note}</span></p>
+  </section>;
+}
