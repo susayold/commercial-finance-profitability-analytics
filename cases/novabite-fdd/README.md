@@ -34,6 +34,8 @@ python3 -B cases/novabite-fdd/cutoff/novabite_ap_grni.py --fixture cases/novabit
 
 The [reference output](cutoff/synthetic_ap_grni_result.json) is a training sensitivity, not evidence of how the original VND 250m inventory adjustment was composed. The [signed Cobham/Lockman purchase agreement, Exhibit A §§4–5](https://www.sec.gov/Archives/edgar/data/1493594/000119312511277426/d207460dex21.htm#:~:text=For%20goods%20received%20but%20not%20invoiced) illustrates a contract-specific treatment of GRNI and consistent NWC classification, not a term of the simulated NovaBite agreement.
 
+**Separate multi-PO control:** the [PO-to-GL reconciliation exercise](cutoff/PO_GL_RECONCILIATION.md) matches a scoped PO population, allocated GL balances and applied bank remittances. Its two-PO training case adds VND 50m to modeled buyer payment; missing evidence, duplicate allocations or a wrong payee return `OPEN`. The original workbook and the one-PO zero-change exercise above are unchanged.
+
 Both closing views use the **same cutoff, signed EV and NWC peg**. The difference comes from the balances that qualify at close, not a change to FY2025 earnings. Inventory explains **250m of the net 300m NWC reduction (83%)**.
 
 | Same-date closing line | Seller estimate | Buyer final | Impact on NWC |
