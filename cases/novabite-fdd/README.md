@@ -8,7 +8,7 @@
 
 **[Walk through the two price decisions](web/index.html#manager-review).** Trace the [supported synthetic +VND 50m adjustment](web/index.html?walkthrough=adjustment&workbook=scenario&sheet=Cutoff%20scenario&cell=D23#workbook) to the D23 formula, or [withhold price approval when a receipt is missing](web/index.html?walkthrough=hold&workbook=original&sheet=01_Tracker&cell=E12#workbook) and check original RQ-05. Both routes leave the original synthetic case evidence request open.
 
-**[Inspect the cutoff scenario workbook](web/index.html?workbook=scenario#workbook) or [download the XLSX](NovaBite_Cutoff_Scenario.xlsx).** The browser shows its two sheets and saved defaults, separate from the web simulation. In Excel, change C7:C9 to test PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
+**[Inspect the cutoff scenario workbook](web/index.html?workbook=scenario#workbook) or [download the XLSX](NovaBite_Cutoff_Scenario.xlsx).** The read-only browser inspector shows saved values, formulas and the pinned XLSX numeric/date formats. It marks C7:C9 as dropdowns editable in the downloaded companion workbook only, separate from the web simulation. In Excel, change C7:C9 to test PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
 

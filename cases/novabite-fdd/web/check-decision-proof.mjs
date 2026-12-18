@@ -96,7 +96,7 @@ function verifyProof(cfg) {
   assert.equal(candidate.length,2,'two explicit decision proof links required');
   assert.equal(new Set(candidate.map(a => a.get('data-walkthrough'))).size,2,'proof routes have distinct identifiers');
   const scripts = [...cfg.html.matchAll(/<script\b[^>]*>/gi)].map(m => tagAttributes(m[0]).get('src')).filter(Boolean);
-  assert.deepEqual(scripts,['workbook-data.js','scenario-workbook-data.js','model.js','app.js'],'local runtime scripts');
+  assert.deepEqual(scripts,['workbook-data.js','scenario-workbook-data.js','workbook-format-data.js','excel-display.js','model.js','app.js'],'local runtime scripts');
   assert.doesNotMatch(cfg.html,/<(?:iframe|embed|object)\b/i,'proof viewer must not import an embedded office service');
   const focus = [...cfg.html.matchAll(/<[a-z][a-z0-9-]*\b[^<>]*>/gi)]
     .map(m=>tagAttributes(m[0])).find(a=>a.get('id')==='formula-selection');

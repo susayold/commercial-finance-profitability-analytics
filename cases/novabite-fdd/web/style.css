@@ -155,3 +155,11 @@ footer{background:var(--navy);color:#c8d9e8;font-size:.88rem}
 .proof-current{margin-top:.75rem;border-left:3px solid #62839b;background:#edf4f8;padding:.5rem .65rem;color:var(--ink);font-size:.9rem}
 .proof-current a{font-weight:750}
 @media(max-width:700px){.proof-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.formula-block>.cell-metadata{padding:.36rem .67rem;border-top:1px solid #d2deea;color:#385268;font-size:.8rem;overflow-wrap:anywhere}
+.cell-metadata code{margin-left:.22rem;color:var(--ink)}
+.native-input-note{padding:.38rem .67rem;background:#fff1cd;color:#61390e;border-top:1px solid #e5c47f;font-size:.86rem;font-weight:650}
+.workbook-grid td button[data-numeric=true]{text-align:right;font-variant-numeric:tabular-nums}
+.workbook-grid td button[data-excel-input=true]{background:#fff1cd;color:#61390e;font-weight:750}
+.workbook-grid td button[data-excel-input=true][aria-pressed=true]{box-shadow:inset 0 0 0 2px #966423}

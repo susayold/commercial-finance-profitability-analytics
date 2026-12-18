@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="workbook-data.js"></script>
   <script defer src="scenario-workbook-data.js"></script>
+  <script defer src="workbook-format-data.js"></script>
+  <script defer src="excel-display.js"></script>
   <script defer src="model.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -155,7 +157,12 @@
           <p id="jump-warning" class="fine" role="status"></p>
           <p class="proof-current" id="proof-current" hidden><span id="proof-context"></span> <a href="#sensitivity" data-vi="Xem tình huống đang áp dụng">See applied what-if</a></p>
           <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
-            <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.1</strong></div>
+            <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.100</strong></div>
+            <div class="cell-metadata">
+              <span><span data-vi="Định dạng Excel">Excel format</span> <code id="selected-format">—</code></span>
+              <span><span data-vi="Giá trị lưu">Stored value</span> <code id="selected-raw">—</code></span>
+            </div>
+            <p class="native-input-note" id="native-input-note" hidden></p>
             <code id="selected-formula"></code>
           </div>
           <div class="scroll sheet-scroll" tabindex="0" aria-label="Workbook cell grid">
@@ -164,7 +171,7 @@
           <div class="pager"><button type="button" id="prev" data-vi="Trang trước">Previous rows</button><span id="page-status" aria-live="polite"></span><button type="button" id="next-page" data-vi="Trang sau">Next rows</button></div>
           <details class="source-details"><summary data-vi="Nguồn bản xem và giới hạn">Snapshot provenance and limits</summary>
             <p id="source-revision">Source: draft PR #2 at 2b57087.</p>
-            <p data-vi="Giá trị hiển thị là giá trị lưu trong XLSX. Bản xem không tính lại và không tái tạo đầy đủ định dạng Excel.">Values are cached in the XLSX. This viewer does not recalculate or reproduce all Excel formatting.</p>
+            <p data-vi="Bản xem giữ các định dạng số và ngày có trong tệp gốc, đồng thời hiển thị giá trị lưu riêng. Không tính lại và không cho chỉnh sửa trong trình duyệt. Chỉ các ô được mở khóa và có danh sách chọn trong tệp mô phỏng mới được đánh dấu là có thể chỉnh sửa trong Excel tải về.">The viewer preserves the observed number and date formats, with stored values shown separately. It does not recalculate or allow browser edits. Only unlocked dropdown cells in the separate scenario file are marked editable in downloaded Excel.</p>
             <p>XLSX SHA-256: <code id="source-hash">0e8d84ba2086aae1d021fd0cef9356a2338e28a6dac8b54866aaddfedd2a36a1</code></p>
           </details>
         </div>

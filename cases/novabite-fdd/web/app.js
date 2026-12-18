@@ -6,6 +6,7 @@
     scenario: { data: window.NOVABITE_SCENARIO_WORKBOOK, file: "../NovaBite_Cutoff_Scenario.xlsx", firstSheet: "Cutoff scenario", firstCell: "D23" },
   };
   const model = window.NOVABITE_MODEL;
+  const excelDisplay = window.NOVABITE_DISPLAY;
   const walkthroughs = Object.freeze({
     adjustment: { preset: 'both', book: 'scenario', sheet: 'Cutoff scenario', cell: 'D23' },
     hold: { preset: 'missing', book: 'original', sheet: '01_Tracker', cell: 'E12' },
@@ -112,11 +113,22 @@
     const [, col, row] = /^([A-Z]+)([0-9]+)$/.exec(address);
     return [columnIndex(col), Number(row)];
   }
-  function cellValue(value) {
-    if (value === null || value === undefined) return '—';
-    if (typeof value === 'number') return new Intl.NumberFormat(tr('en-US', 'vi-VN'), { useGrouping: false, maximumFractionDigits: 12 }).format(value);
-    if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-    return String(value);
+  function bookFormats() {
+    const metadata = window.NOVABITE_FORMATS?.[state.book];
+    return metadata && metadata.sha256 === workbooks[state.book]?.data?.sha256 ? metadata : null;
+  }
+  function cellDisplay(sheet, address, value) {
+    const metadata = bookFormats();
+    const formats = metadata?.sheets?.[sheet];
+    const code = metadata?.formats?.[formats?.numbers?.[address]] ?? 'General';
+    const raw = excelDisplay?.raw(value) ?? (value == null ? '' : String(value));
+    const valueText = excelDisplay?.display(value, code, {
+      locale: tr('en-US', 'vi-VN'), date1904: metadata?.date1904
+    }) ?? raw;
+    return {
+      code: metadata && excelDisplay ? code : tr('Unavailable', 'Không có dữ liệu'),
+      raw, valueText, control: excelDisplay ? formats?.controls?.[address] : null,
+    };
   }
 
   function renderWorkbookSource() {
@@ -151,6 +163,9 @@
       $('cell-address').value = '';
       $('selected-cell').textContent = '—';
       $('selected-value').textContent = '—';
+      $('selected-format').textContent = '—';
+      $('selected-raw').textContent = '—';
+      $('native-input-note').hidden = true;
       $('selected-formula').textContent = '';
       $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
       $('page-status').textContent = '';
@@ -181,7 +196,17 @@
     state.address = address;
     $('cell-address').value = address;
     $('selected-cell').textContent = state.sheet + '!' + address;
-    $('selected-value').textContent = cellValue(cell?.[0]);
+    const display = cellDisplay(state.sheet, address, cell?.[0]);
+    const blank = tr('Blank', 'Ô trống');
+    $('selected-value').textContent = display.valueText || blank;
+    $('selected-format').textContent = display.code;
+    $('selected-raw').textContent = display.raw || blank;
+    const inputNote = $('native-input-note');
+    inputNote.hidden = !display.control;
+    if (display.control) {
+      inputNote.textContent = display.control.label + ': ' + display.control.choices.join(' / ') + '. ' +
+        tr('Editable in downloaded Excel only.', 'Chỉ chỉnh sửa được trong Excel tải về.');
+    }
     $('selected-formula').textContent = cell?.[1] ?? (
       cell ? tr('Stored input or label · no formula', 'Giá trị nhập hoặc nhãn · không có công thức')
         : tr('Empty cell in the XLSX snapshot', 'Ô trống trong bản xem XLSX')
@@ -221,8 +246,12 @@
         button.type = 'button';
         button.dataset.address = address;
         button.dataset.calculated = Boolean(cell[1]);
-        button.textContent = cellValue(cell[0]);
-        button.setAttribute('aria-label', address + ': ' + button.textContent);
+        const display = cellDisplay(state.sheet, address, cell[0]);
+        button.textContent = display.valueText;
+        if (typeof cell[0] === 'number') button.dataset.numeric = 'true';
+        if (display.control) button.dataset.excelInput = 'true';
+        button.setAttribute('aria-label', address + ': ' + (display.valueText || tr('Blank', 'Ô trống')) +
+          (display.control ? '. ' + tr('Editable in downloaded Excel only.', 'Chỉ chỉnh sửa được trong Excel tải về.') : ''));
         button.setAttribute('aria-pressed', 'false');
         td.append(button);
       }
