@@ -66,7 +66,13 @@ In a disposable copy, keep Base and three closed months. Set **Finance Input G17
 
 Keep the combined input edits above and a June cap of VND 22m. June draws VND 12.84m. Changing July Base cap in **Finance Input J49** to VND 10m leaves VND 2.84m of opening debt above the new limit. At the exact opening-debt cap the forecast still ties; at VND 10m it withholds July onward, shows a generic data warning and does not assume any repayment. Reproduce this **existing limitation** with the same optional Node runtime: `node scripts/recalc_vietnova_facility_stepdown.mjs`.
 
-Next build target: show unused capacity, any required cure under the assumed terms, and the separate minimum-cash gap. Do not assume automatic repayment or refinancing. The workbook should only apply a dated, explicitly approved amount and tie the cash movement, remaining debt and next opening balance. Also make invalid Sales Input / closed-month actuals visibly distinct from a funding exception on CFO View.
+Next build target: show unused capacity, any required cure under the assumed terms, and the separate minimum-cash gap. Do not assume automatic repayment or refinancing. The workbook should only apply a dated, explicitly approved amount and tie the cash movement, remaining debt and next opening balance. The current update improves CFO messaging only; it does not build that repayment or refinancing workstream.
+
+### CFO View: show data readiness without hiding a known funding gap
+
+The CFO view labels the cutoff as the **requested** close count, checks whether the selected period inputs are usable, and does not describe a missing-input month as cleared. If June already has a confirmed cash shortfall and July inputs are missing, the primary action still calls for funding while the readiness banner identifies the input issue separately. In a partially verified path, the stated minimum shortfall rounds down: a verified VND 12.855376m lower bound is displayed as **≥12.8m**, not ≥12.9m. Complete paths retain the numeric amount.
+
+This change affects four cells on CFO View only. It does not change the cash forecast, calculation guards, accounting formulas, loan assumptions or charts. With the same optional Node runtime, run `node scripts/recalc_vietnova_cfo_readiness.mjs` to exercise the three cases (partial lower bound, known gap plus later missing sales, and a requested April close without receipts).
 
 ## Design references
 
