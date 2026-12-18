@@ -12,7 +12,7 @@ assert(fileArgs.length<=1 && fileArgs.every(x=>!x.startsWith("--")));
 const path=resolve(fileArgs[0]??"site/public/downloads/VietNova_FPA_Excel_v2.xlsx");
 const h=async()=>createHash("sha256").update(await readFile(path)).digest("hex");
 const sha=await h();
-assert.equal(sha, legacy ? "2abced932ff937974f15118b2843f22f94a1c8afc6e6edd87d473b436cd6044b" : "10195f7a6503ef91b9c892d93f2f649fb0ce3271e13822433581e0cc985321db");
+assert.equal(sha, legacy ? "2abced932ff937974f15118b2843f22f94a1c8afc6e6edd87d473b436cd6044b" : "0006dedce13c51940dbbafd11de65a351f93d0857463e42ab6a44f038a8cc356");
 const rp=process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const {FileBlob,SpreadsheetFile}=rp
  ? await import(createRequire(resolve(rp,"_resolve.cjs")).resolve("@oai/artifact-tool"))
@@ -127,7 +127,11 @@ for(const [i,fixture] of expected.entries()){
  reset();operations[i]();w.recalculate();
  const actual={action:get(q,"B17"),readiness:get(q,"C7"),cash:get(q,"D16"),cashFirst:get(q,"G16"),over:get(q,"M16"),postedJuly:get(fin,"J45"),repay:get(fin,"J40")};
  for(const [k,v] of Object.entries(actual)){
-   const e=k==="action"&&!legacy?fixture.after:fixture[k];
+   let e=k==="action"&&!legacy?fixture.after:fixture[k];
+   if(!legacy&&fixture.n==="active-July-cap-blank"){
+     if(k==="action") e="Kiểm tra hạn mức từng tháng của kịch bản trên Finance Input.";
+     if(k==="readiness") e="Kiểm tra hạn mức quay vòng";
+   }
    if(typeof e==="number")assert(typeof v==="number"&&Math.abs(e-v)<=.000001,fixture.n+"/"+k+": "+v);
    else assert.equal(v,e,fixture.n+"/"+k);
  }

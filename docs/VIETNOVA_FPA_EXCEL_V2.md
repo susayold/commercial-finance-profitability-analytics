@@ -93,6 +93,14 @@ In the combined DSO/DIO stress above, a June limit only VND 0.1 below the draw n
 
 With the optional spreadsheet runtime, run `node scripts/recalc_vietnova_cap_action.mjs` and `node scripts/recalc_vietnova_cfo_floor_tolerance.mjs`. The checks recalculate the workbook in memory; native Windows Excel is not verified.
 
+### CFO readiness: check the selected monthly facility limit
+
+The CFO banner rejects scenario labels other than **Base, Upside or Downside**, even if a wildcard such as `Bas*` matches a legacy lookup. A valid numeric zero is an intentional facility limit, not missing data. A blank or negative **selected forecast** cap is not evidence of a zero limit or of an excess: CFO View reports the facility input issue and the action points to **Finance Input**. Inactive scenarios and closed actual periods are outside this check. Enter caps as numbers, not pasted numeric-looking text; pasted text coercion is not covered by this report-only update.
+
+Confirmed cash action still comes first. When the only readiness issue is another cap input, a previously supported over-limit amount and its action remain visible separately from that warning. Existing Sales/Control readiness remains unchanged. The update changes only **CFO View C7 and B17**: no change to the facility formulas, financing assumptions, approved cases, cash math, charts, or the underlying Control validator. A prior month with unverified debt does not, by itself, make a typed cap invalid.
+
+Reproduce 18 readiness cases with the optional spreadsheet runtime: `node scripts/recalc_vietnova_cap_input_readiness.mjs`. Tests include Base/Upside/Downside, exact and wildcard scenario labels, blank/negative/zero caps, inactive and closed months, and a verified funding or excess signal in a different month. The script recalculates in memory without modifying the workbook.
+
 ## Design references
 
 Methodology only; no sample workbook, third-party data or assets are bundled: [ICAEW Twenty Principles](https://www.icaew.com/technical/technology/excel-community/20-principles-for-good-spreadsheet-practice-2024-edition), [FAST](https://fast-standard.org/the-fast-standard/), [IBCS notation](https://www.ibcs.com/ibcs-version-2-0/), [F1F9 corporate model examples](https://www.f1f9.com/example-models/) and [Korven budget-versus-actual example](https://korvenconsulting.com/budget-vs-actual-report). The [Wall Street Prep cash-flow example](https://www.wallstreetprep.com/knowledge/demystifying-the-13-week-cash-flow-model-in-excel/) informed discussion of liquidity controls, not the scope or calculations of a weekly model.
