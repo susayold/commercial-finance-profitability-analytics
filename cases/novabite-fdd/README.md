@@ -1,14 +1,29 @@
 # NovaBite Foods | Deal lead briefing
 
+## Run the tested draft locally
+
+1. [Download the pinned draft ZIP (ad0e640)](https://codeload.github.com/susayold/commercial-finance-profitability-analytics/zip/ad0e64011101f955379238a573ed4a877a4915d1). Extract it and open a terminal in the extracted repository folder, the one containing `cases/`.
+2. Start the local server:
+
+   ```sh
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
+
+   If your Windows Python launcher is `py`, use `py -3 -m http.server 8000 --bind 127.0.0.1` instead.
+3. Open [the local site](http://127.0.0.1:8000/cases/novabite-fdd/web/) in a desktop browser and choose **Review the decision**.
+
+[Draft site HTML source](web/index.html) shows the code on GitHub. Use the local address above to run the site.
+
 **Continue diligence. Hold price approval.** Under signed terms, modeled cash payable falls from **VND 26.450bn to 26.100bn**. The largest unresolved item is **VND 250m of buyer inventory adjustments**. Obtain the count and reserve evidence before approving the settlement.
 
-[**Open Excel in the browser**](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) · [**Download editable Excel**](NovaBite_FDD.xlsx) · [**Open review slides**](NovaBite_Deal_Review.pptx) · [Request log](request-log.md) · [Public deal benchmark](public-benchmark.md)
+- **Supported synthetic adjustment:** The first review path opens the D23 formula and shows **VND 50m** of additional NWC, a modeled payment of **VND 26,150m**, and a **VND 300m downward** true-up. In the simulator, **PO A only** returns **VND 26,100m** with a **VND 350m downward** true-up.
+- **Missing goods receipt:** The second path withholds the modeled payable and true-up and opens the original tracker at **01_Tracker!E12 (RQ-05 OPEN)**. Neither path closes the evidence request, updates Excel, or approves settlement.
 
-**Open the [draft Deals website](web/index.html).** From a local checkout, run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/cases/novabite-fdd/web/`. Start with **Both POs supported** (26,150m buyer payable, −300m true-up), then switch to **PO A only** (26,100m, −350m) or **Missing goods receipt** (no modeled payable or true-up). The workbook inspector shows native formulas and cached figures from the exact draft XLSX at 2b57087, including RQ‑05 OPEN. The older published Excel viewer linked above is a different snapshot. The browser scenarios are separate synthetic exercises and do not update Excel or approve settlement.
+[Download the original Excel workpaper](NovaBite_FDD.xlsx) · [Download the separate cutoff scenario XLSX](NovaBite_Cutoff_Scenario.xlsx) · [Review slides](NovaBite_Deal_Review.pptx) · [Request log](request-log.md) · [Public deal benchmark](public-benchmark.md)
 
-**[Walk through the two price decisions](web/index.html#manager-review).** Trace the [supported synthetic +VND 50m adjustment](web/index.html?walkthrough=adjustment&workbook=scenario&sheet=Cutoff%20scenario&cell=D23#workbook) to the D23 formula, or [withhold price approval when a receipt is missing](web/index.html?walkthrough=hold&workbook=original&sheet=01_Tracker&cell=E12#workbook) and check original RQ-05. Both routes leave the original synthetic case evidence request open.
+The read-only workbook inspector shows saved values, native formulas and the pinned XLSX number and date formats. In the downloaded companion workbook, C7:C9 control PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
-**[Inspect the cutoff scenario workbook](web/index.html?workbook=scenario#workbook) or [download the XLSX](NovaBite_Cutoff_Scenario.xlsx).** The read-only browser inspector shows saved values, formulas and the pinned XLSX numeric/date formats. It marks C7:C9 as dropdowns editable in the downloaded companion workbook only, separate from the web simulation. In Excel, change C7:C9 to test PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
+[Archived Pages Excel preview](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) is a superseded snapshot: its RQ-05 still shows `CLOSED`. Use the pinned draft above for the current `OPEN` tracker.
 
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
 
@@ -22,7 +37,7 @@
 
 ### Inventory eligibility drives the true-up, not a change in enterprise value
 
-**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The older published Pages viewer is a prior snapshot. The draft eight-tab browser inspector and draft Excel download show the revised tracker.
+**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The draft eight-tab browser inspector and Excel download show the revised tracker.
 
 **Cutoff decision: keep RQ-05 open until the stock and supplier liability are matched.** The workbook's VND 26.100bn buyer payment is modeled, not a supported final certificate. Match PO line, goods receipt, transfer of title, supplier invoice, subledger and any GRNI reversal to one obligation. GRNI means goods received not invoiced. An invoice reclassifies the same obligation from GRNI to trade AP; it does not create a second liability.
 
