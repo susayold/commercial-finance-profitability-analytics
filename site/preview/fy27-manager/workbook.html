@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>VietNova | Read-only FY2027 workbook</title>
+<style>
+:root {color-scheme:light; --paper:#f6f8f7; --navy:#102b46; --ink:#112033; --muted:#4b6070; --line:#dbe2e5; --teal:#146559; --mint:#e8f5f0; --white:#fff;}
+*,*::before,*::after {box-sizing:border-box;}
+body {margin:0; background:var(--paper); color:var(--ink); font:14px/1.48 Arial, Helvetica, sans-serif;}
+a {color:var(--navy); text-underline-offset:.24em;} a:hover {color:var(--teal);}
+button,input,select {font:inherit;} button {cursor:pointer;}
+button:disabled {cursor:default;}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:3px solid var(--teal); outline-offset:3px;}
+h1,h2,p,dl,dd {margin:0;}
+.shell {width:min(1450px,calc(100% - 52px)); margin-inline:auto;}
+.site-head {background:var(--white); border-bottom:1px solid var(--line);}
+.head {min-height:62px; display:flex; gap:14px; align-items:center; justify-content:space-between;}
+.brand {font-size:12px; font-weight:800; letter-spacing:.11em; color:var(--navy);}
+.head-links {display:flex; align-items:center; gap:18px;}
+.download {border-radius:8px; background:var(--navy); color:white; text-decoration:none; padding:9px 12px; font-size:13px; font-weight:800;}
+.download:hover {color:white; background:#194866;}
+.hero {padding:22px 0 15px;}
+.kicker {color:var(--teal); font-size:11px; letter-spacing:.13em; font-weight:800; text-transform:uppercase;}
+h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em; margin:4px 0 7px;}
+.sub {color:var(--muted);}
+.load-note {margin-bottom:12px; padding:8px 12px; background:#eaf2f3; color:#36556a; border-radius:7px; font-size:13px;}
+.load-note.error {background:#fff0e8; color:#8a391e;}
+[hidden] {display:none !important;}
+.toolbar {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;}
+.sheet-nav {display:flex; flex-wrap:wrap; gap:4px; align-items:center;}
+.sheet {background:white; color:var(--navy); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;}
+.sheet[aria-pressed=true] {background:var(--navy); color:white; border-color:var(--navy);}
+.jumps {display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;}
+.jumps label {font-weight:700;color:var(--muted);}
+.jumps input,.jumps select,.jumps button {border:1px solid #b7c8cf; border-radius:6px; background:white; color:var(--navy); height:33px; padding:4px 7px; font-size:12px;}
+.jumps input {width:75px;}.jumps button {font-weight:700;}
+.surface {display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,305px); align-items:start; gap:12px;}
+.grid-wrap {background:white; overflow:auto; height:min(59vh,700px); min-height:315px; border:1px solid #c9d6d9; border-radius:8px; color:#20394a; scrollbar-gutter:stable;}
+.grid {width:max-content; border-collapse:separate; border-spacing:0; font-size:12px; font-variant-numeric:tabular-nums;}
+.grid th,.grid td {border-right:1px solid #dce5e7; border-bottom:1px solid #e5edef; padding:5px 6px; text-align:left; min-width:0;}
+.grid thead th {position:sticky; top:0; z-index:2; background:#e7eff0; color:#395362; text-align:center; height:29px;}
+.grid .r {position:sticky; left:0; z-index:1; min-width:43px; background:#edf3f3; color:#49616c; text-align:right;}
+.grid thead .r {z-index:3;}
+.grid td {cursor:cell; height:29px; padding:3px 7px; min-width:98px; max-width:98px;}
+.grid td.col-A {min-width:34px; max-width:34px;}
+.grid td.col-B {min-width:215px; max-width:215px;}
+.grid td.col-C {min-width:104px; max-width:104px;}
+.grid td.num {text-align:right;}
+.grid td .cell-text {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.grid td[aria-selected=true] {background:#e1f2ee; box-shadow:inset 0 0 0 2px #247e6e;}
+.grid td:focus-visible {outline:2px solid #146559; outline-offset:-2px;}
+.grid td.unavailable {color:#8a391e; text-align:center;}
+.inspect {background:white; border:1px solid var(--line); border-radius:8px; padding:13px;}
+.inspect-title {font-size:19px; color:var(--navy); margin:0 0 7px;}
+.inspect-desc {color:var(--muted); font-size:12px; margin-bottom:10px;}
+.inspect dt {font-size:11px; font-weight:800; margin-top:9px; color:var(--muted);}
+.inspect dd {min-height:20px; user-select:text; white-space:pre-wrap; overflow-wrap:anywhere;}
+.inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
+.inspect .formula {background:#edf3f4; padding:7px; border-radius:5px; max-height:181px; overflow:auto;}
+.tip,.about {color:var(--muted); margin-top:9px; font-size:12px;}
+.about {padding-bottom:18px;}
+.about summary {width:fit-content; cursor:pointer; color:var(--navy); font-weight:700;}
+.about p {margin-top:4px;}
+.visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+@media(max-width:760px) {.shell{width:calc(100% - 26px);} .head,.head-links{flex-wrap:wrap;gap:8px;} .head{padding-block:8px;} .surface{grid-template-columns:1fr;} h1{font-size:30px;}}
+</style>
+<script src="workbook-data.js" defer></script>
+</head>
+<body>
+<header class="site-head"><div class="shell head">
+<p class="brand">VIETNOVA / FINANCE · WORKBOOK VIEWER</p>
+<nav class="head-links" aria-label="Workbook links"><a href="index.html">Manager brief</a>
+<a class="download" href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx" download="VietNova_FPA_Excel_v2.xlsx">Download exact Excel workbook</a></nav>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="title">
+<p class="kicker">FY2027 simulation · Read-only</p><h1 id="title">Browse the saved Excel workbook</h1>
+<p class="sub">Eight sheets from the saved Base file. Values are the workbook’s saved results, <strong>not recalculated</strong>. Use desktop Excel to edit inputs, run replays or view original charts.</p>
+</section>
+<div id="load" class="load-note" role="status">Opening the bundled workbook snapshot…</div>
+<noscript><p class="load-note">JavaScript is needed to read the bundled snapshot. The exact Excel download still works.</p></noscript>
+<section id="viewer" aria-label="Read-only sheet viewer" hidden>
+<div class="toolbar">
+<nav id="sheet-nav" class="sheet-nav" aria-label="Workbook sheets"></nav>
+<form id="jump" class="jumps">
+<label for="preset">Go to</label><select id="preset"><option value="">Manager cells…</option>
+<optgroup label="CFO View"><option value="0:H10">Net sales, FY Outlook (H10)</option><option value="0:J12">EBITDA vs budget (J12)</option><option value="0:B16">Minimum cash (B16)</option><option value="0:M16">Facility alert (M16)</option></optgroup>
+<optgroup label="Finance"><option value="3:I45">June ending cash (I45)</option><option value="3:I47">June cash-floor gap (I47)</option><option value="3:J37">July opening revolver (J37)</option></optgroup>
+<optgroup label="Finance Input"><option value="5:G17">April Base DSO (G17)</option><option value="5:H21">May Base DIO (H21)</option><option value="5:I49">June Base cap (I49)</option><option value="5:J49">July Base cap (J49)</option></optgroup>
+</select>
+<label for="address">Cell</label><input id="address" placeholder="e.g. J12" maxlength="8" autocomplete="off" spellcheck="false"><button>Open</button>
+</form>
+</div>
+<div class="surface">
+<div class="grid-wrap" id="grid-wrap" aria-label="Scrollable workbook grid"></div>
+<aside class="inspect" aria-labelledby="inspect-title">
+<h2 class="inspect-title" id="inspect-title" aria-live="polite">Cell details</h2>
+<p class="inspect-desc" id="inspect-desc">Select a cell to see its saved result and formula.</p>
+<dl>
+<dt>Formatted view</dt><dd id="shown"></dd>
+<dt>Raw saved value</dt><dd id="raw" class="mono"></dd>
+<dt>Formula (from Excel)</dt><dd id="formula" class="mono formula"></dd>
+<dt>Number format</dt><dd id="mask" class="mono"></dd>
+</dl>
+<p class="tip">Click a cell, use the arrow keys in the grid, or enter an address above.</p>
+</aside>
+</div>
+<details class="about"><summary>Snapshot provenance and viewer scope</summary>
+<p>Source: VietNova_FPA_Excel_v2.xlsx, SHA-256 <code id="sha"></code>. The derived data ships beside this page; no file selection, upload or external request is needed.</p>
+<p id="counts"></p><p>The grid preserves sheet cells and formula text. It approximates the workbook’s number display and does not render charts, validations or the Excel print layout.</p>
+</details>
+</section></main>
+<script>
+(() => {
+"use strict";
+const el = x => document.getElementById(x);
+const PIN = "0006dedce13c51940dbbafd11de65a351f93d0857463e42ab6a44f038a8cc356";
+const NAMES = ["CFO View","Control","Commercial","Finance","Sales Input","Finance Input","Checks","Start Here"];
+const DEC = {};
+const cache = new Map();
+let snapshot, active = 0, sheet, selection, table, gridCells;
+const fmt = n => String(n).padStart(2,"0");
+const cols = n => {
+  let out = "";
+  for (; n > 0; n = Math.floor((n-1)/26)) out = String.fromCharCode(65+(n-1)%26) + out;
+  return out;
+};
+const coord = a => {
+  const m = /^([A-Z]+)([1-9][0-9]*)$/.exec(a);
+  if (!m) return null;
+  let c = 0;
+  for (const ch of m[1]) c = c*26+ch.charCodeAt(0)-64;
+  return [Number(m[2]),c];
+};
+const nfmt = (n,d,group=true) => {
+  const key = `${d}:${group}`;
+  if (!DEC[key]) DEC[key] = new Intl.NumberFormat("en-US",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:group});
+  return DEC[key].format(n);
+};
+const cellDisplay = c => {
+  if (!c) return "";
+  const [,type,id,raw] = c;
+  if (raw === null) return "";
+  if (type === "b") return raw === "1" ? "TRUE" : "FALSE";
+  if (type === "s") return snapshot.sharedStrings[Number(raw)] ?? raw;
+  if (type !== "n" || raw === "") return raw;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return raw;
+  const account = (d,dash) => n === 0 && dash ? "–" : n < 0 ? "(" + nfmt(-n,d) + ")" : nfmt(n,d);
+  switch (id) {
+    case 200: return account(1,true);
+    case 201: return n < 0 ? "(" + nfmt(-100*n,1) + "%)" : nfmt(100*n,1) + "%";
+    case 202: {
+      const date = new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);
+      const month = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][date.getUTCMonth()];
+      return month ? month + "-" + fmt(date.getUTCFullYear()%100) : raw;
+    }
+    case 203: return nfmt(n,0,false);
+    case 204: return account(0,false);
+    case 205: return nfmt(n,5,false);
+    case 206: return account(6,false);
+    case 207: return "";
+    case 208: return nfmt(n,2,false) + "x";
+    default: return raw;
+  }
+};
+function inspect(a) {
+  const data = sheet.map.get(a);
+  const [,type,format,raw,formula] = data || [a,"n",0,null,null];
+  el("inspect-title").textContent = sheet.name+"!"+a;
+  let desc = "Saved workbook cell";
+  let display = cellDisplay(data);
+  if (!data || (raw === null && formula === null)) {desc = "Blank cell (no saved value or formula)"; display = "(blank)";}
+  else if (raw === null) {desc = "Formula found, but no cached result is stored"; display = "(unavailable, not zero)";}
+  else if (raw === "") {desc = "Saved blank text"; display = "(empty text)";}
+  else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
+  else if (formula !== null) desc = "Cached formula result from the saved workbook";
+  el("inspect-desc").textContent = desc;
+  el("shown").textContent = display;
+  el("raw").textContent = raw === null ? "(none)" : raw === "" ? '""' : raw;
+  el("formula").textContent = formula === null ? "(no formula)" : "="+formula;
+  el("mask").textContent = snapshot.formats[format] || "General";
+}
+function choose(a,move=false,focus=false) {
+  const cell = gridCells.get(a);
+  if (!cell) return false;
+  if (selection) {
+    selection.setAttribute("aria-selected","false");
+    selection.tabIndex = -1;
+  }
+  selection = cell;
+  selection.setAttribute("aria-selected","true");
+  selection.tabIndex = 0;
+  el("address").value = a;
+  el("address").setCustomValidity("");
+  if (move) {
+    const viewport = el("grid-wrap");
+    const box = viewport.getBoundingClientRect();
+    const cellBox = selection.getBoundingClientRect();
+    if (cellBox.top < box.top+30) viewport.scrollTop += cellBox.top-box.top-30;
+    else if (cellBox.bottom > box.top+viewport.clientHeight) viewport.scrollTop += cellBox.bottom-box.top-viewport.clientHeight;
+    if (cellBox.left < box.left+43) viewport.scrollLeft += cellBox.left-box.left-43;
+    else if (cellBox.right > box.left+viewport.clientWidth) viewport.scrollLeft += cellBox.right-box.left-viewport.clientWidth;
+  }
+  if (focus) selection.focus({preventScroll:true});
+  inspect(a);
+  return true;
+}
+function loadSheet(i, target, focusTarget = true) {
+  if (!cache.has(i)) {
+    const s = snapshot.sheets[i];
+    cache.set(i,{...s,map:new Map(s.cells.map(c=>[c[0],c]))});
+  }
+  sheet = cache.get(i);
+  active = i;
+  el("sheet-nav").querySelectorAll("button").forEach((b,idx)=>b.setAttribute("aria-pressed",String(idx===i)));
+  const book = document.createDocumentFragment();
+  table = document.createElement("table");
+  table.className = "grid";
+  table.setAttribute("role","grid");
+  table.setAttribute("aria-label",sheet.name+" saved sheet cells");
+  const head = table.createTHead().insertRow();
+  const rownum = document.createElement("th");
+  rownum.textContent = "#"; rownum.className = "r"; rownum.scope = "col"; head.append(rownum);
+  const headers = Array.from({length:sheet.cols},(_,j)=>cols(j+1));
+  for (const label of headers) {
+    const th = document.createElement("th");
+    th.scope = "col"; th.textContent = label; head.append(th);
+  }
+  const body = table.createTBody();
+  gridCells = new Map(); selection = null;
+  for (let r=1; r<=sheet.rows; r++) {
+    const tr = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row"; th.className = "r"; th.textContent = r; tr.append(th);
+    for (const label of headers) {
+      const a = label+r, data = sheet.map.get(a), cell = tr.insertCell();
+      const text = document.createElement("span");
+      cell.dataset.cell = a; cell.className = "col-"+label; cell.tabIndex = -1;
+      cell.setAttribute("aria-selected","false");
+      const display = cellDisplay(data);
+      const unavailable = data && data[3] === null && data[4] !== null;
+      if (unavailable) {cell.classList.add("unavailable"); text.textContent = "n/a";}
+      else {text.textContent = display;if(data?.[1]==="n"&&display)cell.classList.add("num");}
+      text.className = "cell-text"; cell.append(text);
+      cell.setAttribute("aria-label",a+(display ? ", "+display : unavailable ? ", cache unavailable" : ", blank"));
+      if (display) cell.title = display;
+      gridCells.set(a,cell);
+    }
+  }
+  book.append(table);
+  el("grid-wrap").replaceChildren(book);
+  el("grid-wrap").scrollTo(0,0);
+  const starting = target || (i===0 ? "H10" : "B2");
+  choose(starting,Boolean(target),Boolean(target)&&focusTarget);
+}
+el("grid-wrap").addEventListener("click", e => {
+  const node = e.target.closest("td[data-cell]");
+  if(node) choose(node.dataset.cell,false,true);
+});
+el("grid-wrap").addEventListener("keydown", e => {
+  const node = e.target.closest("td[data-cell]");
+  const move = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+  if (!node || !move) return;
+  e.preventDefault();
+  const [r,c]=coord(node.dataset.cell);
+  const row = Math.max(1,Math.min(sheet.rows,r+move[0]));
+  const col = Math.max(1,Math.min(sheet.cols,c+move[1]));
+  choose(cols(col)+row,true,true);
+});
+el("address").addEventListener("input",()=>el("address").setCustomValidity(""));
+el("jump").addEventListener("submit", e => {
+  e.preventDefault();
+  const field = el("address");
+  const a = field.value.trim().toUpperCase().replace(/\$/g,"");
+  if(!choose(a,true,true)) {field.setCustomValidity("Enter a cell such as B16 within "+sheet.name+".");field.reportValidity();}
+});
+el("preset").addEventListener("change", e => {
+  const match = /^(\d):([A-Z]+[1-9][0-9]*)$/.exec(e.target.value);
+  if (!match) return;
+  const idx = Number(match[1]);
+  if (idx===active) choose(match[2],true,true);
+  else loadSheet(idx,match[2]);
+  e.target.value = "";
+});
+function loadApp(doc) {
+  if (doc.schema!==1 || doc.sha!==PIN || doc.bytes!==138649 || doc.formulaCount!==4925 ||
+      doc.missingCacheCount!==33 || doc.sheets.map(s=>s.name).join("|")!==NAMES.join("|")) {
+    throw new Error("Snapshot does not match the pinned workbook.");
+  }
+  snapshot = doc;
+  for (const [i,s] of snapshot.sheets.entries()) {
+    const tab = document.createElement("button");
+    tab.type = "button"; tab.className = "sheet"; tab.textContent = s.name; tab.addEventListener("click",()=>loadSheet(i));
+    el("sheet-nav").append(tab);
+  }
+  el("sha").textContent = doc.sha;
+  el("counts").textContent = doc.formulaCount.toLocaleString("en-US")+" formulas; "+doc.missingCacheCount+" formulas have no saved result and are explicitly shown as unavailable.";
+  el("viewer").hidden = false;
+  const params = new URLSearchParams(window.location.search);
+  const requestedSheet = NAMES.indexOf(params.get("sheet"));
+  const requestedCell = (params.get("cell") || "").toUpperCase();
+  const targetSheet = doc.sheets[requestedSheet];
+  const target = requestedCell.length <= 6 ? coord(requestedCell) : null;
+  if (targetSheet && target && target[0] <= targetSheet.rows && target[1] <= targetSheet.cols) {
+    loadSheet(requestedSheet,requestedCell,false);
+  } else {
+    loadSheet(0);
+  }
+  el("load").hidden = true;
+}
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    if (typeof globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP !== "string" || !("DecompressionStream" in globalThis))
+      throw new Error("Bundled data file or modern browser support is unavailable.");
+    const compressed = Uint8Array.from(atob(globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP), c => c.charCodeAt(0));
+    delete globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP;
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const data = await new Response(stream).json();
+    loadApp(data);
+  } catch (e) {
+    el("viewer").hidden = true;
+    el("load").classList.add("error");
+    el("load").textContent = "Could not open the saved workbook view. Keep workbook.html and workbook-data.js together in an extracted checkout, use a recent desktop Chrome or Edge, or download the exact Excel workbook above. " + e.message;
+  }
+});
+})();
+</script>
+</body>
+</html>
