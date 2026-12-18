@@ -62,17 +62,26 @@ In a disposable copy, keep Base and three closed months. Set **Finance Input G17
 - **May–June:** May inventory rises VND 9.80m. May payables rise VND 8.22m, so the immediate net cash impact is VND 1.58m. Paying suppliers in June reverses the benefit of May's higher payables: June vendor cash payments rise VND 6.91m, so June CFO drops from VND 6.82m to −0.09m. June cash before a new draw is −0.84m (Finance I41); raw cash is available for diagnosis in I44 even when reported cash is withheld.
 - **Controls:** Spreadsheet-engine runs verified the direct/indirect CFO tie and the linked cash/BS controls on the funded path; revenue, EBITDA, Budget and January–March remained unchanged. The source workbook was not edited. With Node and the optional `@oai/artifact-tool` runtime available, reproduce the test with `node scripts/recalc_vietnova_facility_stress.mjs`; the earlier Python verifier remains dependency-free and checks saved values only. Native Windows Excel was not tested. [IAS 7](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows.html/) explains the direct and indirect CFO methods; it is not a claim that this synthetic model complies with IFRS.
 
-### Follow-up: a smaller facility is not a cash-floor shortfall
+### Opening revolving debt above its limit is separate from the cash floor
 
-Keep the combined input edits above and a June cap of VND 22m. June draws VND 12.84m. Changing July Base cap in **Finance Input J49** to VND 10m leaves VND 2.84m of opening debt above the new limit. At the exact opening-debt cap the forecast still ties; at VND 10m it withholds July onward, shows a generic data warning and does not assume any repayment. Reproduce this **existing limitation** with the same optional Node runtime: `node scripts/recalc_vietnova_facility_stepdown.mjs`.
+**CFO View** reports the first supported forecast month in which opening revolving debt exceeds the selected facility limit by **more than VND 1** (0.000001 VND m). The dated excess is separate from the minimum-cash shortfall; do not add the two amounts. The control does not assume a repayment, book a cash movement, relax the financing gate, or imply that the agreement requires an immediate paydown.
 
-Next build target: show unused capacity, any required cure under the assumed terms, and the separate minimum-cash gap. Do not assume automatic repayment or refinancing. The workbook should only apply a dated, explicitly approved amount and tie the cash movement, remaining debt and next opening balance. The current update improves CFO messaging only; it does not build that repayment or refinancing workstream.
+In a disposable copy, keep Base and three declared closed months. Set **Finance Input G17** to 42 and **H21** to 30, as in the funding stress above. Edit the case inputs **I49/J49**, not the selected-limit formulas **I48/J48**.
+
+| June / July Base limits (VND m) | Minimum-cash signal | Opening-debt signal |
+|---|---|---|
+| 22 / 10 | No confirmed cash-floor gap; July onward is withheld | July: VND 2.84m opening debt above limit |
+| 10 / 5 | June: at least VND 2.8m below the floor while later periods are withheld | July: VND 5.0m opening debt above limit |
+
+A missing, negative or invalid selected cap is **unknown**; numeric zero is a valid cap. Closed actual months are outside this forecast-only check. If January is forecast, the reported opening debt must come from a complete, balanced opening state. For later months the preceding cash/BS close must support the carried opening liability; provisional debt after an unfunded month cannot establish a breach. A confirmed breach exactly at VND 1 does not flag; a known excess greater than VND 1 but below VND 0.1m is displayed as **<0.1m**.
+
+Use Node and the optional `@oai/artifact-tool` runtime: `node scripts/recalc_vietnova_overlimit.mjs`. The existing `recalc_vietnova_facility_stepdown.mjs` also checks that the **Finance** schedule withholds the unresolved path and does not add an automatic repayment. Native Windows Excel was not tested.
 
 ### CFO View: show data readiness without hiding a known funding gap
 
 The CFO view labels the cutoff as the **requested** close count, checks whether the selected period inputs are usable, and does not describe a missing-input month as cleared. If June already has a confirmed cash shortfall and July inputs are missing, the primary action still calls for funding while the readiness banner identifies the input issue separately. In a partially verified path, the stated minimum shortfall rounds down: a verified VND 12.855376m lower bound is displayed as **≥12.8m**, not ≥12.9m. Complete paths retain the numeric amount.
 
-This change affects four cells on CFO View only. It does not change the cash forecast, calculation guards, accounting formulas, loan assumptions or charts. With the same optional Node runtime, run `node scripts/recalc_vietnova_cfo_readiness.mjs` to exercise the three cases (partial lower bound, known gap plus later missing sales, and a requested April close without receipts).
+The readiness/lower-bound change affects four cells on CFO View only; the separate revolver monitor adds summary and helper cells on the same tab. It does not change the cash forecast, calculation guards, accounting formulas, loan assumptions or charts. With the same optional Node runtime, run `node scripts/recalc_vietnova_cfo_readiness.mjs` to exercise the three cases (partial lower bound, known gap plus later missing sales, and a requested April close without receipts).
 
 ## Design references
 

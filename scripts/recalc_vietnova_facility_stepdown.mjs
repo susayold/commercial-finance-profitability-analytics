@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 const path = resolve(process.argv[2] ?? "site/public/downloads/VietNova_FPA_Excel_v2.xlsx");
 const hash = async () => createHash("sha256").update(await readFile(path)).digest("hex");
 const sha = await hash();
-assert.equal(sha, "117523be8b6d041a4067aa6be5400ef3dc9ee25cdbaa5dacd0947c1f30212bcd");
+assert.equal(sha, "2abced932ff937974f15118b2843f22f94a1c8afc6e6edd87d473b436cd6044b");
 const rp = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const sdk = rp ? await import(createRequire(resolve(rp, "_resolve.cjs")).resolve("@oai/artifact-tool"))
   : await import("@oai/artifact-tool");
