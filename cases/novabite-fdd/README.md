@@ -18,7 +18,19 @@
 
 **Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The browser viewer remains the earlier published snapshot; use the draft Excel download for the revised tracker.
 
-**Next test:** reconcile matched inventory and AP/GRNI at cutoff before presenting a price sensitivity as a net working-capital adjustment. In an inventory-only VND100m reinstatement with all else held fixed, cash payable goes up VND100m; if the reinstatement also adds VND100m of matched payable, that pair produces no net NWC change. Both are constructed examples, not evidence of what caused the original adjustment.
+**Cutoff decision: keep RQ-05 open until the stock and supplier liability are matched.** The workbook's VND 26.100bn buyer payment is modeled, not a supported final certificate. Match PO line, goods receipt, transfer of title, supplier invoice, subledger and any GRNI reversal to one obligation. GRNI means goods received not invoiced. An invoice reclassifies the same obligation from GRNI to trade AP; it does not create a second liability.
+
+Try the [separate synthetic exercise](cutoff/synthetic_matched_purchase.json). A post-close ledger snapshot and its postings roll back to VND 100m GRNI and zero AP at the reference instant. The matched VND 100m inventory and VND 100m new eligible GRNI therefore move operating NWC and payment by **zero**. If the entire liability was already included, the same stock reinstatement alone would add VND 100m to modeled payment. If PO/title, invoice or balance support fails, the tool returns **OPEN** and withholds the settlement result. Reserve-driven inventory reductions do not automatically reduce the payable, and the same issue does not flow through historical EBITDA or debt-like items.
+
+From the repository root (Python 3.10+, no external dependencies):
+
+```sh
+python3 -B cases/novabite-fdd/cutoff/novabite_inventory_close.py --test
+python3 -B cases/novabite-fdd/cutoff/novabite_ap_grni.py --test
+python3 -B cases/novabite-fdd/cutoff/novabite_ap_grni.py --fixture cases/novabite-fdd/cutoff/synthetic_matched_purchase.json
+```
+
+The [reference output](cutoff/synthetic_ap_grni_result.json) is a training sensitivity, not evidence of how the original VND 250m inventory adjustment was composed. The [signed Cobham/Lockman purchase agreement, Exhibit A §§4–5](https://www.sec.gov/Archives/edgar/data/1493594/000119312511277426/d207460dex21.htm#:~:text=For%20goods%20received%20but%20not%20invoiced) illustrates a contract-specific treatment of GRNI and consistent NWC classification, not a term of the simulated NovaBite agreement.
 
 Both closing views use the **same cutoff, signed EV and NWC peg**. The difference comes from the balances that qualify at close, not a change to FY2025 earnings. Inventory explains **250m of the net 300m NWC reduction (83%)**.
 
@@ -58,7 +70,7 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 
 | Owner | Evidence and next decision |
 |:---|:---|
-| Inventory lead + controller | Tie count and valuation to the same closing inventory ledger. Each VND100m reinstated adds VND100m to payment. Reinstating the full 250m would result in 26.350; a model scenario is not a legal right to withhold or pay. |
+| Inventory lead + controller | Tie count and valuation to the same closing inventory ledger. A VND100m reinstatement adds VND100m to payment only if eligible liabilities are unchanged. Reinstating the full 250m with liabilities unchanged would result in 26.350; a model scenario is not a legal right to withhold or pay. |
 | Treasury and deal counsel | Confirm eligible cash, funded debt, CapEx payable and seller fees. Classify once. Unresolved disputes follow the hypothetical SPA. |
 | Deal lead | Confirm signed EV and settlement conditions before issuing a final certificate. Treat arithmetic checks and diligence sign-off as separate decisions. |
 
