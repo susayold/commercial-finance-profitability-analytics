@@ -6,6 +6,8 @@
 
 **Open the [draft Deals website](web/index.html).** From a local checkout, run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/cases/novabite-fdd/web/`. Start with **Both POs supported** (26,150m buyer payable, −300m true-up), then switch to **PO A only** (26,100m, −350m) or **Missing goods receipt** (no modeled payable or true-up). The workbook inspector shows native formulas and cached figures from the exact draft XLSX at 2b57087, including RQ‑05 OPEN. The older published Excel viewer linked above is a different snapshot. The browser scenarios are separate synthetic exercises and do not update Excel or approve settlement.
 
+**[Walk through the two price decisions](web/index.html#manager-review).** Trace the [supported synthetic +VND 50m adjustment](web/index.html?walkthrough=adjustment&workbook=scenario&sheet=Cutoff%20scenario&cell=D23#workbook) to the D23 formula, or [withhold price approval when a receipt is missing](web/index.html?walkthrough=hold&workbook=original&sheet=01_Tracker&cell=E12#workbook) and check original RQ-05. Both routes leave the original synthetic case evidence request open.
+
 **[Inspect the cutoff scenario workbook](web/index.html?workbook=scenario#workbook) or [download the XLSX](NovaBite_Cutoff_Scenario.xlsx).** The browser shows its two sheets and saved defaults, separate from the web simulation. In Excel, change C7:C9 to test PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
@@ -20,7 +22,7 @@
 
 ### Inventory eligibility drives the true-up, not a change in enterprise value
 
-**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The browser viewer remains the earlier published snapshot; use the draft Excel download for the revised tracker.
+**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The older published Pages viewer is a prior snapshot. The draft eight-tab browser inspector and draft Excel download show the revised tracker.
 
 **Cutoff decision: keep RQ-05 open until the stock and supplier liability are matched.** The workbook's VND 26.100bn buyer payment is modeled, not a supported final certificate. Match PO line, goods receipt, transfer of title, supplier invoice, subledger and any GRNI reversal to one obligation. GRNI means goods received not invoiced. An invoice reclassifies the same obligation from GRNI to trade AP; it does not create a second liability.
 

@@ -6,6 +6,12 @@
     scenario: { data: window.NOVABITE_SCENARIO_WORKBOOK, file: "../NovaBite_Cutoff_Scenario.xlsx", firstSheet: "Cutoff scenario", firstCell: "D23" },
   };
   const model = window.NOVABITE_MODEL;
+  const walkthroughs = Object.freeze({
+    adjustment: { preset: 'both', book: 'scenario', sheet: 'Cutoff scenario', cell: 'D23' },
+    hold: { preset: 'missing', book: 'original', sheet: '01_Tracker', cell: 'E12' },
+  });
+  let activeWalkthrough = null;
+  let viewedSearch = location.search;
   const state = { language: 'en', book: 'original', sheet: '06_Closing', address: 'D23', rowPage: 0 };
   let sheets = new Map();
   const PAGE_SIZE = 38;
@@ -62,15 +68,35 @@
     else if (!current.includeB) note.textContent = tr('PO A only: +100 inventory is offset by +100 new GRNI. RQ-05 stays open.', 'Chỉ PO A: +100 tồn kho bù trừ +100 GRNI tăng thêm. RQ-05 vẫn mở.');
     else if (!current.grniBInBase) note.textContent = tr('What-if: both GRNI balances are new, offsetting all 150 of restored inventory. RQ-05 stays open.', 'Giả định: cả hai khoản GRNI đều tăng thêm, bù trừ 150 tồn kho được ghi nhận lại. RQ-05 vẫn mở.');
     else note.textContent = tr('Reference: PO A nets to zero; PO B adds 50 to NWC. RQ-05 remains open in the original case.', 'Tham chiếu: PO A bù trừ, PO B làm tăng NWC 50. RQ-05 của hồ sơ gốc vẫn mở.');
+    renderWalkthroughContext(current);
+  }
+
+  function renderWalkthroughContext(current = scenarioState()) {
+    const ribbon = $('proof-current');
+    ribbon.hidden = !activeWalkthrough;
+    if (!activeWalkthrough) return;
+    const isAdjustment = activeWalkthrough === 'adjustment';
+    const selected = model.PRESETS[walkthroughs[activeWalkthrough].preset];
+    // Freeform simulator inputs can still be changed after opening a route.
+    if (!Object.keys(selected).every(key => current[key] === selected[key])) {
+      $('proof-context').textContent = tr('You changed the what-if inputs after opening the proof path. Archived Excel values did not change.', 'Bạn đã thay đổi đầu vào mô phỏng sau khi mở luồng kiểm tra. Các giá trị lưu trong Excel không đổi.');
+      return;
+    }
+    $('proof-context').textContent = isAdjustment
+      ? tr('Adjustment review: supported synthetic case. The +VND 50m is modeled only; RQ-05 remains open.', 'Kiểm tra điều chỉnh: chứng từ giả lập đầy đủ. Khoản tăng 50 triệu VND chỉ là mô phỏng; RQ-05 vẫn mở.')
+      : tr('Hold review: missing-receipt what-if. The archived tracker records RQ-05 as OPEN.', 'Kiểm tra giữ phê duyệt: tình huống thiếu chứng từ nhận hàng. Hồ sơ Excel ghi RQ-05 chưa đóng.');
   }
 
   $('settings').addEventListener('submit', event => event.preventDefault());
   Object.values(inputs).forEach(input => input.addEventListener('change', renderScenario));
+  function applyPreset(preset) {
+    Object.entries(model.PRESETS[preset]).forEach(([key, value]) => { inputs[key].checked = value; });
+    renderScenario();
+  }
+
   $('presets').addEventListener('click', event => {
     const button = event.target.closest('[data-preset]');
-    if (!button) return;
-    Object.entries(model.PRESETS[button.dataset.preset]).forEach(([key, value]) => { inputs[key].checked = value; });
-    renderScenario();
+    if (button) applyPreset(button.dataset.preset);
   });
   renderScenario();
 
@@ -253,5 +279,37 @@
   }
   $('prev').addEventListener('click', () => page(-1));
   $('next-page').addEventListener('click', () => page(1));
-  loadWorkbook(new URLSearchParams(location.search).get('workbook') === 'scenario' ? 'scenario' : 'original');
+  function openLocation(focus = false) {
+    const params = new URLSearchParams(location.search);
+    viewedSearch = location.search;
+    const chosen = params.get('walkthrough');
+    const route = Object.hasOwn(walkthroughs, chosen) ? walkthroughs[chosen] : null;
+    const previous = activeWalkthrough;
+    activeWalkthrough = route ? chosen : null;
+    if (route) applyPreset(route.preset);
+    else if (previous) applyPreset('both');
+    else renderWalkthroughContext();
+
+    const book = route?.book ?? (params.get('workbook') === 'scenario' ? 'scenario' : 'original');
+    loadWorkbook(book);
+    const sheet = route?.sheet ?? params.get('sheet');
+    const cell = route?.cell ?? params.get('cell');
+    if (sheet && cell) jumpTo(sheet, cell);
+    if (focus) {
+      $('workbook').scrollIntoView({ block: 'start' });
+      $('formula-selection').focus({ preventScroll: true });
+    }
+  }
+
+  $('manager-review').addEventListener('click', event => {
+    const link = event.target.closest('a[data-walkthrough]');
+    if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.href !== link.href) history.pushState(null, '', link.href);
+    openLocation(true);
+  });
+  window.addEventListener('popstate', () => {
+    if (viewedSearch !== location.search) openLocation();
+  });
+  openLocation();
 }());

@@ -27,7 +27,7 @@
           <p class="hero-kicker"><span data-vi="HỒ SƠ THẨM ĐỊNH TÀI CHÍNH">FINANCIAL DUE DILIGENCE CASE</span><span class="case-date" data-vi="31 THÁNG 1, 2026">31 JAN 2026</span></p>
           <h1 id="hero-title" data-vi="Tiếp tục thẩm định. Tạm giữ phê duyệt giá.">Continue diligence. Hold price approval.</h1>
           <p class="hero-dek" data-vi="Khoản thanh toán mô hình giảm 350 triệu đồng. Trong đó, tồn kho giảm 250 triệu đồng, là biến động lớn nhất chưa đủ chứng từ. Giá trị doanh nghiệp theo thỏa thuận không đổi.">Modeled cash payable falls by VND 350m. A VND 250m inventory reduction is the largest unresolved movement. Signed enterprise value does not change.</p>
-          <div class="hero-actions"><a href="#sensitivity" class="btn" data-vi="Thử mô phỏng cutoff">Test the cutoff</a><a href="../NovaBite_FDD.xlsx" class="btn subtle" download data-vi="Tải Excel gốc">Download Excel</a></div>
+          <div class="hero-actions"><a href="#manager-review" class="btn" data-vi="Kiểm tra căn cứ quyết định">Review the decision</a><a href="../NovaBite_FDD.xlsx" class="btn subtle" download data-vi="Tải Excel gốc">Download Excel</a></div>
         </div>
         <div class="decision-card">
           <div class="decision-meta"><span data-vi="QUYẾT TOÁN CƠ SỞ">BASE SETTLEMENT</span><span class="status" data-vi="RQ-05 · CHƯA ĐÓNG">RQ-05 · OPEN</span></div>
@@ -54,6 +54,34 @@
             <a href="../request-log.md" data-vi="Xem danh sách yêu cầu chứng từ">Read the evidence request log</a>
           </aside>
         </div>
+      </section>
+      <section class="section" id="manager-review" aria-labelledby="review-title">
+        <div class="section-intro">
+          <p class="eyebrow" data-vi="KIỂM TRA CĂN CỨ QUYẾT ĐỊNH">DECISION EVIDENCE</p>
+          <h2 id="review-title" data-vi="Hai quyết định cần kiểm tra">Two decisions to verify</h2>
+          <p data-vi="Mỗi luồng chạy tình huống mô phỏng tương ứng và mở đúng ô Excel chỉ đọc. Kết quả mô phỏng không phải phê duyệt giá.">Each route runs the corresponding what-if and opens the exact read-only Excel cell. Neither route approves the price.</p>
+        </div>
+        <div class="proof-grid">
+          <article class="panel proof-card" aria-labelledby="proof-adjustment-title">
+            <p class="proof-tag" data-vi="ĐIỀU CHỈNH GIẢ LẬP">MODELED ADJUSTMENT</p>
+            <h3 id="proof-adjustment-title" data-vi="Tăng 50 triệu VND khi chứng từ khớp">Include +VND 50m when the evidence ties</h3>
+            <p data-vi="Trong bài giả lập, chứng từ nhận hàng, quyền sở hữu và khoản phải trả phải khớp. GRNI của PO B đã nằm trong số dư cơ sở, nên không trừ lần hai.">In the exercise, receipt, title and supplier liability must tie. PO B’s accrual is already in the baseline, so it is not deducted a second time.</p>
+            <div class="proof-actions">
+              <a class="viewer-entry" href="?walkthrough=adjustment&amp;workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D23#workbook" data-walkthrough="adjustment" data-vi="Chạy mô phỏng và mở ô D23">Run check and open D23</a>
+              <a href="../cutoff/PO_GL_RECONCILIATION.md" data-vi="Cách đối chiếu PO với sổ cái">PO-to-GL procedure</a>
+            </div>
+          </article>
+          <article class="panel proof-card proof-hold" aria-labelledby="proof-hold-title">
+            <p class="proof-tag" data-vi="CHƯA PHÊ DUYỆT GIÁ">PRICE APPROVAL HOLD</p>
+            <h3 id="proof-hold-title" data-vi="Thiếu chứng từ nhận hàng: giữ phê duyệt">Missing receipt: withhold price approval</h3>
+            <p data-vi="Tình huống này không hiển thị khoản trả mô phỏng. RQ-05 vẫn mở cho đến khi số kiểm kê theo lô, tuổi tồn kho và hồ sơ dự phòng tại ngày chốt được đối chiếu.">The what-if withholds payment figures. RQ-05 remains open until closing lot counts, aging and reserve support reconcile.</p>
+            <div class="proof-actions">
+              <a class="viewer-entry" href="?walkthrough=hold&amp;workbook=original&amp;sheet=01_Tracker&amp;cell=E12#workbook" data-walkthrough="hold" data-vi="Chạy kiểm tra thiếu chứng từ và mở ô E12">Run missing-evidence check and open E12</a>
+              <a href="../request-log.md" data-vi="Danh sách chứng từ chưa đủ">Open request log</a>
+            </div>
+          </article>
+        </div>
+        <noscript><p data-vi="Cần JavaScript để chạy mô phỏng và xem công thức. Các liên kết chứng từ vẫn đọc được.">JavaScript is required for the simulator and workbook inspector. The written evidence links still work.</p></noscript>
       </section>
       <section class="section" id="sensitivity" aria-labelledby="sensitivity-title">
         <div class="section-intro"><p class="eyebrow" data-vi="MÔ PHỎNG ĐỘC LẬP · TRIỆU VND">SEPARATE SENSITIVITY · VND MILLION</p><h2 id="sensitivity-title" data-vi="Tồn kho trở lại, giá có tăng không?">If inventory comes back, does price rise?</h2><p data-vi="PO A bù trừ toàn bộ bằng khoản phải trả mới. PO B chỉ làm tăng giá khi khoản phải trả đã nằm trong số dư cơ sở. GRNI là hàng đã nhận nhưng chưa có hóa đơn.">PO A is offset by a new supplier accrual. PO B increases payment only because its liability is already in the baseline. GRNI means goods received, not invoiced.</p></div>
@@ -125,7 +153,8 @@
             <label for="cell-address" data-vi="Địa chỉ ô">Cell address</label><div class="jump"><input type="text" id="cell-address" placeholder="D23" aria-describedby="jump-warning"><button type="button" id="jump" data-vi="Mở ô">Go to cell</button></div>
           </div>
           <p id="jump-warning" class="fine" role="status"></p>
-          <div class="formula-block" aria-live="polite" aria-atomic="true">
+          <p class="proof-current" id="proof-current" hidden><span id="proof-context"></span> <a href="#sensitivity" data-vi="Xem tình huống đang áp dụng">See applied what-if</a></p>
+          <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
             <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.1</strong></div>
             <code id="selected-formula"></code>
           </div>
