@@ -16,6 +16,10 @@
 
 ### Inventory eligibility drives the true-up, not a change in enterprise value
 
+**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The browser viewer remains the earlier published snapshot; use the draft Excel download for the revised tracker.
+
+**Next test:** reconcile matched inventory and AP/GRNI at cutoff before presenting a price sensitivity as a net working-capital adjustment. In an inventory-only VND100m reinstatement with all else held fixed, cash payable goes up VND100m; if the reinstatement also adds VND100m of matched payable, that pair produces no net NWC change. Both are constructed examples, not evidence of what caused the original adjustment.
+
 Both closing views use the **same cutoff, signed EV and NWC peg**. The difference comes from the balances that qualify at close, not a change to FY2025 earnings. Inventory explains **250m of the net 300m NWC reduction (83%)**.
 
 | Same-date closing line | Seller estimate | Buyer final | Impact on NWC |

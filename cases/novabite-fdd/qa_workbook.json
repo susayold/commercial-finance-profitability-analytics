@@ -6,6 +6,8 @@
   "journal_balanced_entries": 152,
   "months": 12,
   "base_fixture_checks": 15,
+  "tracker_rq05_status": "OPEN",
+  "tracker_open_requests": 3,
   "what_if_tests": [
     "Signed EV independent of QoE",
     "NWC 0.10 passes through true-up",

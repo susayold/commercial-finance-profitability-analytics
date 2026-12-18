@@ -116,7 +116,7 @@ const track=[
  ['RQ-02','01 Earnings','Confirm the supplier settlement is non-operating and non-recurring.','CLOSED','Buyer FDD','SIM-Q02-2025-10','Remove the 0.12 gain in standalone earnings.'],
  ['RQ-03','01 Earnings','Confirm a replacement scope and annual market rate.','CLOSED','Buyer operations','SIM-Q03-RATE','Deduct 0.08 for the modeled standalone service.'],
  ['RQ-04','01 Earnings','Seller cost-saving add-back: request contract and run-rate proof.','OPEN','Seller finance','SIM-Q04-REQUEST','Exclude from buyer EBITDA until evidenced.'],
- ['RQ-05','02 NWC','Obtain aged inventory, cycle counts and sales after the measurement date.','CLOSED','Buyer controller','SIM-CLOSE-INV / SIM-CLOSE-AR','Use closing operating balances under the agreed policy.'],
+ ['RQ-05','02 NWC','Obtain aged inventory, cycle counts and sales after the measurement date.','OPEN','Buyer controller','SIM-CLOSE-INV / SIM-CLOSE-AR','Hold inventory sign-off pending count and reserve support.'],
  ['RQ-06','02 NWC','Reconcile the cutoff for supplier credits, rebates and customer returns.','OPEN','Seller controller','SIM-Q06-REQUEST','Do not infer an extra adjustment; retain a diligence condition.'],
  ['RQ-07','03 Net debt','Obtain a payoff letter and restricted-cash statement.','CLOSED','Buyer treasury','SIM-CLOSE-PAYOFF / SIM-CLOSE-ESCROW','Separate funded debt and exclude escrow from eligible cash.'],
  ['RQ-08','04 Closing','Obtain CapEx invoices and unpaid seller advisor fees at cutoff.','CLOSED','Buyer legal / finance','SIM-CLOSE-CAPEX / SIM-CLOSE-FEES','Split debt-like CapEx and seller fees. Never classify as NWC.']
@@ -302,7 +302,7 @@ const chi=(s,c)=>s.getRange(c).values[0][0];
 const assertEq=(v,e,label)=>{if(typeof e==='number'?typeof v!=='number'||Math.abs(v-e)>1e-6:v!==e)throw Error(label+' expected '+e+' got '+JSON.stringify(v));};
 function readBaseline(w,expectedPass=true){
  const ss=i=>w.worksheets.getItem(ids[i]), v=(i,a)=>chi(ss(i),a);
- for(const [i,a,e] of [[2,'F63','Ready'],[3,'C6',18],[3,'C7',3.6],[3,'C22',3.65],[4,'D22',2.4],[4,'E36',2.10],[5,'E19',4],[6,'C11',31.025],[6,'C23',26.45],[6,'D23',26.10],[6,'E23',-.35],[6,'D25',26.525],[7,'C23',0]])assertEq(v(i,a),e,'base '+ids[i]+'!'+a);
+ for(const [i,a,e] of [[1,'E12','OPEN'],[1,'C18',3],[2,'F63','Ready'],[3,'C6',18],[3,'C7',3.6],[3,'C22',3.65],[4,'D22',2.4],[4,'E36',2.10],[5,'E19',4],[6,'C11',31.025],[6,'C23',26.45],[6,'D23',26.10],[6,'E23',-.35],[6,'D25',26.525],[7,'C23',0]])assertEq(v(i,a),e,'base '+ids[i]+'!'+a);
 }
 nbW.recalculate();
 readBaseline(nbW);
@@ -332,5 +332,5 @@ test('OPEN add-back needs evidence even if marked accepted',[[3,'G18','ACCEPTED'
 test('Buyer synergy never enters standalone EBITDA',[[3,'G19','ACCEPTED']],[[3,'H19',0],[3,'C22',3.65],[6,'C11',31.025]]);
 test('Duplicate closing account blocks signed pricing',[[4,'B33','ND-CAPX']],[[6,'F7','MISMATCH'],[6,'D23','Input needed'],[6,'C11',31.025]]);
 const echeck=await re.inspect({kind:'match',searchTerm:'#REF!|#DIV/0!|#VALUE!|#NAME\\?|#N/A|#NUM!|#NULL!|#SPILL!|#CALC!',options:{useRegex:true,maxResults:25},summary:'formula errors in reopened XLSX'});
-await fs.writeFile(path.join(outputDir,'qa_workbook.json'),JSON.stringify({status:'PASS',engine:'artifact-tool, reopened exported XLSX',workbook:saved.split('/').at(-1),journal_lines:journal.length,journal_balanced_entries:journal.length/2,months:12,base_fixture_checks:15,what_if_tests:tests,fee_excluded_equity_bn:{signed:26.30,repriced:26.725},signed_final_cash_bn:26.10,true_up_bn:-.35,formula_scan:echeck.ndjson},null,2)+'\n');
+await fs.writeFile(path.join(outputDir,'qa_workbook.json'),JSON.stringify({status:'PASS',engine:'artifact-tool, reopened exported XLSX',workbook:saved.split('/').at(-1),journal_lines:journal.length,journal_balanced_entries:journal.length/2,months:12,base_fixture_checks:15,tracker_rq05_status:'OPEN',tracker_open_requests:3,what_if_tests:tests,fee_excluded_equity_bn:{signed:26.30,repriced:26.725},signed_final_cash_bn:26.10,true_up_bn:-.35,formula_scan:echeck.ndjson},null,2)+'\n');
 console.log(JSON.stringify({saved,journal:journal.length,checks:15,tests}));
