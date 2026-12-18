@@ -2,7 +2,7 @@
 
 **Continue diligence. Hold price approval.** Under signed terms, modeled cash payable falls from **VND 26.450bn to 26.100bn**. The largest unresolved item is **VND 250m of buyer inventory adjustments**. Obtain the count and reserve evidence before approving the settlement.
 
-[**Download editable Excel**](NovaBite_FDD.xlsx) · [**Open review slides**](NovaBite_Deal_Review.pptx) · [Request log](request-log.md) · [Public deal benchmark](public-benchmark.md)
+[**Open Excel in the browser**](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) · [**Download editable Excel**](NovaBite_FDD.xlsx) · [**Open review slides**](NovaBite_Deal_Review.pptx) · [Request log](request-log.md) · [Public deal benchmark](public-benchmark.md)
 
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
 
