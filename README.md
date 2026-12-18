@@ -12,6 +12,7 @@ The project demonstrates how a Finance Analyst can move from controlled operatin
 - [Executive Dashboard](https://susayold.github.io/commercial-finance-profitability-analytics/dashboard/)
 - [Excel FP&A Model Showcase](https://susayold.github.io/commercial-finance-profitability-analytics/excel/)
 - [Editable FY2027 FP&A workbook (v2, simulated)](site/public/downloads/VietNova_FPA_Excel_v2.xlsx) · [Workbook guide and QA](docs/VIETNOVA_FPA_EXCEL_V2.md) · [Management walkthrough: earnings and funding decisions](docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md)
+- [Offline FY2027 manager brief (desktop prototype)](site/preview/fy27-manager/index.html). Clone or download this draft branch, extract it if zipped, and open `site/preview/fy27-manager/index.html` in a desktop browser. Keep the folder structure so the local workbook link works.
 - [Downloadable recruiter Excel workbook](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
 - [Private recruiter portfolio](https://vn-finance-fpa-case.sangkenny200.chatgpt.site/) — **version 52**
 - [One-page FP&A case summary PDF](output/pdf/VNFINANCE_FPA_CASE_SUMMARY_ONE_PAGE.pdf)
