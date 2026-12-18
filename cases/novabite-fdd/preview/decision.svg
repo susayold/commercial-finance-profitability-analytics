@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 284" role="img" aria-labelledby="title desc">
+<title id="title">Hold price approval</title>
+<desc id="desc">26.100 SIGNED CASH · VND BN; −0.350 TRUE-UP · VND BN; 83% INVENTORY SHARE OF NWC GAP</desc>
+<rect x="0" y="0" width="930" height="284" rx="18" fill="#122638"/>
+<path d="M44 43h46" stroke="#69C6B8" stroke-width="4" stroke-linecap="round"/>
+<text x="44" y="72" fill="#99C7C3" font-family="system-ui, sans-serif" font-size="17" font-weight="700" letter-spacing="1.7">BUY-SIDE FINANCIAL DUE DILIGENCE</text>
+<text x="44" y="124" fill="#F3F8FA" font-family="system-ui, sans-serif" font-size="44" font-weight="750">Hold price approval</text>
+<rect x="44" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="60" y="200" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">26.100</text>
+<text x="60" y="226" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">SIGNED CASH · VND BN</text>
+<rect x="330" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="346" y="200" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">−0.350</text>
+<text x="346" y="226" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">TRUE-UP · VND BN</text>
+<rect x="616" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="632" y="200" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">83%</text>
+<text x="632" y="226" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">INVENTORY SHARE OF NWC GAP</text>
+</svg>
