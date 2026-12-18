@@ -30,6 +30,8 @@ python3 -B cases/novabite-fdd/cutoff/novabite_ap_grni.py --test
 python3 -B cases/novabite-fdd/cutoff/novabite_ap_grni.py --fixture cases/novabite-fdd/cutoff/synthetic_matched_purchase.json
 ```
 
+**Single obligation, single bucket:** The fixture requires explicit operating-NWC classification under the assumed purchase agreement and a documented zero same-PO overlap with debt-like items or seller fees. Unknown classification, missing attestation or a nonzero overlap yields OPEN, not an automatic reclassification. The tool cannot discover unreported per-PO overlap in aggregate balances; reconcile the supporting schedules first.
+
 The [reference output](cutoff/synthetic_ap_grni_result.json) is a training sensitivity, not evidence of how the original VND 250m inventory adjustment was composed. The [signed Cobham/Lockman purchase agreement, Exhibit A §§4–5](https://www.sec.gov/Archives/edgar/data/1493594/000119312511277426/d207460dex21.htm#:~:text=For%20goods%20received%20but%20not%20invoiced) illustrates a contract-specific treatment of GRNI and consistent NWC classification, not a term of the simulated NovaBite agreement.
 
 Both closing views use the **same cutoff, signed EV and NWC peg**. The difference comes from the balances that qualify at close, not a change to FY2025 earnings. Inventory explains **250m of the net 300m NWC reduction (83%)**.

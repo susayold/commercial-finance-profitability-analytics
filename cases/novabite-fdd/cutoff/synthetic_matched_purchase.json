@@ -159,6 +159,9 @@
     "paid_at_or_before_close": 0,
     "included_in_base_trade_ap": 0,
     "included_in_base_grni": 0,
+    "liability_spa_bucket": "OPERATING_NWC",
+    "included_in_base_debt_like": 0,
+    "included_in_base_seller_fees": 0,
     "required_match": "VERIFIED_FOR_TRAINING",
     "allow_owned_goods_in_transit": true,
     "evidence": {
@@ -168,7 +171,8 @@
       "invoice": "SIM-PROC-INVOICE07",
       "settlement_history": "SIM-PROC-SUPPLIER07-STATEMENT",
       "ledger_snapshot": "SIM-PROC-GL07-APGRNI",
-      "baseline_overlap": "SIM-PROC-APP07-OPEN-SEPARATE"
+      "baseline_overlap": "SIM-PROC-APP07-OPEN-SEPARATE",
+      "liability_classification": "SIM-SPA-OPERATING-NWC-07"
     },
     "snapshot": {
       "as_of": "2026-02-02T19:00:00+07:00",

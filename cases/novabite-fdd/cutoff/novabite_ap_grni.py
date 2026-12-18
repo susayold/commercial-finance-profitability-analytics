@@ -38,6 +38,9 @@ def matched_fixture():
             "paid_at_or_before_close": 0,
             "included_in_base_trade_ap": 0,
             "included_in_base_grni": 0,
+            "liability_spa_bucket": "OPERATING_NWC",
+            "included_in_base_debt_like": 0,
+            "included_in_base_seller_fees": 0,
             "required_match": "VERIFIED_FOR_TRAINING",
             "allow_owned_goods_in_transit": True,
             "evidence": {
@@ -48,6 +51,7 @@ def matched_fixture():
                 "settlement_history": "SIM-PROC-SUPPLIER07-STATEMENT",
                 "ledger_snapshot": "SIM-PROC-GL07-APGRNI",
                 "baseline_overlap": "SIM-PROC-APP07-OPEN-SEPARATE",
+                "liability_classification": "SIM-SPA-OPERATING-NWC-07",
             },
             "snapshot": {
                 "as_of": "2026-02-02T19:00:00+07:00", "ap": 0, "grni": 0,
@@ -68,7 +72,7 @@ def verify_evidence(purchase):
     evidence = purchase.get("evidence")
     if not isinstance(evidence, dict):
         raise InvalidEvidence(f"{po_line}: evidence register missing")
-    for key in ("po", "goods_receipt", "title", "settlement_history", "ledger_snapshot", "baseline_overlap"):
+    for key in ("po", "goods_receipt", "title", "settlement_history", "ledger_snapshot", "baseline_overlap", "liability_classification"):
         require_text(evidence, key)
     if purchase.get("invoice_status") == "POSTED_BY_SNAPSHOT":
         require_text(evidence, "invoice")
@@ -78,6 +82,10 @@ def verify_evidence(purchase):
             raise InvalidEvidence("unbilled status conflicts with populated invoice fields")
     else:
         raise InvalidEvidence("invoice status unknown; a missing invoice does not prove GRNI")
+    if require_text(purchase, "liability_spa_bucket") != "OPERATING_NWC":
+        raise InvalidEvidence("APA/SPA liability classification is not verified as operating NWC; reconcile with deal counsel before pricing")
+    if require_int(purchase, "included_in_base_debt_like") or require_int(purchase, "included_in_base_seller_fees"):
+        raise InvalidEvidence("the same PO is already in debt-like items or seller fees; independent reclassification required")
     return po_line
 
 def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, matched_po_cost):
@@ -300,6 +308,36 @@ class Regression(unittest.TestCase):
         del self.f["purchase"]["invoice_status"]
         r=review_match(self.f)
         self.assertEqual((r["status"],r["true_up"]),("OPEN",None))
+
+    def test_spa_nonoperating_bucket_blocks_before_pricing(self):
+        for bucket in ("DEBT_LIKE","SELLER_FEES","NON_OPERATING","OPEN",None):
+            with self.subTest(bucket=bucket):
+                f = deepcopy(self.f)
+                f["purchase"]["liability_spa_bucket"] = bucket
+                r = review_match(f)
+                self.assertEqual((r["status"],r["buyer_cash_payment"],r["true_up"]),("OPEN",None,None))
+
+    def test_same_purchase_in_existing_debt_like_or_fees_blocks(self):
+        for field, close_bucket in [
+            ("included_in_base_debt_like","debt_like_capex"),
+            ("included_in_base_seller_fees","seller_fees"),
+        ]:
+            with self.subTest(field=field):
+                f = deepcopy(self.f)
+                f["purchase"][field]=100
+                f["closing"]["buyer_other_close"][close_bucket]+=100
+                r=review_match(f)
+                self.assertEqual((r["status"],r["buyer_cash_payment"],r["true_up"]),("OPEN",None,None))
+                self.assertIn("already in debt-like items or seller fees",r["exception"])
+
+    def test_classification_or_other_bucket_coverage_evidence_must_not_default(self):
+        for field in ("included_in_base_debt_like","included_in_base_seller_fees"):
+            with self.subTest(field=field):
+                f=deepcopy(self.f)
+                del f["purchase"][field]
+                self.assertEqual(review_match(f)["status"],"OPEN")
+        del self.f["purchase"]["evidence"]["liability_classification"]
+        self.assertEqual(review_match(self.f)["status"],"OPEN")
 
     def test_already_accrued_in_base_not_counted_again(self):
         self.f["purchase"]["included_in_base_grni"]=100
