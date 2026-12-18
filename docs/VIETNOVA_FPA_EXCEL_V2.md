@@ -83,6 +83,16 @@ The CFO view labels the cutoff as the **requested** close count, checks whether 
 
 The readiness/lower-bound change affects four cells on CFO View only; the separate revolver monitor adds summary and helper cells on the same tab. It does not change the cash forecast, calculation guards, accounting formulas, loan assumptions or charts. With the same optional Node runtime, run `node scripts/recalc_vietnova_cfo_readiness.mjs` to exercise the three cases (partial lower bound, known gap plus later missing sales, and a requested April close without receipts).
 
+### CFO action and reporting tolerance
+
+A confirmed cash-floor gap remains the first action, even if another month lacks inputs. If there is no confirmed cash-floor gap, input readiness is OK and opening revolving debt is already above its limit, CFO View asks to **confirm the effective facility limit and the appropriate response**. If inputs are flagged instead, the existing input-repair action remains and the independently verified over-limit amount remains visible alongside it. These are decision prompts, not instructions to repay or draw funds.
+
+CFO View aligns its cash-floor flags to the Finance reporting tolerance: a released nonnegative cash balance that is short by **VND 1 or less** does not trigger a funding action or become the first shortfall date. A **positive confirmed gap with cash withheld** still flags the unfunded period, including when raw cash is negative under a zero floor. A missing period does not flag, and real zero cash does not count as missing. The raw cash, facility terms, financing decisions and accounting calculations remain unchanged.
+
+In the combined DSO/DIO stress above, a June limit only VND 0.1 below the draw needed for the floor does not suppress the independently verified July over-limit action. If July instead has a real VND 10.32m cash gap, the first eligible gap is July, not the June rounding difference.
+
+With the optional spreadsheet runtime, run `node scripts/recalc_vietnova_cap_action.mjs` and `node scripts/recalc_vietnova_cfo_floor_tolerance.mjs`. The checks recalculate the workbook in memory; native Windows Excel is not verified.
+
 ## Design references
 
 Methodology only; no sample workbook, third-party data or assets are bundled: [ICAEW Twenty Principles](https://www.icaew.com/technical/technology/excel-community/20-principles-for-good-spreadsheet-practice-2024-edition), [FAST](https://fast-standard.org/the-fast-standard/), [IBCS notation](https://www.ibcs.com/ibcs-version-2-0/), [F1F9 corporate model examples](https://www.f1f9.com/example-models/) and [Korven budget-versus-actual example](https://korvenconsulting.com/budget-vs-actual-report). The [Wall Street Prep cash-flow example](https://www.wallstreetprep.com/knowledge/demystifying-the-13-week-cash-flow-model-in-excel/) informed discussion of liquidity controls, not the scope or calculations of a weekly model.
