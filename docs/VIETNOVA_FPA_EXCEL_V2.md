@@ -46,7 +46,21 @@ In a disposable copy, keep Base and three closed months. Change the April price 
 
 Compared with Base, the combined case adds VND 4.33m in sales but leaves VND 16.57m less April cash. The VND 19.68m increase in closing trade receivables is the main drag; incremental channel cost and cash tax explain the remainder of the bridge. Check Finance G10/G15/G41/G45 and G53, then verify Checks G17. None of the four scenarios draws in April. The spreadsheet-engine recalculation passed all four cases, left January–March and the April budget unchanged, and reproduced Base after resetting the inputs. This is simulated April forecast, not an actual or a claim about forecast accuracy; native Windows Excel was not tested. Later forecast months may change as April receivables roll forward.
 
-**Next cycle:** combine April DSO 28→42 with May Base DIO 25→30 to test the timing of borrowing and its cap. The separate timing case has not been recalculated in an engine.
+### Funding stress: distinguish available cash from the cash floor
+
+**Decision:** In the combined stress, June needs VND 12.84m of drawable financing to reach its VND 12.00m cash floor. A VND 10m line keeps raw cash positive but leaves a VND 2.84m shortfall. A zero line leaves negative raw cash, so the workbook withholds reported June cash and the subsequent unfinanced path. A balanced statement alone is not a funding decision.
+
+In a disposable copy, keep Base and three closed months. Set **Finance Input G17** (April DSO) from 28 to 42, then **H21** (May DIO) from 25 to 30; leave June DSO/DIO unchanged. Vary **I49** (June Base facility limit). Never overwrite the selected-limit formula in I48.
+
+| June facility (VND m) | Draw (I43) | Reported cash (I45) | Shortfall to floor (I47) | Decision (I48) |
+|---:|---:|---:|---:|---|
+| 22.00 | 12.84 | 12.00 | 0.00 | Floor met after draw |
+| 10.00 | 10.00 | 9.16 | 2.84 | Source an additional buffer |
+| 0.00 | 0.00 | Withheld | At least 12.84 | No funded forecast |
+
+- **April:** Slower collections shift VND 23.15m into closing receivables and reduce cash by the same amount. The DSO-only stress reverses by May and does not explain the June deficit.
+- **May–June:** May inventory rises VND 9.80m. May payables rise VND 8.22m, so the immediate net cash impact is VND 1.58m. Paying suppliers in June reverses the benefit of May's higher payables: June vendor cash payments rise VND 6.91m, so June CFO drops from VND 6.82m to −0.09m. June cash before a new draw is −0.84m (Finance I41); raw cash is available for diagnosis in I44 even when reported cash is withheld.
+- **Controls:** Spreadsheet-engine runs verified the direct/indirect CFO tie and the linked cash/BS controls on the funded path; revenue, EBITDA, Budget and January–March remained unchanged. The source workbook was not edited. With Node and the optional `@oai/artifact-tool` runtime available, reproduce the test with `node scripts/recalc_vietnova_facility_stress.mjs`; the earlier Python verifier remains dependency-free and checks saved values only. Native Windows Excel was not tested. [IAS 7](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows.html/) explains the direct and indirect CFO methods; it is not a claim that this synthetic model complies with IFRS.
 
 ## Design references
 
