@@ -14,7 +14,7 @@
 
 [Draft site HTML source](web/index.html) shows the code on GitHub. Use the local address above to run the site.
 
-**Continue diligence. Hold price approval.** Under signed terms, modeled cash payable falls from **VND 26.450bn to 26.100bn**. The largest unresolved item is **VND 250m of buyer inventory adjustments**. Obtain the count and reserve evidence before approving the settlement.
+**Continue diligence. Hold price approval. RQ-05 is OPEN.** Under signed terms, the modeled buyer payment is **VND 26.100bn** versus the **VND 26.450bn** seller estimate: a modeled **VND 0.350bn downward true-up**. No payment is approved. Obtain count and reserve evidence for the **VND 250m inventory adjustment** before approving settlement.
 
 - **Supported synthetic adjustment:** The first review path opens the D23 formula and shows **VND 50m** of additional NWC, a modeled payment of **VND 26,150m**, and a **VND 300m downward** true-up. In the simulator, **PO A only** returns **VND 26,100m** with a **VND 350m downward** true-up.
 - **Missing goods receipt:** The second path withholds the modeled payable and true-up and opens the original tracker at **01_Tracker!E12 (RQ-05 OPEN)**. Neither path closes the evidence request, updates Excel, or approves settlement.
@@ -29,19 +29,21 @@ The read-only workbook inspector shows saved values, native formulas and the pin
 
 **Lưu ý về nhãn trong Excel gốc:** Trong Excel gốc, “Final signed cash payment” và “Buyer final” chỉ là khoản trả theo mô hình dựa trên điều khoản đã ký. RQ-05 vẫn mở; các nhãn này không phải phê duyệt hoặc xác nhận khoản thanh toán cuối cùng.
 
-![Hold price approval: illustrated decision summary](preview/decision.svg)
+![Synthetic deal: RQ-05 OPEN, payment not approved. Under signed terms, modeled buyer payment is VND 26.100bn and modeled true-up is −VND 0.350bn.](preview/decision.svg)
 
 [01 · Find the root cause](#01-root-cause) · [02 · Try the workbook](#02-excel-walkthrough) · [03 · Review the evidence](#03-decision-and-evidence)
 
 > Synthetic buy-side diligence exercise. All NovaBite records are illustrative. Figures are VND bn unless noted. Closing date: 31 January 2026.
 
-[![Actual Excel ReadMe: EBITDA, indicative valuation, signed payment and true-up](preview/review.jpg)](preview/review.jpg)
+[![Original Excel ReadMe showing modeled cash under signed terms and the modeled true-up](preview/review.jpg)](preview/review.jpg)
+
+*Original Excel screenshot: “Final signed cash payment” / “Buyer final” are workbook labels for the modeled VND 26.100bn, not evidence of approval. RQ-05 is OPEN.*
 
 ## 01 Root cause
 
 ### Inventory eligibility drives the true-up, not a change in enterprise value
 
-**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing signed cash payable or the true-up. The draft eight-tab browser inspector and Excel download show the revised tracker.
+**Review gate (current draft workbook):** RQ-05 is **OPEN** until the count, aging and reserve support is obtained. The three open workbook tracker rows are a count of the simulated tracker only, not clearance of the broader [open request log](request-log.md). The draft workbook fixes this status without changing the modeled payment under signed terms or the modeled true-up. The draft eight-tab browser inspector and Excel download show the revised tracker.
 
 **Cutoff decision: keep RQ-05 open until the stock and supplier liability are matched.** The workbook's VND 26.100bn buyer payment is modeled, not a supported final certificate. Match PO line, goods receipt, transfer of title, supplier invoice, subledger and any GRNI reversal to one obligation. GRNI means goods received not invoiced. An invoice reclassifies the same obligation from GRNI to trade AP; it does not create a second liability.
 
@@ -63,7 +65,7 @@ The [reference output](cutoff/synthetic_ap_grni_result.json) is a training sensi
 
 Both closing views use the **same cutoff, signed EV and NWC peg**. The difference comes from the balances that qualify at close, not a change to FY2025 earnings. Inventory explains **250m of the net 300m NWC reduction (83%)**.
 
-| Same-date closing line | Seller estimate | Buyer final | Impact on NWC |
+| Same-date closing line | Seller estimate | Modeled buyer close | Impact on NWC |
 |:---|---:|---:|---:|
 | Trade receivables | 1.400 | 1.420 | +0.020 |
 | Eligible inventory | 3.200 | 2.950 | **−0.250** |
@@ -76,13 +78,15 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 
 ### Keep three decisions separate
 
-- **Settlement:** −300m NWC, +50m eligible cash, −50m debt-like CapEx payable and −50m seller fees → **−350m** true-up. Cash and debt-like changes cancel out, so unchanged net debt does not mean underlying balances were unchanged.
+- **Modeled settlement bridge:** −300m NWC, +50m eligible cash, −50m debt-like CapEx payable and −50m seller fees → **−350m** true-up. Cash and debt-like changes cancel out, so unchanged net debt does not mean underlying balances were unchanged.
 - **Price:** standalone EBITDA is **3.650** (3.600 reported + 0.250 one-off − 0.120 non-operating gain − 0.080 replacement cost). Exclude the unsupported 0.150 seller adjustment and 0.200 buyer synergy. At 8.5×, indicative EV is **31.025**. Signed EV remains **30.600**; a modeled payment of **26.525** only follows renegotiation.
 - **Peg:** **2.400** is the signed/12-month reference; Q4 averaged **3.033**. This warrants comparing seasonal balances under a consistent policy, but is not evidence to unilaterally change the signed peg.
 
 ## 02 Excel walkthrough
 
-[![Actual Closing sheet: yellow inputs, right-aligned amounts, teal signed cash payment and true-up](preview/closing.jpg)](preview/closing.jpg)
+[![Original Closing sheet with yellow inputs and teal modeled cash payment and true-up rows](preview/closing.jpg)](preview/closing.jpg)
+
+*Original Excel screenshot: the “Buyer final” column shows the model under signed terms. The VND 26.100bn and −VND 0.350bn are not a cleared payable or binding settlement.*
 
 | Formatting | How to read it |
 |:---|:---|
