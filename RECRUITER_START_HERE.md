@@ -15,6 +15,7 @@
 - [10-page recruiter website](https://susayold.github.io/commercial-finance-profitability-analytics/)
 - [Executive dashboard](https://susayold.github.io/commercial-finance-profitability-analytics/dashboard/)
 - [Excel FP&A Workbook Viewer](https://susayold.github.io/commercial-finance-profitability-analytics/excel/)
+- [Editable FY2027 FP&A workbook (v2, simulated)](site/public/downloads/VietNova_FPA_Excel_v2.xlsx) · [Workbook guide and QA](docs/VIETNOVA_FPA_EXCEL_V2.md)
 - [Download Excel workbook](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
 - [Recruiter interview pack — CV bullets + 60s / 3m / 10m walkthrough + Q&A](reports/RECRUITER_INTERVIEW_PACK_V1.2.0_2026-09-10.md)
 - [MBR finance analyst pack](reports/MONTHLY_BUSINESS_REVIEW_FINANCE_ANALYST_2026-08-30.md)
