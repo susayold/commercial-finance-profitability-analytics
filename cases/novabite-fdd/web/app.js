@@ -1,9 +1,13 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const data = window.NOVABITE_WORKBOOK;
+  const workbooks = {
+    original: { data: window.NOVABITE_WORKBOOK, file: "../NovaBite_FDD.xlsx", firstSheet: "06_Closing", firstCell: "D23" },
+    scenario: { data: window.NOVABITE_SCENARIO_WORKBOOK, file: "../NovaBite_Cutoff_Scenario.xlsx", firstSheet: "Cutoff scenario", firstCell: "D23" },
+  };
   const model = window.NOVABITE_MODEL;
-  const state = { language: 'en', sheet: '06_Closing', address: 'D23', rowPage: 0 };
+  const state = { language: 'en', book: 'original', sheet: '06_Closing', address: 'D23', rowPage: 0 };
+  let sheets = new Map();
   const PAGE_SIZE = 38;
 
   function tr(en, vi) { return state.language === 'vi' ? vi : en; }
@@ -22,6 +26,7 @@
     $('lang-vi').setAttribute('aria-pressed', state.language === 'vi');
     $('lang-en').setAttribute('aria-pressed', state.language === 'en');
     renderScenario();
+    renderWorkbookSource();
     renderBook();
   });
 
@@ -88,24 +93,61 @@
     return String(value);
   }
 
-  if (!data || !Array.isArray(data.sheets)) {
-    $('jump-warning').textContent = 'Workbook snapshot did not load. The original XLSX is still available for download.';
-    return;
+  function renderWorkbookSource() {
+    const current = workbooks[state.book];
+    const data = current.data;
+    $('workbook-download').href = current.file;
+    $('sheet-count').textContent = data?.sheetCount ?? '—';
+    $('formula-count').textContent = data?.formulaCount ?? '—';
+    $('source-hash').textContent = data?.sha256 ?? '—';
+    $('source-revision').textContent = tr('Source: draft PR #2 at ', 'Nguồn: PR nháp #2, phiên bản ') + (data?.draftHead?.slice(0, 7) ?? '—') + '.';
+    $('workbook-mode').textContent = state.book === 'scenario'
+      ? tr('Saved scenario defaults in VND million. The web simulation above does not change these cells.', 'Giá trị mặc định đã lưu, đơn vị triệu VND. Mô phỏng trên web không thay đổi các ô này.')
+      : tr('Signed-case baseline. The separate scenario does not change this workbook.', 'Cơ sở theo điều khoản đã ký. Bài mô phỏng riêng không thay đổi bảng tính này.');
   }
-  const sheets = new Map(data.sheets.map(sheet => {
-    let width = 1;
-    let height = 1;
-    for (const key in sheet.cells) {
-      const [col, row] = coordinates(key);
-      width = Math.max(width, col);
-      height = Math.max(height, row);
+
+  function loadWorkbook(id) {
+    if (!Object.hasOwn(workbooks, id)) return;
+    const current = workbooks[id];
+    state.book = id;
+    state.sheet = current.firstSheet;
+    state.address = current.firstCell;
+    state.rowPage = 0;
+    $('workbook-select').value = id;
+    $('sheet-select').replaceChildren();
+    $('jump-warning').textContent = '';
+    document.querySelectorAll('.workbook-shortcuts [data-book]').forEach(button => { button.hidden = button.dataset.book !== id; });
+    renderWorkbookSource();
+    if (!Array.isArray(current.data?.sheets)) {
+      sheets = new Map();
+      $('workbook-grid').tHead?.replaceChildren();
+      $('workbook-grid').tBodies[0]?.replaceChildren();
+      $('cell-address').value = '';
+      $('selected-cell').textContent = '—';
+      $('selected-value').textContent = '—';
+      $('selected-formula').textContent = '';
+      $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
+      $('page-status').textContent = '';
+      $('prev').disabled = $('next-page').disabled = true;
+      return;
     }
-    const option = document.createElement('option');
-    option.value = option.textContent = sheet.name;
-    $('sheet-select').append(option);
-    return [sheet.name, { ...sheet, width, height }];
-  }));
-  $('source-hash').textContent = data.sha256;
+    sheets = new Map(current.data.sheets.map(sheet => {
+      let width = 1;
+      let height = 1;
+      for (const key in sheet.cells) {
+        const [col, row] = coordinates(key);
+        width = Math.max(width, col);
+        height = Math.max(height, row);
+      }
+      const option = document.createElement('option');
+      option.value = option.textContent = sheet.name;
+      $('sheet-select').append(option);
+      return [sheet.name, { ...sheet, width, height }];
+    }));
+    const scroll = document.querySelector('.sheet-scroll');
+    scroll.scrollTop = scroll.scrollLeft = 0;
+    renderBook();
+  }
 
   function inspect(address) {
     const sheet = sheets.get(state.sheet);
@@ -192,13 +234,15 @@
     const cell = target.closest('[data-address]');
     if (cell) { $('jump-warning').textContent = ''; inspect(cell.dataset.address); }
   });
+  $('workbook-select').addEventListener('change', () => loadWorkbook($('workbook-select').value));
+  $('inspect-scenario').addEventListener('click', () => loadWorkbook('scenario'));
   $('sheet-select').addEventListener('change', () => jumpTo($('sheet-select').value, 'A1'));
   $('jump').addEventListener('click', () => jumpTo(state.sheet, $('cell-address').value, true));
   $('cell-address').addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); jumpTo(state.sheet, $('cell-address').value, true); }
   });
   document.querySelector('.workbook-shortcuts').addEventListener('click', ({target}) => {
-    if (target.dataset.cell) jumpTo(...target.dataset.cell.split('!'));
+    if (target.dataset.cell && target.dataset.book === state.book) jumpTo(...target.dataset.cell.split('!'));
   });
   function page(step) {
     state.rowPage += step;
@@ -209,5 +253,5 @@
   }
   $('prev').addEventListener('click', () => page(-1));
   $('next-page').addEventListener('click', () => page(1));
-  renderBook();
+  loadWorkbook(new URLSearchParams(location.search).get('workbook') === 'scenario' ? 'scenario' : 'original');
 }());
