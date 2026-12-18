@@ -52,7 +52,7 @@
       ));
     });
     $('gate-status').dataset.open = String(open);
-    $('gate-status').textContent = open ? tr('OPEN · NO PAYABLE', 'CHƯA ĐỦ CHỨNG TỪ') : tr('TRAINING ONLY', 'CHỈ GIẢ LẬP');
+    $('gate-status').textContent = open ? tr('OPEN · PAYABLE WITHHELD', 'THIẾU CHỨNG TỪ · CHƯA HIỂN THỊ KHOẢN TRẢ') : tr('TRAINING ONLY', 'CHỈ GIẢ LẬP');
     $('payable').textContent = number(scenario.buyerPayable);
     $('settlement').textContent = number(scenario.trueUp, true);
     $('nwc').textContent = number(scenario.nwcDelta, true);
@@ -141,7 +141,7 @@
     $('source-revision').textContent = tr('Source: draft PR #2 at ', 'Nguồn: PR nháp #2, phiên bản ') + (data?.draftHead?.slice(0, 7) ?? '—') + '.';
     $('workbook-mode').textContent = state.book === 'scenario'
       ? tr('Saved scenario defaults in VND million. The web simulation above does not change these cells.', 'Giá trị mặc định đã lưu, đơn vị triệu VND. Mô phỏng trên web không thay đổi các ô này.')
-      : tr('Signed-case baseline. The separate scenario does not change this workbook.', 'Cơ sở theo điều khoản đã ký. Bài mô phỏng riêng không thay đổi bảng tính này.');
+      : tr('In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.', 'Trong Excel gốc, “Final signed cash payment” và “Buyer final” chỉ là khoản trả theo mô hình dựa trên điều khoản đã ký. RQ-05 vẫn mở; các nhãn này không phải phê duyệt hoặc xác nhận khoản thanh toán cuối cùng.');
   }
 
   function loadWorkbook(id) {

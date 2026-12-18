@@ -2,7 +2,7 @@
 
 ## Run the tested draft locally
 
-1. [Download the pinned draft ZIP (ad0e640)](https://codeload.github.com/susayold/commercial-finance-profitability-analytics/zip/ad0e64011101f955379238a573ed4a877a4915d1). Extract it and open a terminal in the extracted repository folder, the one containing `cases/`.
+1. [Download the current draft ZIP](https://codeload.github.com/susayold/commercial-finance-profitability-analytics/zip/refs/heads/portfolio/novabite-fdd). Extract it and open a terminal in the extracted repository folder, the one containing `cases/`.
 2. Start the local server:
 
    ```sh
@@ -23,7 +23,11 @@
 
 The read-only workbook inspector shows saved values, native formulas and the pinned XLSX number and date formats. In the downloaded companion workbook, C7:C9 control PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
-[Archived Pages Excel preview](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) is a superseded snapshot: its RQ-05 still shows `CLOSED`. Use the pinned draft above for the current `OPEN` tracker.
+[Archived Pages Excel preview](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) is a superseded snapshot: its RQ-05 still shows `CLOSED`. Use the draft above for the current `OPEN` tracker.
+
+**Original workbook label note:** In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.
+
+**Lưu ý về nhãn trong Excel gốc:** Trong Excel gốc, “Final signed cash payment” và “Buyer final” chỉ là khoản trả theo mô hình dựa trên điều khoản đã ký. RQ-05 vẫn mở; các nhãn này không phải phê duyệt hoặc xác nhận khoản thanh toán cuối cùng.
 
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
 
