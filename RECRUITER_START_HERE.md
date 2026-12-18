@@ -15,8 +15,8 @@
 - [10-page recruiter website](https://susayold.github.io/commercial-finance-profitability-analytics/)
 - [Executive dashboard](https://susayold.github.io/commercial-finance-profitability-analytics/dashboard/)
 - [Excel FP&A Workbook Viewer](https://susayold.github.io/commercial-finance-profitability-analytics/excel/)
-- [Editable FY2027 FP&A workbook (v2, simulated)](site/public/downloads/VietNova_FPA_Excel_v2.xlsx) · [Workbook guide and QA](docs/VIETNOVA_FPA_EXCEL_V2.md)
-- [Download Excel workbook](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
+- [Editable FY2027 FP&A workbook (v2, simulated)](site/public/downloads/VietNova_FPA_Excel_v2.xlsx) · [Workbook guide and QA](docs/VIETNOVA_FPA_EXCEL_V2.md) · [Management walkthrough: earnings and funding decisions](docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md)
+- [Download FY2025 recruiter workbook (v1.2.0)](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
 - [Recruiter interview pack — CV bullets + 60s / 3m / 10m walkthrough + Q&A](reports/RECRUITER_INTERVIEW_PACK_V1.2.0_2026-09-10.md)
 - [MBR finance analyst pack](reports/MONTHLY_BUSINESS_REVIEW_FINANCE_ANALYST_2026-08-30.md)
 - [Leakage-safe rolling-origin revenue backtest](reports/ROLLING_ORIGIN_FORECAST_BACKTEST_2026-09-08.md)
@@ -25,9 +25,11 @@
 - [FMCG standard-cost reconciliation](reports/FMCG_STANDARD_COSTING_RECONCILIATION_2026-09-01.md)
 - [Final v1.1.1 release record](reports/FINAL_RECRUITER_RELEASE_V1.1.1_2026-09-08.md)
 
-**Excel proof of skill.** The public workbook contains **12 sheets** covering assumptions, monthly operating data, P&L variance, commercial economics, working capital, scenarios, forecast accuracy, costing, controls, recruiter skill communication and version/change history. Recruiters can inspect the real workbook directly inside the `/excel/` page through the embedded Office viewer or download the `.xlsx` to inspect formulas, scenario/channel selectors and control/change-log sheets. It demonstrates `SUM`, `IF`, `IFERROR`, `SUMIFS`, `INDEX` / `MATCH`, cross-sheet links, data validation, conditional formatting, charts and explicit PASS / OPEN controls.
+**FY2027 v2 review path (8 sheets).** Download the standalone simulation and start on **CFO View**. Read the management walkthrough alongside the workbook: trace the sales and margin variances in **Commercial**, the cash and funding decisions in **Finance**, and the tie-outs in **Checks**. To compare forecast scenarios, change the case in **Control** on a copy. This simulation does not change the controlled FY2025 case.
 
-**Suggested recruiter review path.** Click the **Excel** tab in the primary website navigation, inspect the workbook directly in-browser, then open `01_Assumptions`, `03_PnL_Variance`, `04_Commercial`, `06_Scenario`, `07_Forecast_Accuracy` and `09_Controls`. Download the `.xlsx` only when deeper formula tracing is needed. Those sheets most directly demonstrate Excel modelling, variance investigation, commercial analysis, scenario logic, forecast governance and review controls.
+**FY2025 recruiter workbook: Excel proof of skill.** The v1.2.0 download contains **12 sheets** covering assumptions, monthly operating data, P&L variance, commercial economics, working capital, scenarios, forecast accuracy, costing, controls, recruiter skill communication and version/change history. It demonstrates `SUM`, `IF`, `IFERROR`, `SUMIFS`, `INDEX` / `MATCH`, cross-sheet links, data validation, conditional formatting, charts and explicit PASS / OPEN controls.
+
+**FY2025 v1.2.0 review path.** The website's **Excel** tab offers related browser previews. For the exact 12-sheet workbook, open the FY2025 v1.2.0 `.xlsx` linked above and start with `01_Assumptions`, `03_PnL_Variance`, `04_Commercial`, `06_Scenario`, `07_Forecast_Accuracy` and `09_Controls`.
 
 **Suggested interview path.** Use the [Recruiter Interview Pack](reports/RECRUITER_INTERVIEW_PACK_V1.2.0_2026-09-10.md) as the controlled speaking script. Start with the 60-second pitch for screening calls, use the 3-minute management walkthrough for hiring-manager discussions, and use the 10-minute technical / financial walkthrough when the interviewer asks to inspect the model. The same pack contains the recommended 3–4 CV bullets, common interview Q&A and claim-safe wording.
 
