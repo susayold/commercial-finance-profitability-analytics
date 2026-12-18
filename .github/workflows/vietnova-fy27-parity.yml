@@ -1,0 +1,49 @@
+name: VietNova FY27 saved workbook parity
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/public/downloads/VietNova_FPA_Excel_v2.xlsx'
+      - 'site/preview/fy27-manager/workbook-data.js'
+      - 'site/preview/fy27-manager/workbook.html'
+      - 'site/preview/fy27-manager/index.html'
+      - 'scripts/build_vietnova_manager_snapshot.py'
+      - 'scripts/test_vietnova_manager_snapshot.py'
+      - '.github/workflows/vietnova-fy27-parity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  saved-workbook-parity:
+    if: >-
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.head.ref == 'portfolio/vietnova-fpa-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm the exact draft ref
+        shell: bash
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # GitHub expression string comparisons are case-insensitive.
+          test "$PR_HEAD_REF" = 'portfolio/vietnova-fpa-v2'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Compare saved workbook to browser snapshot
+        run: >-
+          python -B scripts/build_vietnova_manager_snapshot.py
+          site/public/downloads/VietNova_FPA_Excel_v2.xlsx
+          site/preview/fy27-manager/workbook-data.js
+          --check-content
+          --viewer site/preview/fy27-manager/workbook.html
+          --manager site/preview/fy27-manager/index.html
+      - name: Test the read-only parity guard
+        run: python -B scripts/test_vietnova_manager_snapshot.py
