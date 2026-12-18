@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Independent synthetic buy-side financial due diligence work sample. Explore the purchase-price bridge, cutoff sensitivity and formula-level Excel evidence.">
+  <title>NovaBite | Buy-side financial due diligence</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="workbook-data.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-vi="Đến nội dung chính">Skip to main content</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="identity" href="#main"><span aria-hidden="true" class="mark">N<span>B</span></span><span>NovaBite<span class="identity-sub" data-vi="THẨM ĐỊNH BÊN MUA">BUY-SIDE DILIGENCE</span></span></a>
+      <nav aria-label="Case sections" class="nav"><a href="#decision" data-vi="Quyết định">Decision</a><a href="#sensitivity" data-vi="Mô phỏng">Sensitivity</a><a href="#workbook" data-vi="Excel">Workbook</a></nav>
+      <div class="lang-group" role="group" aria-label="Language"><button type="button" id="lang-en" aria-pressed="true">EN</button><button type="button" id="lang-vi" aria-pressed="false">VI</button></div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="decision" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="hero-kicker"><span data-vi="HỒ SƠ THẨM ĐỊNH TÀI CHÍNH">FINANCIAL DUE DILIGENCE CASE</span><span class="case-date" data-vi="31 THÁNG 1, 2026">31 JAN 2026</span></p>
+          <h1 id="hero-title" data-vi="Tiếp tục thẩm định. Tạm giữ phê duyệt giá.">Continue diligence. Hold price approval.</h1>
+          <p class="hero-dek" data-vi="Khoản thanh toán mô hình giảm 350 triệu đồng. Trong đó, tồn kho giảm 250 triệu đồng, là biến động lớn nhất chưa đủ chứng từ. Giá trị doanh nghiệp theo thỏa thuận không đổi.">Modeled cash payable falls by VND 350m. A VND 250m inventory reduction is the largest unresolved movement. Signed enterprise value does not change.</p>
+          <div class="hero-actions"><a href="#sensitivity" class="btn" data-vi="Thử mô phỏng cutoff">Test the cutoff</a><a href="../NovaBite_FDD.xlsx" class="btn subtle" download data-vi="Tải Excel gốc">Download Excel</a></div>
+        </div>
+        <div class="decision-card">
+          <div class="decision-meta"><span data-vi="QUYẾT TOÁN CƠ SỞ">BASE SETTLEMENT</span><span class="status" data-vi="RQ-05 · CHƯA ĐÓNG">RQ-05 · OPEN</span></div>
+          <dl><div><dt data-vi="Ước tính bên bán">Seller estimate</dt><dd data-vi="26,450">26.450</dd></div><div class="money-main"><dt data-vi="Khoản trả bên mua theo mô hình">Modeled buyer payable</dt><dd data-vi="26,100">26.100</dd></div><div class="true-up"><dt data-vi="Điều chỉnh sau chốt">True-up</dt><dd data-vi="−0,350">−0.350</dd></div></dl>
+          <p class="amount-label" data-vi="TỶ VND · GIÁ TRỊ MÔ HÌNH">VND BILLION · MODELED</p>
+        </div>
+      </div>
+    </section>
+    <div class="scope"><div class="wrap scope-inner"><span class="scope-tag" data-vi="BÀI TẬP GIẢ LẬP">SYNTHETIC EXERCISE</span><p data-vi="NovaBite là tình huống giả lập. Các giá trị không phải dữ liệu giao dịch thực hoặc chấp thuận thanh toán.">NovaBite is a fictional deal. These figures are not actual transaction data or approval to settle.</p></div></div>
+    <div class="wrap sections">
+      <section class="section bridge" id="bridge" aria-labelledby="bridge-title">
+        <div class="section-intro"><p class="eyebrow" data-vi="CẦU NỐI GIÁ MUA">PURCHASE-PRICE BRIDGE</p><h2 id="bridge-title" data-vi="350 triệu đồng chênh lệch đến từ đâu?">What drives the VND 350m decrease?</h2><p data-vi="Giá trị doanh nghiệp ký kết 30,600 tỷ VND và mức vốn lưu động mục tiêu 2,400 tỷ VND không đổi.">Signed enterprise value of VND 30.600bn and the VND 2.400bn working-capital peg are unchanged.</p></div>
+        <div class="bridge-cols">
+          <div class="panel">
+            <table class="bridge-table">
+              <caption class="sr-only" data-vi="Cầu nối giá mua, triệu VND">Purchase-price bridge in VND million</caption>
+              <thead><tr><th scope="col" data-vi="Khoản chênh lệch">Driver</th><th scope="col" class="number" data-vi="Tác động, triệu VND">Impact, VND m</th></tr></thead>
+              <tbody><tr><th scope="row" data-vi="Vốn lưu động hoạt động">Operating working capital</th><td class="number">−300</td></tr><tr><th scope="row" data-vi="Tiền khả dụng">Eligible cash</th><td class="number">+50</td></tr><tr><th scope="row" data-vi="Phải trả đầu tư, phân loại như nợ">CapEx payable, debt-like</th><td class="number">−50</td></tr><tr><th scope="row" data-vi="Phí do bên bán chịu">Seller fees</th><td class="number">−50</td></tr><tr class="total"><th scope="row" data-vi="Điều chỉnh sau chốt">True-up</th><td class="number">−350</td></tr></tbody>
+            </table>
+          </div>
+          <aside class="panel open-panel">
+            <p class="eyebrow" data-vi="CHỨNG TỪ CÒN THIẾU">OPEN EVIDENCE</p><h3 data-vi="RQ-05: tồn kho tại ngày chốt">RQ-05: closing inventory</h3>
+            <p data-vi="Đối chiếu kiểm kê theo SKU/lô, số dư tại thời điểm chốt và hồ sơ dự phòng. Kiểm tra chứng từ giao nhận, thời điểm chuyển quyền sở hữu và khoản phải trả tương ứng trước khi chốt giá.">Tie SKU and lot counts, same-date balances and reserve support to the closing ledger. Verify receipt, passage of title and any matched supplier liability before approval.</p>
+            <a href="../request-log.md" data-vi="Xem danh sách yêu cầu chứng từ">Read the evidence request log</a>
+          </aside>
+        </div>
+      </section>
+      <section class="section" id="sensitivity" aria-labelledby="sensitivity-title">
+        <div class="section-intro"><p class="eyebrow" data-vi="MÔ PHỎNG ĐỘC LẬP · TRIỆU VND">SEPARATE SENSITIVITY · VND MILLION</p><h2 id="sensitivity-title" data-vi="Tồn kho trở lại, giá có tăng không?">If inventory comes back, does price rise?</h2><p data-vi="PO A bù trừ toàn bộ bằng khoản phải trả mới. PO B chỉ làm tăng giá khi khoản phải trả đã nằm trong số dư cơ sở. GRNI là hàng đã nhận nhưng chưa có hóa đơn.">PO A is offset by a new supplier accrual. PO B increases payment only because its liability is already in the baseline. GRNI means goods received, not invoiced.</p></div>
+        <div class="sim-grid">
+          <form class="panel sim-controls" id="settings">
+            <p class="legend" data-vi="Chọn tình huống">Choose a scenario</p>
+            <div class="preset-list" id="presets">
+              <button type="button" data-preset="both" aria-pressed="true" data-vi="Hai PO có chứng từ">Both POs supported</button>
+              <button type="button" data-preset="aOnly" aria-pressed="false" data-vi="Chỉ PO A">PO A only</button>
+              <button type="button" data-preset="missing" aria-pressed="false" data-vi="Thiếu chứng từ nhận hàng">Missing goods receipt</button>
+            </div>
+            <fieldset>
+              <legend class="sr-only" data-vi="Giả định mô phỏng">Scenario inputs</legend>
+              <label for="include-b" class="toggle"><input type="checkbox" id="include-b" checked><span data-vi="Đưa PO B vào phạm vi (+50 tồn kho)">Include PO B (+50 inventory)</span></label>
+              <label for="grni-b" class="toggle dependent"><input type="checkbox" id="grni-b" checked><span data-vi="50 GRNI của PO B đã nằm trong số dư cơ sở">PO B’s 50 GRNI is already in the baseline</span></label>
+              <label for="receipts" class="toggle"><input type="checkbox" id="receipts" checked><span data-vi="Có chứng từ nhận hàng cho mọi PO trong phạm vi">Goods receipts are supported for all selected POs</span></label>
+            </fieldset>
+            <p class="fine" data-vi="Các lựa chọn khác tình huống chuẩn chỉ là giả định minh họa trên web. Chúng không sửa Excel hoặc xác nhận chứng từ.">Departures from the reference case are browser-only what-ifs. They do not change Excel or authenticate evidence.</p>
+          </form>
+          <div class="panel sim-output">
+            <div class="sim-status"><span data-vi="KẾT QUẢ MÔ PHỎNG">SCENARIO RESULT</span><span id="gate-status" class="status simulation" data-vi="CHỈ GIẢ LẬP">TRAINING ONLY</span></div>
+            <div class="sim-kpis" aria-live="polite" aria-atomic="true"><div><p data-vi="Trả bên mua">Buyer payable</p><strong id="payable">26,150</strong></div><div><p data-vi="Điều chỉnh sau chốt">True-up</p><strong id="settlement">−300</strong></div><div><p data-vi="Thay đổi NWC">NWC change</p><strong id="nwc">+50</strong></div></div>
+            <div class="scroll sim-table">
+              <table>
+                <thead><tr><th scope="col" data-vi="Đơn mua">PO</th><th scope="col" data-vi="Tồn kho">Inventory</th><th scope="col" data-vi="GRNI tăng thêm">New GRNI</th><th scope="col" data-vi="Thay đổi NWC">NWC change</th></tr></thead>
+                <tbody><tr><th scope="row">A</th><td id="stock-a">+100</td><td id="grni-a">+100</td><td id="net-a">0</td></tr><tr><th scope="row">B</th><td id="stock-b">+50</td><td id="new-grni-b">0</td><td id="net-b">+50</td></tr></tbody>
+              </table>
+            </div>
+            <p class="result-note" id="scenario-note" data-vi="Tham chiếu: PO A bù trừ, PO B làm tăng NWC 50. RQ-05 của hồ sơ gốc vẫn mở.">Reference: PO A nets to zero; PO B adds 50 to NWC. RQ-05 remains open in the original case.</p>
+            <p class="fine" data-vi="Phương pháp: Tồn kho tăng − GRNI tăng thêm = thay đổi NWC. Khoản trả cơ sở 26.100 và ước tính bên bán 26.450 (triệu VND) không đổi.">Method: inventory reinstatement minus incremental GRNI equals the NWC change. Buyer baseline 26,100 and seller estimate 26,450 (VND m) stay fixed.</p>
+            <noscript><p>JavaScript enables input changes. The reference sensitivity shown above is not the original settlement.</p></noscript>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="workbook" aria-labelledby="workbook-title">
+        <div class="section-intro"><p class="eyebrow" data-vi="DẤU VẾT KIỂM TRA">AUDIT TRAIL</p><h2 id="workbook-title" data-vi="Đối chiếu với Excel gốc.">Trace the numbers to Excel.</h2><p data-vi="Bản xem chỉ đọc từ XLSX trong PR nháp. Chọn một ô để xem giá trị lưu và công thức gốc; tải Excel để chỉnh sửa hoặc tính lại.">Read-only snapshot of the XLSX in the draft PR. Select a cell to see its stored value and original formula. Download Excel to edit or recalculate.</p></div>
+        <div class="panel workbook-panel">
+          <div class="book-meta">
+            <p><b>8</b> <span data-vi="trang tính">sheets</span><span class="divider">|</span><b>986</b> <span data-vi="công thức gốc">authored formulas</span></p>
+            <a href="../NovaBite_FDD.xlsx" download data-vi="Tải XLSX có thể chỉnh sửa">Download editable XLSX</a>
+          </div>
+          <div class="workbook-shortcuts">
+            <button type="button" data-cell="06_Closing!D23" data-vi="Khoản trả bên mua">Buyer payable</button>
+            <button type="button" data-cell="06_Closing!E23" data-vi="Điều chỉnh sau chốt">True-up</button>
+            <button type="button" data-cell="04_NWC!E31" data-vi="Tồn kho đủ điều kiện">Eligible inventory</button>
+            <button type="button" data-cell="01_Tracker!E12">RQ-05</button>
+          </div>
+          <div class="book-select">
+            <label for="sheet-select" data-vi="Trang tính">Sheet</label><select id="sheet-select"></select>
+            <label for="cell-address" data-vi="Địa chỉ ô">Cell address</label><div class="jump"><input type="text" id="cell-address" placeholder="D23" aria-describedby="jump-warning"><button type="button" id="jump" data-vi="Mở ô">Go to cell</button></div>
+          </div>
+          <p id="jump-warning" class="fine" role="status"></p>
+          <div class="formula-block" aria-live="polite" aria-atomic="true">
+            <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.1</strong></div>
+            <code id="selected-formula"></code>
+          </div>
+          <div class="scroll sheet-scroll" tabindex="0" aria-label="Workbook cell grid">
+            <table id="workbook-grid" class="workbook-grid"><caption class="sr-only" data-vi="Ô trong trang tính">Spreadsheet cells</caption></table>
+          </div>
+          <div class="pager"><button type="button" id="prev" data-vi="Trang trước">Previous rows</button><span id="page-status" aria-live="polite"></span><button type="button" id="next-page" data-vi="Trang sau">Next rows</button></div>
+          <details class="source-details"><summary data-vi="Nguồn bản xem và giới hạn">Snapshot provenance and limits</summary>
+            <p data-vi="Nguồn: PR nháp #2, phiên bản 2b57087. Giá trị hiển thị là giá trị đã lưu trong XLSX; bản xem không tính lại và không tái tạo đầy đủ định dạng Excel.">Source: draft PR #2 at 2b57087. Displayed numbers are the cached XLSX values; this viewer does not recalculate or reproduce all Excel formatting.</p>
+            <p>XLSX SHA-256: <code id="source-hash">0e8d84ba2086aae1d021fd0cef9356a2338e28a6dac8b54866aaddfedd2a36a1</code></p>
+          </details>
+        </div>
+      </section>
+      <section class="section next-steps" aria-labelledby="next-title">
+        <div class="section-intro"><p class="eyebrow" data-vi="HỒ SƠ HỖ TRỢ">SUPPORTING FILES</p><h2 id="next-title" data-vi="Xem hồ sơ trước khi chốt giá.">Review the evidence before sign-off.</h2></div>
+        <div class="resource-grid"><a href="../README.md"><strong data-vi="Tóm tắt cho trưởng nhóm">Decision brief</strong><span data-vi="QoE, vốn lưu động và cầu nối giá mua">QoE, working capital and signed price bridge</span></a><a href="../cutoff/PO_GL_RECONCILIATION.md"><strong data-vi="Đối chiếu nhiều PO">Multi-PO reconciliation</strong><span data-vi="Phạm vi, sổ cái, ngân hàng và kiểm tra">Population, ledger, bank and failure checks</span></a><a href="../NovaBite_Deal_Review.pptx" download><strong data-vi="Slide họp thẩm định">Deal-review slides</strong><span data-vi="Tóm tắt cho buổi trình bày với nhóm giao dịch">Presentation for the deal discussion</span></a></div>
+      </section>
+    </div>
+  </main>
+  <footer><div class="wrap footer-inner"><span>NovaBite · <span data-vi="Hồ sơ phân tích độc lập">Independent work sample</span></span><span data-vi="Giả lập · Không cấp phép thanh toán">Synthetic · No authority to settle</span></div></footer>
+</body>
+</html>
