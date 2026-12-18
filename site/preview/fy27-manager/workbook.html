@@ -60,6 +60,15 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
 .inspect .formula {background:#edf3f4; padding:7px; border-radius:5px; max-height:181px; overflow:auto;}
 .tip,.about {color:var(--muted); margin-top:9px; font-size:12px;}
+.reference {margin-top:10px; padding-top:9px; border-top:1px solid var(--line);}
+.reference label {display:block; margin-bottom:5px; color:var(--navy); font-size:11px; font-weight:800;}
+.reference-row {display:flex; gap:6px; align-items:center;}
+.reference input {min-width:0; width:100%; padding:6px; border:1px solid #b7c8cf; border-radius:5px; color:var(--ink); background:#f8faf9; font:12px/1.3 ui-monospace,Consolas,monospace;}
+.reference button {flex:none; padding:6px 8px; border:1px solid #9eb2b9; border-radius:5px; background:#fff; color:var(--navy); font-size:12px; font-weight:700;}
+.reference button:hover:not([aria-disabled=true]) {background:var(--mint);}
+.reference button[aria-disabled=true] {cursor:wait;}
+.reference-help,.reference-status {margin-top:5px; color:var(--muted); font-size:11px;}
+.reference-status:empty {margin-top:0;}
 .about {padding-bottom:18px;}
 .about summary {width:fit-content; cursor:pointer; color:var(--navy); font-weight:700;}
 .about p {margin-top:4px;}
@@ -104,6 +113,15 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <dt>Formula (from Excel)</dt><dd id="formula" class="mono formula"></dd>
 <dt>Number format</dt><dd id="mask" class="mono"></dd>
 </dl>
+<div class="reference">
+<label for="cell-reference">Excel cell reference</label>
+<div class="reference-row">
+<input id="cell-reference" readonly spellcheck="false" aria-describedby="reference-help">
+<button type="button" id="copy-reference">Copy reference</button>
+</div>
+<p class="reference-help" id="reference-help"><a id="reopen-reference" href="workbook.html">Reopen this cell</a> works within the extracted draft, not as a public link.</p>
+<p class="reference-status" id="reference-status" role="status"></p>
+</div>
 <p class="tip">Click a cell, use the arrow keys in the grid, or enter an address above.</p>
 </aside>
 </div>
@@ -166,7 +184,49 @@ const cellDisplay = c => {
     default: return raw;
   }
 };
+let referenceRevision = 0, copyPending = false;
+const excelReference = (name,a) =>
+  (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : "'"+name.replace(/'/g,"''")+"'") + "!" + a;
+const localReference = (name,a) =>
+  "workbook.html?sheet="+encodeURIComponent(name).replace(/'/g,"%27")+"&cell="+encodeURIComponent(a);
+function refreshReference(name,a) {
+  const field = el("cell-reference");
+  const value = excelReference(name,a);
+  if (value !== field.value) {
+    referenceRevision++;
+    field.value = value;
+    el("reopen-reference").setAttribute("href",localReference(name,a));
+    el("reference-status").textContent = "";
+  }
+}
+el("cell-reference").addEventListener("focus", e => e.target.select());
+el("copy-reference").addEventListener("click", async () => {
+  const button = el("copy-reference");
+  const field = el("cell-reference");
+  const status = el("reference-status");
+  const value = field.value;
+  const revision = referenceRevision;
+  if (!value || copyPending) return;
+  copyPending = true;
+  button.setAttribute("aria-disabled","true");
+  status.textContent = "";
+  try {
+    if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(value);
+    if (revision === referenceRevision) status.textContent = "Copied "+value+".";
+  } catch {
+    if (revision === referenceRevision) {
+      field.focus();
+      field.select();
+      status.textContent = "Reference selected. Press Ctrl+C or Command+C to copy.";
+    }
+  } finally {
+    copyPending = false;
+    button.removeAttribute("aria-disabled");
+  }
+});
 function inspect(a) {
+  refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
   const [,type,format,raw,formula] = data || [a,"n",0,null,null];
   el("inspect-title").textContent = sheet.name+"!"+a;
