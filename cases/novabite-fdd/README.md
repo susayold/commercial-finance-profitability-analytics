@@ -6,6 +6,8 @@
 
 **Open the [draft Deals website](web/index.html).** From a local checkout, run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/cases/novabite-fdd/web/`. Start with **Both POs supported** (26,150m buyer payable, −300m true-up), then switch to **PO A only** (26,100m, −350m) or **Missing goods receipt** (no modeled payable or true-up). The workbook inspector shows native formulas and cached figures from the exact draft XLSX at 2b57087, including RQ‑05 OPEN. The older published Excel viewer linked above is a different snapshot. The browser scenarios are separate synthetic exercises and do not update Excel or approve settlement.
 
+**[Download the separate cutoff scenario workbook](NovaBite_Cutoff_Scenario.xlsx).** Change C7:C9 to test PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
+
 ![Hold price approval: illustrated decision summary](preview/decision.svg)
 
 [01 · Find the root cause](#01-root-cause) · [02 · Try the workbook](#02-excel-walkthrough) · [03 · Review the evidence](#03-decision-and-evidence)
