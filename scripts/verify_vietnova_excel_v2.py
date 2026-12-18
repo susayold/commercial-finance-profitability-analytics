@@ -36,3 +36,93 @@ with zipfile.ZipFile(f) as z:
     for n in chart_parts:
         doc=z.read(n).decode(); assert 'lineChart' in doc and '$41:' in doc and 'dispBlanksAs' in doc,n
     assert any(el.get('name')=='_xlnm.Print_Area' and 'CFO View' in (el.text or '') and '$O$37' in el.text for el in wb.iter(W+'definedName'))
+
+# Independent oracle: derive each component from source inputs, rather than
+# reusing the component formulas, displayed subtotals, or residuals.
+from decimal import Decimal, ROUND_HALF_UP
+
+D = Decimal
+VND = D("0.000001")  # Workbook currency is VND millions.
+
+
+def verify_commercial(tabs):
+    inp, ctl, out = (tabs[n] for n in ("Sales Input", "Control", "Commercial"))
+
+    def num(sheet, addr):
+        value = sheet[addr][0]
+        if not isinstance(value, (int, float)):
+            raise AssertionError(f"{addr}: expected a number, got {value!r}")
+        return D(str(value))
+
+    def rounded(x, quantum=VND):
+        return x.quantize(quantum, rounding=ROUND_HALF_UP)
+
+    def col(n):
+        return ("" if n <= 26 else col((n - 1) // 26)) + chr(65 + (n - 1) % 26)
+
+    def build(row, start, drivers=None):
+        q, p, d, r, c, adj, f, t, u, _ = (num(inp, col(start+j)+str(row)) for j in range(10))
+        if drivers:
+            vol, price, cost = drivers
+            q, p, c = rounded(q*vol, D(1)), rounded(p*price), rounded(c*cost)
+        gross = rounded(q*p)
+        disc = rounded(gross*d)
+        ret = rounded((gross-disc)*r)
+        net = gross-disc-ret
+        std, fees, trade, fill = map(rounded, (q*c, net*f, net*t, q*u))
+        return dict(q=q,p=p,c=c,gross=gross,disc=disc,ret=ret,net=net,std=std,
+                    adj=adj,cogs=std+adj,fee=fees,trade=trade,fill=fill,
+                    spend=fees+trade+fill,cm=net-std-adj-fees-trade-fill)
+
+    # Decimal and the source spreadsheet engine can differ at half-VND
+    # rounding boundaries. Do not widen the internal bridge tolerance.
+    def verify(addr, expected, tolerance=2*VND):
+        actual = num(out, addr)
+        if abs(actual-expected) > tolerance:
+            raise AssertionError(f"Commercial!{addr}: {actual} != independent {expected}")
+
+    checked = 0
+    cutoff = num(ctl, "C6")
+    for month in range(12):
+        c = col(month+4)
+        rows = range(9+month*4, 13+month*4)
+        budget = [build(i, 15) for i in rows]
+        drivers = [num(ctl, c+str(i)) for i in (10, 15, 20)] if month >= cutoff else None
+        current = [build(i, 25 if drivers else 5, drivers) for i in rows]
+
+        def total(seq, key):
+            return sum(x[key] for x in seq)
+
+        def delta(key):
+            return total(current,key)-total(budget,key)
+
+        matched = [(b,a) for b,a in zip(budget,current) if b["q"] and a["q"]]
+        changed = [(b,a) for b,a in zip(budget,current) if not (b["q"] and a["q"])]
+        # Gross counterfactual ladder: planned → volume only → mix → price.
+        b0 = sum(b["q"]*b["p"] for b,a in matched)
+        bq = sum(b["q"] for b,a in matched)
+        aq = sum(a["q"] for b,a in matched)
+        at_volume = b0*aq/bq if bq else D(0)
+        at_mix = sum(a["q"]*b["p"] for b,a in matched)
+        at_price = sum(a["q"]*a["p"] for b,a in matched)
+        new = sum(a["gross"] for b,a in changed if a["q"])
+        lost = -sum(b["gross"] for b,a in changed if b["q"])
+        rev = (at_volume-b0, at_mix-at_volume, at_price-at_mix, new, lost,
+               -delta("disc"), -delta("ret"))
+        costs = (sum((b["q"]-a["q"])*b["c"] for b,a in matched),
+                 sum(a["q"]*(b["c"]-a["c"]) for b,a in matched),
+                 sum(b["std"]-a["std"] for b,a in changed),
+                 *(-delta(k) for k in ("adj", "fee", "trade", "fill")))
+        expected = dict(enumerate((*rev, delta("net")), 40))
+        expected.update(enumerate((*costs, delta("cm")), 49))
+        for start, seq in ((10, current), (14, budget)):
+            expected.update((start+i,total(seq,k)) for i,k in enumerate(("net", "cogs", "spend", "cm")))
+        for r, value in expected.items():
+            verify(c+str(r),value)
+        for r in (48,57):
+            verify(c+str(r),D(0),VND)
+        checked += len(expected)+2
+    print(f"COMMERCIAL ORACLE: {checked} independent component/total checks")
+
+
+verify_commercial(tabs)
