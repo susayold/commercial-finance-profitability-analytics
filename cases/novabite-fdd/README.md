@@ -14,6 +14,8 @@
 
 [Draft site HTML source](web/index.html) shows the code on GitHub. Use the local address above to run the site.
 
+[Power BI decision review (draft source)](powerbi/README.md) adds two desktop report pages for the modeled decision and PO evidence. Microsoft JSON schemas and source reconciliation pass; Power BI Desktop runtime acceptance remains open.
+
 **Continue diligence. Hold price approval. RQ-05 is OPEN.** Under signed terms, the modeled buyer payment is **VND 26.100bn** versus the **VND 26.450bn** seller estimate: a modeled **VND 0.350bn downward true-up**. No payment is approved. Obtain count and reserve evidence for the **VND 250m inventory adjustment** before approving settlement.
 
 - **Supported synthetic adjustment:** The first review path opens the D23 formula and shows **VND 50m** of additional NWC, a modeled payment of **VND 26,150m**, and a **VND 300m downward** true-up. In the simulator, **PO A only** returns **VND 26,100m** with a **VND 350m downward** true-up.
