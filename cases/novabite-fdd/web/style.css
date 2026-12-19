@@ -112,6 +112,12 @@ fieldset{margin:0 0 .55rem;padding:0;border:0}
 .workbook-grid th,.workbook-grid td{border-bottom:1px solid #dce6ef;border-right:1px solid #dce6ef}
 .workbook-grid th{background:#e5edf5;color:#294858;min-width:2rem;padding:.3rem .45rem;font-weight:800}
 .workbook-grid thead th{position:sticky;top:0;z-index:1}
+.source-column-label{display:block;color:#395268;font-size:.76rem;font-weight:680;max-width:10rem;white-space:normal;overflow-wrap:anywhere}
+.ledger-context{border:1px solid #c7d6e3;border-radius:.45rem;background:#f3f8fc;padding:.65rem .75rem;margin:.4rem 0 .65rem}
+.ledger-context ul{list-style:none;margin:.3rem 0 .35rem;padding:0}
+.ledger-context li{font-size:.88rem;margin:.22rem 0;overflow-wrap:anywhere}
+.ledger-context details{margin:.16rem 0 .28rem;color:var(--quiet)}
+.ledger-context summary{cursor:pointer;width:fit-content}
 .workbook-grid tbody th{position:sticky;left:0;z-index:1}
 .workbook-grid tr:nth-child(even) td{background:#f5f8fb}
 .workbook-grid td{min-width:3rem;max-width:23rem;vertical-align:top}

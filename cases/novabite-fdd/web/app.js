@@ -16,6 +16,12 @@
   const state = { language: 'en', book: 'original', sheet: '06_Closing', address: 'D23', rowPage: 0 };
   let sheets = new Map();
   const PAGE_SIZE = 38;
+  // Source row boundaries for the three data tables in the original 02_TB_GL snapshot.
+  const ledgerSections = [
+    { title: 'B5', header: 8, first: 9, last: 29, check: ['C8', 'Account name'] },
+    { title: 'B34', header: 36, first: 37, last: 57, check: ['C36', 'Account name'] },
+    { title: 'B72', header: 75, first: 76, last: 379, check: ['B75', 'Journal ID'] },
+  ];
 
   function tr(en, vi) { return state.language === 'vi' ? vi : en; }
   const number = (value, signed = false) => {
@@ -195,6 +201,7 @@
       sheets = new Map();
       $('workbook-grid').tHead?.replaceChildren();
       $('workbook-grid').tBodies[0]?.replaceChildren();
+      $('ledger-context').hidden = true;
       $('cell-address').value = '';
       $('selected-cell').textContent = '—';
       $('selected-value').textContent = '—';
@@ -250,11 +257,61 @@
     $('workbook-grid').querySelector('[data-address="' + address + '"]')?.setAttribute('aria-pressed', 'true');
   }
 
+  function savedHeader(sheet, col, sourceRow) {
+    if (!sourceRow) return '';
+    const address = col + sourceRow;
+    const stored = sheet.cells[address];
+    return stored ? cellDisplay(sheet.name, address, stored[0]).valueText : '';
+  }
+
+  function renderLedgerContext(sheet, start, stop) {
+    const note = $('ledger-context');
+    const list = $('ledger-sections');
+    list.replaceChildren();
+    const sections = sheet.name === '02_TB_GL' && state.book === 'original'
+      ? ledgerSections
+        .filter(({first, last, check}) => first <= stop && last >= start && sheet.cells[check[0]]?.[0] === check[1])
+        .map(section => ({ ...section, from: Math.max(start, section.first), to: Math.min(stop, section.last) }))
+      : [];
+    note.hidden = sections.length === 0;
+    const full = sections.length === 1 && sections[0].from === start && sections[0].to === stop ? sections[0].header : null;
+    for (const section of sections) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = sheet.cells[section.title]?.[0] ?? sheet.name;
+      const scope = document.createElement('span');
+      scope.textContent = tr(' · Data rows ', ' · Dòng dữ liệu ') + section.from + '–' + section.to +
+        tr(' shown · Excel header row ', ' đang hiển thị · Tiêu đề Excel ở dòng ') + section.header;
+      item.append(title, scope);
+      // If multiple schemas share a page, offer a legend for any hidden source header, never a universal column label.
+      if (!full && section.header < start) {
+        const detail = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = tr('Show source column labels', 'Xem nhãn cột gốc');
+        const legend = document.createElement('p');
+        const entries = [];
+        for (let i = 1; i <= sheet.width; i++) {
+          const col = columnName(i);
+          const label = savedHeader(sheet, col, section.header);
+          if (label) entries.push(col + ': ' + label);
+        }
+        legend.textContent = entries.join(' · ');
+        detail.append(summary, legend);
+        item.append(detail);
+      }
+      list.append(item);
+    }
+    return full;
+  }
+
   function renderBook() {
     const sheet = sheets.get(state.sheet);
     if (!sheet) return;
     const grid = $('workbook-grid');
     $('sheet-select').value = state.sheet;
+    const start = state.rowPage * PAGE_SIZE + 1;
+    const stop = Math.min(start + PAGE_SIZE - 1, sheet.height);
+    const sourceHeader = renderLedgerContext(sheet, start, stop);
     const head = grid.createTHead();
     head.replaceChildren();
     const labels = head.insertRow();
@@ -262,12 +319,19 @@
     corner.scope = 'col'; corner.textContent = '#'; labels.append(corner);
     for (let c = 1; c <= sheet.width; c++) {
       const label = document.createElement('th');
-      label.scope = 'col'; label.textContent = columnName(c); labels.append(label);
+      const col = columnName(c);
+      label.scope = 'col'; label.textContent = col;
+      const storedLabel = savedHeader(sheet, col, sourceHeader);
+      if (storedLabel) {
+        const sourceLabel = document.createElement('span');
+        sourceLabel.className = 'source-column-label';
+        sourceLabel.textContent = storedLabel;
+        label.append(sourceLabel);
+      }
+      labels.append(label);
     }
     const body = grid.tBodies[0] ?? grid.createTBody();
     body.replaceChildren();
-    const start = state.rowPage * PAGE_SIZE + 1;
-    const stop = Math.min(start + PAGE_SIZE - 1, sheet.height);
     for (let r = start; r <= stop; r++) {
       const row = body.insertRow();
       const label = document.createElement('th');
@@ -370,11 +434,17 @@
     if (target.dataset.cell && target.dataset.book === state.book) jumpTo(...target.dataset.cell.split('!'));
   });
   function page(step) {
+    const trigger = $(step > 0 ? 'next-page' : 'prev');
+    const heldFocus = document.activeElement === trigger;
     state.rowPage += step;
     const first = state.rowPage * PAGE_SIZE + 1;
     state.address = 'A' + first;
     renderBook();
     document.querySelector('.sheet-scroll').scrollTop = 0;
+    if (heldFocus && trigger.disabled) {
+      const remaining = $(step > 0 ? 'prev' : 'next-page');
+      if (!remaining.disabled) remaining.focus({ preventScroll: true });
+    }
   }
   $('prev').addEventListener('click', () => page(-1));
   $('next-page').addEventListener('click', () => page(1));
