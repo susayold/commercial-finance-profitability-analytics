@@ -74,6 +74,8 @@ def verify_evidence(purchase):
         raise InvalidEvidence(f"{po_line}: evidence register missing")
     for key in ("po", "goods_receipt", "title", "settlement_history", "ledger_snapshot", "baseline_overlap", "liability_classification"):
         require_text(evidence, key)
+    if evidence["settlement_history"].strip().casefold() == "open":
+        raise InvalidEvidence(f"{po_line}: settlement_history evidence is OPEN")
     if purchase.get("invoice_status") == "POSTED_BY_SNAPSHOT":
         require_text(evidence, "invoice")
     elif purchase.get("invoice_status") == "CONFIRMED_UNBILLED_AT_SNAPSHOT":
@@ -279,6 +281,21 @@ class Regression(unittest.TestCase):
                          r["purchase_liability"]["closing_ap"],r["nwc_delta"],
                          r["buyer_payment_delta"],r["buyer_cash_payment"],r["true_up"]),(100,100,0,0,0,26100,-350))
         self.assertEqual(r["historical_buyer_ebitda_unchanged"],3650)
+
+    def test_settlement_history_open_is_not_supported_zero(self):
+        baseline = review_match(self.f)
+        self.assertEqual((baseline["status"], baseline["nwc_delta"], baseline["buyer_cash_payment"],
+                          baseline["true_up"]), ("RECONCILED_IN_TRAINING_ONLY", 0, 26100, -350))
+        evidence = self.f["purchase"]["evidence"]
+        for marker in ("OPEN", "  oPeN "):
+            with self.subTest(marker=marker):
+                evidence["settlement_history"] = marker
+                result = review_match(self.f)
+                self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                  result["true_up"]), ("OPEN", None, None, None))
+                self.assertIn("settlement_history evidence is OPEN", result["exception"])
+        evidence["settlement_history"] = "OPEN-001"
+        self.assertEqual(review_match(self.f), baseline)
 
     def test_missing_matching_documents_never_autoselect_inventory_only(self):
         for evidence in ("po","goods_receipt","title","baseline_overlap","ledger_snapshot"):
