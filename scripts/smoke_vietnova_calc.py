@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-PIN = "0006dedce13c51940dbbafd11de65a351f93d0857463e42ab6a44f038a8cc356"
+PIN = "3896a68f25ed73cd327fde422822ac2008932064631c4b7f65ce2804938b2933"
 NS = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 NAMES = ("CFO View", "Control", "Commercial", "Finance", "Sales Input", "Finance Input", "Checks", "Start Here")
 SHEETS = tuple(f"xl/worksheets/sheet{i}.xml" for i in range(1, 9))

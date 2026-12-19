@@ -9,7 +9,7 @@ const args=process.argv.slice(2), legacy=args.includes("--legacy"), paths=args.f
 assert(paths.length<=1&&paths.every(a=>!a.startsWith("--")));
 const p=paths[0]??"site/public/downloads/VietNova_FPA_Excel_v2.xlsx";
 const hash=async()=>createHash("sha256").update(await readFile(p)).digest("hex");
-const sha=await hash();assert.equal(sha,legacy?"10195f7a6503ef91b9c892d93f2f649fb0ce3271e13822433581e0cc985321db":"0006dedce13c51940dbbafd11de65a351f93d0857463e42ab6a44f038a8cc356");
+const sha=await hash();assert.equal(sha,legacy?"10195f7a6503ef91b9c892d93f2f649fb0ce3271e13822433581e0cc985321db":"3896a68f25ed73cd327fde422822ac2008932064631c4b7f65ce2804938b2933");
 const rp=process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const {SpreadsheetFile,FileBlob}=rp
  ? await import(createRequire(resolve(rp,"_r.cjs")).resolve("@oai/artifact-tool"))
