@@ -200,9 +200,10 @@ def _calculate_match(request):
     title = stamp(p,"title_passed_at")
     receipt = stamp(p,"physical_receipt_at")
     entitled = title <= cutoff
-    if entitled and receipt > cutoff and not (p.get("allow_owned_goods_in_transit") is True and
-                                                 p["evidence"].get("owned_in_transit")):
-        raise InvalidEvidence("owned-in-transit stock requires explicit policy and shipping/title evidence")
+    if entitled and receipt > cutoff:
+        if p.get("allow_owned_goods_in_transit") is not True:
+            raise InvalidEvidence("owned-in-transit stock requires explicit policy and shipping/title evidence")
+        require_text(p["evidence"], "owned_in_transit")
     units = require_int(p,"units")
     unit_cost = require_int(p,"po_unit_cost")
     gross = units * unit_cost
@@ -376,6 +377,13 @@ class Regression(unittest.TestCase):
         p=self.f["purchase"]
         p["physical_receipt_at"] = "2026-02-01T08:30:00+07:00"
         self.assertEqual(review_match(self.f)["status"],"OPEN")
+        for raw in (0, 1, False, True, "   ", ["SIM-BOL2026-0131"]):
+            with self.subTest(non_reference=raw):
+                p["evidence"]["owned_in_transit"] = raw
+                result = review_match(self.f)
+                self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                  result["true_up"]), ("OPEN", None, None, None))
+                self.assertIn("owned_in_transit", result["exception"])
         p["evidence"]["owned_in_transit"]="SIM-BOL2026-0131"
         r=review_match(self.f)
         self.assertEqual((r["inventory_reason"],r["inventory_delta"],r["buyer_cash_payment"]),
