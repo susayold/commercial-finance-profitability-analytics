@@ -102,7 +102,7 @@ const reports = {
     "note": "Actual, budget and forecast figures here are simulated ledger comparators. They are not historical financial statements of a real employer."
   },
   "commercial": {
-    "headline": "Shift the fixed budget toward contribution, not gross sales.",
+    "headline": "Review the fixed-budget proposal against both commercial hurdles.",
     "verdict": "General Trade and Wholesale clear the modeled 25% contribution-margin hurdle. Treat weaker channels and promotions selectively; maintain price and customer economics before funding additional volume.",
     "findings": [
       [
@@ -128,13 +128,13 @@ const reports = {
       [
         "Budget decision",
         "VND 55m modeled incremental contribution",
-        "Under the unchanged VND 4.35bn envelope, the proposed allocation adds VND 150m to General Trade and VND 100m to Modern Trade, funded by reductions across the other three channels. Validate marginal ROI and retain a cap on total spend."
+        "Under the unchanged VND 4.35bn envelope, the proposed allocation adds VND 150m to General Trade and VND 100m to Modern Trade, funded by reductions across the other three channels. Verify promotion ROI and channel contribution margin before moving funds; retain the total-spend cap."
       ]
     ],
     "actions": [
       [
         "Commercial Finance",
-        "Implement the fixed-envelope reallocation as a monitored pilot.",
+        "Review the fixed-envelope proposal; hold increases until both hurdles clear.",
         "ROI ≥25% and CM ≥25%; review contribution impact at next close."
       ],
       [
