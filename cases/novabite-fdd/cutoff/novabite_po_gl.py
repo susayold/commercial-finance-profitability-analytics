@@ -102,7 +102,7 @@ AMOUNT_UNIT = "VND million"
 
 def require_amount_unit(obj, label):
     # Optional input basis, not the denomination of an underlying transaction.
-    if "amount_unit" in obj and obj["amount_unit"] != AMOUNT_UNIT:
+    if isinstance(obj, dict) and "amount_unit" in obj and obj["amount_unit"] != AMOUNT_UNIT:
         raise InvalidEvidence(f"{label}: amount_unit must be {AMOUNT_UNIT!r} for normalized numeric amounts")
 
 def records(obj,key):
@@ -148,6 +148,12 @@ def reconcile(request):
     if not isinstance(closing,dict):
         raise InvalidEvidence("base closing fixture missing")
     require_amount_unit(closing, "base closing")
+    for key in ("seller_other_close", "buyer_other_close"):
+        require_amount_unit(closing.get(key), f"closing.{key}")
+    lots = closing.get("lots")
+    if isinstance(lots, list):
+        for i, lot in enumerate(lots):
+            require_amount_unit(lot, f"closing.lots[{i}]")
     cutoff = stamp(closing,"cutoff")
     manifest = request.get("population_manifest")
     if not isinstance(manifest,dict) or manifest.get("coverage_state") != "COMPLETE_FOR_SYNTHETIC_SCOPE":
@@ -268,6 +274,7 @@ def reconcile(request):
     qoe_proposals = records(request,"qoe_close_adjustments")
     transformed = []
     for po_id,p in purchases.items():
+        require_amount_unit(p.get("snapshot"), f"{po_id}.snapshot")
         e = expected_po[po_id]
         supplier=record_key(p,"supplier_id")
         if supplier!=record_key(e,"supplier_id"):
@@ -414,6 +421,46 @@ class Regression(unittest.TestCase):
         self.f["closing_gl"][0].update(amount_unit=AMOUNT_UNIT, currency="USD")
         self.f["independent_bank_remittances"][0].update(amount_unit=AMOUNT_UNIT, currency="EUR")
         self.assertEqual(review(self.f), baseline)
+
+    def test_conflicting_basis_in_direct_nested_money_maps_withholds_batch(self):
+        paths = [
+            (("closing", "seller_other_close"), "closing.seller_other_close"),
+            (("closing", "buyer_other_close"), "closing.buyer_other_close"),
+            (("closing", "lots", 0), "closing.lots[0]"),
+            (("closing", "lots", 4), "closing.lots[4]"),
+            (("matched_purchases", 1, "snapshot"), "SIM-PO-CUTOFF-08-LINE-01.snapshot"),
+        ]
+        for path, label in paths:
+            for invalid in ("USD million", "EUR million", None):
+                with self.subTest(path=path, invalid=invalid):
+                    f = deepcopy(self.f)
+                    node = f
+                    for part in path:
+                        node = node[part]
+                    node["amount_unit"] = invalid
+                    result = review(f)
+                    self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                      result["true_up"]), ("OPEN", None, None, None))
+                    self.assertIn(f"{label}: amount_unit must be 'VND million'", result["exception"])
+
+    def test_nested_vnd_amount_basis_does_not_scan_provenance_or_quantities(self):
+        baseline = review(self.f)
+        closing = self.f["closing"]
+        for key in ("seller_other_close", "buyer_other_close"):
+            closing[key]["amount_unit"] = AMOUNT_UNIT
+        for lot in closing["lots"]:
+            lot["amount_unit"] = AMOUNT_UNIT
+        for p in self.f["matched_purchases"]:
+            p["snapshot"]["amount_unit"] = AMOUNT_UNIT
+        # These child objects are source annotations or quantities, not monetary input maps.
+        closing["lots"][0]["evidence"]["amount_unit"] = "USD million"
+        closing["lots"][0]["post_close"][0]["amount_unit"] = "items"
+        self.f["matched_purchases"][1]["evidence"]["amount_unit"] = "EUR million"
+        self.assertEqual(review(self.f), baseline)
+
+    def test_bucket_totals_are_a_closed_control_not_a_metadata_container(self):
+        self.f["population_manifest"]["gl_bucket_totals"]["amount_unit"] = "USD million"
+        self.assert_open("all GL bucket totals")
 
     def test_valid_shared_GL_requires_conserved_split(self):
         self.f["matched_purchases"][0]["included_in_base_grni"]=20
