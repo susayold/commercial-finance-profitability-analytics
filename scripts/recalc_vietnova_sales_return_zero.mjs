@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const path = resolve(process.argv[2] ?? "site/public/downloads/VietNova_FPA_Excel_v2.xlsx");
-const pin = "0b295d197928d6ebb3f5a7df579a0eb1415a56eef06945f400d9232d546d8dac";
+const pin = "41c2eb434c151f5bf03ca66cd3730a42ad4f4c36a193695e2955e86519fa14a8";
 const hash = async () => createHash("sha256").update(await readFile(path)).digest("hex");
 assert.equal(await hash(),pin,"Workbook differs from the pinned FY2027 release");
 const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;

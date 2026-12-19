@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 const input=process.argv[2]??"site/public/downloads/VietNova_FPA_Excel_v2.xlsx";
 const hash=async p=>createHash("sha256").update(await readFile(p)).digest("hex");
 const digest=await hash(input);
-assert.equal(digest,"0b295d197928d6ebb3f5a7df579a0eb1415a56eef06945f400d9232d546d8dac");
+assert.equal(digest,"41c2eb434c151f5bf03ca66cd3730a42ad4f4c36a193695e2955e86519fa14a8");
 const rp=process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const {SpreadsheetFile,FileBlob}=rp
  ? await import(createRequire(resolve(rp,"_resolve.cjs")).resolve("@oai/artifact-tool"))

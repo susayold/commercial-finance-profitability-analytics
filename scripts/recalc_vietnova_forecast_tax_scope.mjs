@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const [file = "site/public/downloads/VietNova_FPA_Excel_v2.xlsx", expectedSha =
-  "0b295d197928d6ebb3f5a7df579a0eb1415a56eef06945f400d9232d546d8dac"] = process.argv.slice(2);
+  "41c2eb434c151f5bf03ca66cd3730a42ad4f4c36a193695e2955e86519fa14a8"] = process.argv.slice(2);
 assert.match(expectedSha,/^[0-9a-f]{64}$/,"Pass the exact candidate SHA-256 as the second argument to test changed bytes");
 const path = resolve(file);
 const sha = async () => createHash("sha256").update(await readFile(path)).digest("hex");
