@@ -98,10 +98,19 @@ def batch_fixture():
         ],
     }
 
+AMOUNT_UNIT = "VND million"
+
+def require_amount_unit(obj, label):
+    # Optional input basis, not the denomination of an underlying transaction.
+    if "amount_unit" in obj and obj["amount_unit"] != AMOUNT_UNIT:
+        raise InvalidEvidence(f"{label}: amount_unit must be {AMOUNT_UNIT!r} for normalized numeric amounts")
+
 def records(obj,key):
     value = obj.get(key)
     if not isinstance(value,list) or any(not isinstance(v,dict) for v in value):
         raise InvalidEvidence(f"expected a structured {key} list")
+    for i, row in enumerate(value):
+        require_amount_unit(row, f"{key}[{i}]")
     return value
 
 def record_key(row,key):
@@ -134,13 +143,16 @@ def distinct_lot_key(row, field):
 def reconcile(request):
     if not isinstance(request,dict) or request.get("evidence_class") != EVIDENCE_CLASS:
         raise InvalidEvidence("expected an explicitly synthetic batch")
+    require_amount_unit(request, "batch")
     closing = request.get("closing")
     if not isinstance(closing,dict):
         raise InvalidEvidence("base closing fixture missing")
+    require_amount_unit(closing, "base closing")
     cutoff = stamp(closing,"cutoff")
     manifest = request.get("population_manifest")
     if not isinstance(manifest,dict) or manifest.get("coverage_state") != "COMPLETE_FOR_SYNTHETIC_SCOPE":
         raise InvalidEvidence("missing or incomplete independent PO/GL population manifest")
+    require_amount_unit(manifest, "population manifest")
     if stamp(manifest,"as_of") != cutoff:
         raise InvalidEvidence("manifest uses a different cutoff")
     po_control = record_key(manifest,"po_control_evidence")
@@ -333,7 +345,7 @@ def reconcile(request):
     seller = starting["seller"]["cash_payment"]
     return {
         "status":"RECONCILED_IN_TRAINING_ONLY","evidence_class":EVIDENCE_CLASS,
-        "amount_unit":"VND million","scoped_po_lines":len(transformed),"scoped_gl_lines":len(gl_lines),
+        "amount_unit":AMOUNT_UNIT,"scoped_po_lines":len(transformed),"scoped_gl_lines":len(gl_lines),
         "scoped_gl_totals":balances,"verified_remittance_splits":bank_splits,"incremental_inventory":aggregate_stock,
         "incremental_ap":incremental_ap,"incremental_grni":incremental_grni,"nwc_delta":net,
         "baseline_buyer_cash_payment":starting["buyer"]["cash_payment"],"seller_cash_payment":seller,
@@ -368,6 +380,40 @@ class Regression(unittest.TestCase):
         self.assertEqual(r["historical_buyer_ebitda_unchanged"],3650)
         self.assertEqual(r["seller_cash_payment"],26450)
         self.assertEqual(r["verified_remittance_splits"],{"SIM-BANK-REMITTANCE-150":150})
+
+    def test_explicit_conflicting_amount_basis_withholds_amounts(self):
+        paths = [
+            (), ("closing",), ("population_manifest",),
+            ("matched_purchases", 1), ("closing_gl", 0), ("po_gl_allocations", 0),
+            ("independent_bank_remittances", 0),
+            ("population_manifest", "expected_po_lines", 1),
+            ("population_manifest", "expected_gl_lines", 0),
+            ("population_manifest", "expected_po_gl_allocations", 0),
+            ("population_manifest", "expected_bank_remittances", 0),
+            ("population_manifest", "expected_remittance_applications", 0),
+            ("matched_purchases", 1, "post_close_ledger", 0),
+        ]
+        for path in paths:
+            for declared in ("USD million", "EUR million", "VND", None, 1):
+                with self.subTest(path=path, declared=declared):
+                    f = deepcopy(self.f)
+                    node = f
+                    for part in path:
+                        node = node[part]
+                    node["amount_unit"] = declared
+                    result = review(f)
+                    self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                      result["true_up"]), ("OPEN", None, None, None))
+                    self.assertIn("amount_unit must be 'VND million'", result["exception"])
+
+    def test_explicit_vnd_basis_does_not_reinterpret_source_currency(self):
+        baseline = review(self.f)
+        self.f["amount_unit"] = self.f["closing"]["amount_unit"] = AMOUNT_UNIT
+        self.f["population_manifest"]["amount_unit"] = AMOUNT_UNIT
+        self.f["matched_purchases"][1].update(amount_unit=AMOUNT_UNIT, currency="USD")
+        self.f["closing_gl"][0].update(amount_unit=AMOUNT_UNIT, currency="USD")
+        self.f["independent_bank_remittances"][0].update(amount_unit=AMOUNT_UNIT, currency="EUR")
+        self.assertEqual(review(self.f), baseline)
 
     def test_valid_shared_GL_requires_conserved_split(self):
         self.f["matched_purchases"][0]["included_in_base_grni"]=20
