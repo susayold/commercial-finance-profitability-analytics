@@ -21,6 +21,8 @@ This standalone **Jan–Dec FY2027 simulation** uses VND millions. It is not a c
 | Delete the selected April DSO assumption in a copy | Cash is not reported from April; zero is treated separately as a valid assumption. |
 | January variance tie-out | Net-sales and contribution bridges reconcile within VND 0.000001m. |
 
+**Cash check: balance vs. movement.** `Checks` row 16, labeled `Thuần tiền sau tài trợ`, reads **reported month-end cash** from `Finance` row 45. It does not read the month’s **net cash movement**, which is `Finance` row 28. In saved Base June, `Checks!I16` and `Finance!I45` show VND **12.00m** at month-end, while `Finance!I28` shows a **VND 4.34m decrease** from the VND 16.34m opening balance. Use `Checks` row 17 for the reconciliation status.
+
 Verify the published package, saved Base calculations and chart references with Python 3 (no extra dependencies):
 
 ```sh
@@ -36,7 +38,7 @@ node scripts/recalc_vietnova_cutover.mjs
 node scripts/recalc_vietnova_partial_actual_rollback.mjs
 ```
 
-The first test closes April, checks that the four actual months stay fixed across scenarios, and confirms that an unfunded Downside withholds May–December cash and balance-sheet totals. The second rolls back an incomplete April close without filling its missing receipt, then completes that close. Both calculate in memory and leave the source workbook unchanged.
+The first test closes April, checks that the four actual months stay fixed across scenarios, and confirms that an unfunded Downside withholds reported May–December cash, total assets and the balance-sheet tie. Liabilities and equity totals may still show provisional values (for example, `Finance!H58` and `Finance!H60` for May). Do not treat those values as a released balance sheet. The second test rolls back an incomplete April close without filling its missing receipt, then completes that close. Both calculate in memory and leave the source workbook unchanged.
 
 **Forecast tax scope.** In a disposable Base copy with three or four simulated months closed, clear `Finance Input!C94` or enter an invalid rate. Closed simulated actuals and their reconciliation stay unchanged; valid net sales, contribution and management EBITDA remain available. The CFO View flags **Finance Input**, open-month current tax, profit after tax and operating cash flow are withheld, and the open months do not pass `Checks`. Any provisional cash roll-forward is not a released forecast; the full-year minimum cash (`CFO View!B16`) is `n.a.`. Restore the approved numeric rate (an intentional **0%** is valid), recalculate and recheck the open months before using forecast cash. Run `node scripts/recalc_vietnova_forecast_tax_scope.mjs` with the optional runtime above to verify in memory without rewriting the workbook; this does not verify native Windows Excel.
 
