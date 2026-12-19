@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const [file = "site/public/downloads/VietNova_FPA_Excel_v2.xlsx", pin =
-  "41c2eb434c151f5bf03ca66cd3730a42ad4f4c36a193695e2955e86519fa14a8"] = process.argv.slice(2);
+  "f3e13ab853b7cfa24c3131da5328f2f2374bed17047d696286a280ce083e0e65"] = process.argv.slice(2);
 assert.match(pin, /^[0-9a-f]{64}$/, "Use an exact SHA-256 for an alternate workbook");
 const path = resolve(file);
 const sha = async () => createHash("sha256").update(await readFile(path)).digest("hex");
