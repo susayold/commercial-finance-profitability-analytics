@@ -87,7 +87,8 @@ def calculate_lot(row, cutoff, used_event_ids):
     if not isinstance(evidence, dict):
         raise InvalidEvidence(f"{name}: missing evidence map")
     for k in EVIDENCE_FIELDS:
-        require_text(evidence, k)
+        if require_text(evidence, k).strip().casefold() == "open":
+            raise InvalidEvidence(f"{name}: inventory evidence OPEN: {k}")
     sq = require_int(row, "seller_units")
     sc = require_int(row, "seller_unit_cost")
     sr = require_int(row, "seller_reserve")
@@ -265,6 +266,15 @@ class Regression(unittest.TestCase):
         del self.f["lots"][0]["evidence"]["count"]
         with self.assertRaisesRegex(InvalidEvidence,"count"):
             calculate(self.f)
+
+    def test_explicit_open_required_inventory_references_are_not_evidence(self):
+        for field in ("nrv", "ownership"):
+            for placeholder in ("OPEN", "  oPeN\t"):
+                with self.subTest(field=field, placeholder=placeholder):
+                    f = copy.deepcopy(self.f)
+                    f["lots"][2]["evidence"][field] = placeholder
+                    with self.assertRaisesRegex(InvalidEvidence, f"inventory evidence OPEN: {field}"):
+                        calculate(f)
 
     def test_duplicate_movement_cannot_reduce_inventory_twice(self):
         self.f["lots"][1]["post_close"].append(copy.deepcopy(self.f["lots"][1]["post_close"][0]))

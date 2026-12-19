@@ -447,6 +447,33 @@ class Regression(unittest.TestCase):
             self.assert_open("separate historical expense bridge")
             self.assertIsNone(review(self.f)["nwc_delta"])
 
+    def test_b_open_nrv_or_ownership_evidence_withholds_batch_amounts(self):
+        for field, placeholder in (("nrv", "  OpEn "), ("ownership", "OPEN")):
+            with self.subTest(field=field):
+                f = deepcopy(self.f)
+                lot = next(l for l in f["closing"]["lots"] if l["sku"] == "CUTOFF-02")
+                lot["evidence"][field] = placeholder
+                result = review(f)
+                self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                  result["true_up"]), ("OPEN", None, None, None))
+                self.assertRegex(result["exception"], f"CUTOFF-02.*inventory evidence OPEN: {field}")
+
+    def test_b_supported_zero_nrv_excludes_stock_but_keeps_grni(self):
+        lot = next(l for l in self.f["closing"]["lots"] if l["sku"] == "CUTOFF-02")
+        lot["buyer_nrv_per_unit"] = 0
+        lot["evidence"]["nrv"] = "SIM-CUTOFF-02-ZERO-NRV"
+        result = review(self.f)
+        self.assertEqual(result["status"], "RECONCILED_IN_TRAINING_ONLY")
+        self.assertEqual(
+            (result["incremental_inventory"], result["incremental_grni"], result["nwc_delta"],
+             result["buyer_cash_payment"], result["true_up"]), (100, 100, 0, 26100, -350))
+        b = result["detail"][1]
+        self.assertEqual(b["inventory_delta"], 0)
+        self.assertEqual(
+            (b["purchase_liability"]["closing_grni"], b["purchase_liability"]["baseline_grni_coverage"]),
+            (50, 50))
+        self.assertEqual(result["verified_remittance_splits"], {"SIM-BANK-REMITTANCE-150": 150})
+
     def test_scope_manifest_must_not_default_to_complete(self):
         self.f["population_manifest"]["coverage_state"]="OPEN"
         self.assert_open("incomplete independent")
