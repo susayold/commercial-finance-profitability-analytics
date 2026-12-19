@@ -29,7 +29,7 @@
           <p class="hero-kicker"><span data-vi="HỒ SƠ THẨM ĐỊNH TÀI CHÍNH">FINANCIAL DUE DILIGENCE CASE</span><span class="case-date" data-vi="31 THÁNG 1, 2026">31 JAN 2026</span></p>
           <h1 id="hero-title" data-vi="Tiếp tục thẩm định. Tạm giữ phê duyệt giá.">Continue diligence. Hold price approval.</h1>
           <p class="hero-dek" data-vi="Khoản thanh toán mô hình giảm 350 triệu đồng. Trong đó, tồn kho giảm 250 triệu đồng, là biến động lớn nhất chưa đủ chứng từ. Giá trị doanh nghiệp theo thỏa thuận không đổi.">Modeled cash payable falls by VND 350m. A VND 250m inventory reduction is the largest unresolved movement. Signed enterprise value does not change.</p>
-          <div class="hero-actions"><a href="#manager-review" class="btn" data-vi="Kiểm tra căn cứ quyết định">Review the decision</a><a href="../NovaBite_FDD.xlsx" class="btn subtle" download data-vi="Tải Excel gốc">Download Excel</a></div>
+          <div class="hero-actions"><a href="#manager-review" class="btn" data-vi="Kiểm tra căn cứ quyết định">Review the decision</a><a href="../NovaBite_FDD.xlsx" class="btn subtle" download data-vi="Tải Excel gốc (tỷ VND)">Download original Excel (VND bn)</a></div>
         </div>
         <div class="decision-card">
           <div class="decision-meta"><span data-vi="QUYẾT TOÁN CƠ SỞ">BASE SETTLEMENT</span><span class="status" data-vi="RQ-05 · CHƯA ĐÓNG">RQ-05 · OPEN</span></div>
@@ -150,6 +150,7 @@
             <span class="viewer-status" data-vi="CHỈ ĐỌC">READ ONLY</span>
           </div>
           <p class="workbook-mode" id="workbook-mode" aria-live="polite">In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.</p>
+          <p class="workbook-mode" id="original-amount-units"><strong data-vi="Ô nhập số tiền trong Excel gốc dùng tỷ VND.">Original Excel amount inputs use VND billions.</strong> <span data-vi="2.950 triệu VND = 2,950 tỷ VND. Ở ô 04_NWC!E31, nhập 2,950 nếu Excel dùng dấu phẩy thập phân hoặc 2.950 nếu dùng dấu chấm; không nhập 2950. Kiểm tra đủ dữ liệu không xác nhận đơn vị. Excel mô phỏng riêng và mô phỏng trên web dùng triệu VND.">VND 2,950 million = VND 2.950 billion. In 04_NWC!E31, enter 2.950 (using your Excel decimal separator), not 2950. The numeric completeness check does not verify units. The separate companion and web simulation use VND millions.</span></p>
           <div class="workbook-shortcuts">
             <button type="button" data-book="original" data-cell="06_Closing!D23" data-vi="Khoản trả bên mua">Buyer payable</button>
             <button type="button" data-book="original" data-cell="06_Closing!E23" data-vi="Điều chỉnh sau chốt">True-up</button>
