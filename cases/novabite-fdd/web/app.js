@@ -185,7 +185,7 @@
       : tr('In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.', 'Trong Excel gốc, “Final signed cash payment” và “Buyer final” chỉ là khoản trả theo mô hình dựa trên điều khoản đã ký. RQ-05 vẫn mở; các nhãn này không phải phê duyệt hoặc xác nhận khoản thanh toán cuối cùng.');
   }
 
-  function loadWorkbook(id) {
+  function loadWorkbook(id, citation = null) {
     if (!Object.hasOwn(workbooks, id)) return;
     const current = workbooks[id];
     state.book = id;
@@ -197,11 +197,18 @@
     $('jump-warning').textContent = '';
     document.querySelectorAll('.workbook-shortcuts [data-book]').forEach(button => { button.hidden = button.dataset.book !== id; });
     renderWorkbookSource();
-    if (!Array.isArray(current.data?.sheets) || !current.data.sheets.length) {
+    const available = Array.isArray(current.data?.sheets) && current.data.sheets.length > 0;
+    const citedSheet = citation && available && current.data.sheets.find(sheet => sheet.name === citation.sheet);
+    const citationMatches = Boolean(citedSheet && citation.workbook === id && /^[a-f0-9]{64}$/.test(citation.snapshot) &&
+      citation.snapshot === current.data.sha256 && Object.hasOwn(citedSheet.cells, citation.cell));
+    $('citation-context').hidden = !citationMatches;
+    $('citation-alert').hidden = !citation || citationMatches;
+    if (!available || (citation && !citationMatches)) {
       sheets = new Map();
       $('workbook-grid').tHead?.replaceChildren();
       $('workbook-grid').tBodies[0]?.replaceChildren();
       $('ledger-context').hidden = true;
+      renderSavedCellLink(null, '');
       $('cell-address').value = '';
       $('selected-cell').textContent = '—';
       $('selected-value').textContent = '—';
@@ -209,7 +216,7 @@
       $('selected-raw').textContent = '—';
       $('native-input-note').hidden = true;
       $('selected-formula').textContent = '';
-      $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
+      if (!available) $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
       $('page-status').textContent = '';
       $('prev').disabled = $('next-page').disabled = true;
       return;
@@ -232,9 +239,20 @@
     renderBook();
   }
 
+  function renderSavedCellLink(cell, address) {
+    const snapshot = workbooks[state.book].data?.sha256;
+    const link = $('saved-cell-link');
+    const canCite = Boolean(cell && /^[a-f0-9]{64}$/.test(snapshot));
+    $('saved-cell-link-row').hidden = !canCite;
+    link.href = canCite
+      ? '?' + new URLSearchParams({workbook: state.book, sheet: state.sheet, cell: address, snapshot}) + '#workbook'
+      : '#workbook';
+  }
+
   function inspect(address) {
     const sheet = sheets.get(state.sheet);
     const cell = sheet.cells[address];
+    renderSavedCellLink(cell, address);
     state.address = address;
     $('cell-address').value = address;
     $('selected-cell').textContent = state.sheet + '!' + address;
@@ -451,7 +469,10 @@
   function openLocation(focus = false, savedScenario = null) {
     const params = new URLSearchParams(location.search);
     viewedSearch = location.search;
-    const chosen = params.get('walkthrough');
+    const citation = params.has('snapshot') ? {
+      workbook: params.get('workbook'), sheet: params.get('sheet'), cell: params.get('cell'), snapshot: params.get('snapshot')
+    } : null;
+    const chosen = citation ? null : params.get('walkthrough');
     const route = Object.hasOwn(walkthroughs, chosen) ? walkthroughs[chosen] : null;
     const previous = activeWalkthrough;
     activeWalkthrough = route ? chosen : null;
@@ -461,7 +482,7 @@
     else renderWalkthroughContext();
 
     const book = route?.book ?? (params.get('workbook') === 'scenario' ? 'scenario' : 'original');
-    loadWorkbook(book);
+    loadWorkbook(book, citation);
     const sheet = route?.sheet ?? params.get('sheet');
     const cell = route?.cell ?? params.get('cell');
     if (sheet && cell) jumpTo(sheet, cell);

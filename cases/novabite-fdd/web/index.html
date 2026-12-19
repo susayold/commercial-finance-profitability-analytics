@@ -167,6 +167,8 @@
           <p id="cell-help" class="fine" data-vi="Nhập một ô trên trang đang xem (D23) hoặc kèm tên trang (Trang!D23) trong tệp Excel đang chọn.">Enter one cell on the current sheet (D23) or include the sheet name (Sheet!D23) in the selected workbook.</p>
           <p id="jump-warning" class="fine" role="status"></p>
           <p class="proof-current" id="proof-current" hidden><span id="proof-context"></span> <a href="#sensitivity" data-vi="Xem tình huống đang áp dụng">See applied what-if</a></p>
+          <p class="fine" id="citation-context" hidden data-vi="Đây là tham chiếu đến ô Excel đã lưu, không kèm giả định mô phỏng trên web. Để trích dẫn ô khác, dùng liên kết bên dưới ô đang xem.">This citation opens a saved Excel cell, not live what-if inputs. To cite a different cell, use the link beneath the selected cell.</p>
+          <p class="fine" role="status" id="citation-alert" hidden data-vi="Không mở được ô trích dẫn trong đúng bản Excel. Không hiển thị số thay thế. Hãy dùng bản lưu chứa đúng tệp XLSX.">The cited cell could not be opened in the matching Excel snapshot. No substitute value is shown. Use the archive containing the matching XLSX.</p>
           <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
             <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.100</strong></div>
             <div class="cell-metadata">
@@ -176,6 +178,7 @@
             <p class="native-input-note" id="native-input-note" hidden></p>
             <code id="selected-formula"></code>
           </div>
+          <p class="fine" id="saved-cell-link-row" hidden><a id="saved-cell-link" href="#workbook" target="_blank" rel="noopener" data-vi="Mở liên kết đến ô đã lưu">Open saved-cell link</a> <span data-vi="Tab mới · Cần cùng bản lưu · Không kèm giả định mô phỏng">New tab · Same archive required · No what-if inputs</span></p>
           <aside class="ledger-context" id="ledger-context" aria-labelledby="ledger-context-title" hidden>
             <p class="legend" id="ledger-context-title" data-vi="TIÊU ĐỀ GỐC THEO DÒNG HIỂN THỊ">SOURCE HEADERS FOR VISIBLE ROWS</p>
             <ul id="ledger-sections"></ul>
