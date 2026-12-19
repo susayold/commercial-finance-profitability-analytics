@@ -31,6 +31,21 @@ const excel = read('site/app/excel/page.tsx');
 need(!/ManagementConclusion|Detailed conclusions/.test(excel), 'Excel route must not render detailed conclusions');
 need(excel.indexOf('className="excel-live-filebar"') > 0 && excel.indexOf('className="excel-live-filebar"') < excel.indexOf('className="excel-live-viewer"') && excel.indexOf('className="excel-live-viewer"') < excel.indexOf('className="excel-model-grid"'), 'Excel preview must precede workbook selection');
 need(/Standalone · Not Additive to Core P&amp;L/.test(p4) && /not additive to the core FY2025 company P&amp;L/.test(p4) && /SYNTHETIC REHEARSAL/.test(p4), 'Page 4 standalone boundary missing');
+// Page 4's FY2025 aggregate DSO must use the matching summary's total AR and annual net sales, not a mean.
+const p4DsoSource = p4.split('export default')[0];
+const p4DsoScore = p4.match(/<Metric\b[^>]*\blabel="Portfolio DSO"[^>]*\/>/)?.[0] ?? '';
+const p4DsoTable = p4.split('</Section>').find((section) => /\bchannelSummary\.map\s*\(/.test(section)) ?? '';
+const p4DsoBasis = /\b(?:total\s+)?AR\s*[÷/]\s*(?:total\s+)?net sales\s*[×*]\s*365\b/i;
+const p4DsoCalculation = /\bfunction\s+dsoDays\b[^{}]*\{[^{}]*\?\s*arBalance\s*\/\s*annualNetSales\s*\*\s*365\s*:\s*null\b/.test(p4DsoSource) &&
+  /\bconst\s+portfolioDso\s*=\s*dsoDays\(\s*customerProfitabilitySummary\.totals\.ar_balance_vnd_mn\s*,\s*customerProfitabilitySummary\.totals\.net_sales_vnd_mn\s*\)\s*;/.test(p4DsoSource) &&
+  /\bconst\s+basis\s*=\s*customerProfitabilitySummary\.channel_summary\[channel\]\s*;/.test(p4DsoSource) &&
+  /\bdso:\s*dsoDays\(\s*basis\.ar_balance_vnd_mn\s*,\s*basis\.net_sales_vnd_mn\s*\)\s*}/.test(p4DsoSource);
+const p4DsoDisplay = /Portfolio DSO\s*<strong>\s*\{\s*fmtDso\(\s*portfolioDso\s*\)\s*}\s*<\/strong>/.test(p4) &&
+  /\bvalue=\{\s*fmtDso\(\s*portfolioDso\s*\)\s*}/.test(p4DsoScore) &&
+  /<td>\s*\{\s*fmtDso\(\s*r\.dso\s*\)\s*}\s*<\/td>/.test(p4DsoTable) &&
+  /<tr\b[^>]*\bclassName="total"[^>]*>[^]*?<td>\s*\{\s*fmtDso\(\s*portfolioDso\s*,\s*2\s*\)\s*}\s*<\/td>\s*<\/tr>/.test(p4DsoTable);
+need(p4DsoCalculation && p4DsoDisplay && p4DsoBasis.test(p4DsoScore) && p4DsoBasis.test(p4DsoTable) &&
+  !/\bAR[-\s]+weighted\b/i.test(p4DsoScore + p4DsoTable), 'Page 4 aggregate DSO basis or displayed source mismatch');
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
 need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovingRows.map((r) => r.sku).sort()) === JSON.stringify(['SKU018','SKU034','SKU035']), 'Page 5 source-driven slow-moving inventory mismatch');
 need(/page5-costing\.json/.test(p5) && !/72\.8 days/.test(p5) && !/SKU033.*SKU033/s.test(p5), 'Page 5 still contains stale inventory snapshot');
