@@ -1,0 +1,11 @@
+relationship 452505ae-cc66-5eaf-9cf8-b5649960b30a
+	fromColumn: Ledger.Month
+	toColumn: Months.Month
+
+relationship fd005e2b-81fe-52f8-87ff-c8bf60683424
+	fromColumn: Ledger.'Channel key'
+	toColumn: Channel.'Channel key'
+
+relationship b796c933-3a5d-56c9-910f-c11a070ec190
+	fromColumn: Ledger.'SKU key'
+	toColumn: Product.'SKU key'
