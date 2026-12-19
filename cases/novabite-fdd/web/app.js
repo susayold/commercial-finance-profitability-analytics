@@ -396,4 +396,6 @@
     if (viewedSearch !== location.search) openLocation(false, restoreScenario(historyState));
   });
   openLocation();
+  // A fresh load or refresh starts with the visible defaults or named proof, not a stale history snapshot.
+  rememberScenario();
 }());

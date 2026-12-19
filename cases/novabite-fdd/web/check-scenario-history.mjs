@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import vm from 'node:vm';
 
-const {values}=parseArgs({options:{case:{type:'string'},app:{type:'string'},'expect-bug':{type:'boolean'},'self-test':{type:'boolean'}}});
+const {values}=parseArgs({options:{case:{type:'string'},app:{type:'string'},'expect-bug':{type:'boolean'},'expect-refresh-bug':{type:'boolean'},'self-test':{type:'boolean'}}});
 const from=values.case ? resolve(values.case) : fileURLToPath(new URL('./',import.meta.url));
 const read=f=>readFileSync(resolve(from,f),'utf8');
 const html=read('index.html'), app=values.app ? readFileSync(values.app,'utf8') : read('app.js');
@@ -24,11 +24,12 @@ const manager=Object.fromEntries([...html.matchAll(/<a\b[^>]*\bdata-walkthrough=
 assert.deepEqual(Object.keys(manager).sort(),['adjustment','hold']);
 const labels=['include-b','grni-b','receipts'], metrics=['payable','settlement','nwc'];
 
-function desktopStub(query='',code=app){
-  let cursor=0,focus='';
+function desktopStub(query='',code=app,continued=null){
+  let focus='';
   const events=new Map();
-  const location=new URL(query||home,home);
-  const entries=[{url:location.href,state:null}];
+  const navigation=continued??{location:new URL(query||home,home),cursor:0};
+  const location=navigation.location;
+  const entries=navigation.entries??=[{url:location.href,state:null}];
   class Element {
     constructor(id=''){Object.assign(this,{id,children:[],dataset:{},events:{},attrs:{},tBodies:[],hidden:false,disabled:false});}
     setAttribute(k,v){this.attrs[k]=v;}
@@ -58,22 +59,22 @@ function desktopStub(query='',code=app){
     querySelector:k=>wrappers.get(k),querySelectorAll:k=>k==='[data-preset]'?presets:[],
   };
   const navigate=(step)=>{
-    assert.ok(entries[cursor+step],'Browser attempted missing history entry');
-    cursor+=step;
-    location.href=entries[cursor].url;
-    events.get('popstate')?.({state:structuredClone(entries[cursor].state)});
+    assert.ok(entries[navigation.cursor+step],'Browser attempted missing history entry');
+    navigation.cursor+=step;
+    location.href=entries[navigation.cursor].url;
+    events.get('popstate')?.({state:structuredClone(entries[navigation.cursor].state)});
   };
   const history={
-    get state(){return structuredClone(entries[cursor].state);},
+    get state(){return structuredClone(entries[navigation.cursor].state);},
     get length(){return entries.length;},
     pushState(state,_unused,next){
       const url=new URL(next??location.href,location.href).href;
-      entries.splice(cursor+1,entries.length,{url,state:structuredClone(state)});
-      cursor+=1;location.href=url;
+      entries.splice(navigation.cursor+1,entries.length,{url,state:structuredClone(state)});
+      navigation.cursor+=1;location.href=url;
     },
     replaceState(state,_unused,next){
       const url=new URL(next??location.href,location.href).href;
-      entries[cursor]={url,state:structuredClone(state)};location.href=url;
+      entries[navigation.cursor]={url,state:structuredClone(state)};location.href=url;
     },
     back:()=>navigate(-1),forward:()=>navigate(1),
   };
@@ -84,6 +85,7 @@ function desktopStub(query='',code=app){
   }
   return {
     get,history,location,focus:()=>focus,
+    reload:()=>desktopStub('',code,navigation),
     live:()=>labels.map(k=>get(k).checked),
     outputs:()=>metrics.map(k=>get(k).textContent),
     apply(name){get('presets').emit('click',{target:presets.find(button=>button.dataset.preset===name)});},
@@ -212,10 +214,61 @@ if(values['expect-bug']){
   console.log('PASS: malformed state fallback, unrelated state preserved, and same-proof re-click without phantom history.');
 }
 
+
+const refreshCases=[
+  {name:'refreshed Adjustment stays on the default +50 after Back → Forward',
+    proof:'adjustment',cell:'Cutoff scenario!D23',beforeRefresh:[true,false,true],
+    beforeNumbers:single,afterRefresh:[true,true,true],afterNumbers:both},
+  {name:'refreshed HOLD cannot resurrect a payable after Back → Forward',
+    proof:'hold',cell:'01_Tracker!E12',beforeRefresh:[true,true,true],
+    beforeNumbers:both,afterRefresh:[true,true,false],afterNumbers:held},
+];
+function verifyRefresh(case_,code){
+  const ui=desktopStub('',code);
+  ui.apply('aOnly');
+  const original=ui.live();
+  ui.proof(case_.proof);
+  ui.change(case_.beforeRefresh);
+  assertLive(ui,case_.beforeRefresh,case_.beforeNumbers);
+  assert.match(ui.get('proof-context').textContent,/changed the what-if inputs/);
+  // Refresh is a new document/handlers, not popstate; URL and history entry survive.
+  const beforeLength=ui.history.length;
+  const reopened=ui.reload();
+  assert.equal(reopened.history.length,beforeLength,'Refresh must not add a history entry');
+  trace(reopened,case_.proof,case_.cell);
+  assert.equal(reopened.location.href,ui.location.href,'Refresh retains the canonical URL');
+  assertLive(reopened,case_.afterRefresh,case_.afterNumbers);
+  reopened.history.back();
+  seek(reopened,null);
+  assertLive(reopened,original,single);
+  reopened.history.forward();
+  trace(reopened,case_.proof,case_.cell);
+  assert.deepEqual(reopened.outputs(),case_.afterNumbers,'Forward must not resurrect pre-refresh what-if');
+  assertLive(reopened,case_.afterRefresh,case_.afterNumbers);
+  assert.doesNotMatch(reopened.get('proof-context').textContent,/changed the what-if inputs/);
+  if(case_.proof==='hold')assert.equal(reopened.get('trace-modeled').hidden,true,'No money trace on restored HOLD');
+}
+
+if(!values['expect-bug']){
+  for(const item of refreshCases){
+    if(values['expect-refresh-bug']){
+      assert.throws(()=>verifyRefresh(item,app),/Forward must not resurrect pre-refresh what-if/);
+      console.log('BASELINE REPRO: '+item.name);
+    }else{
+      verifyRefresh(item,app);
+      console.log('PASS: '+item.name);
+    }
+  }
+}
+
 if(values['self-test']){
   const mutant=app.replace('openLocation(false, restoreScenario(historyState));','openLocation();');
   assert.notEqual(mutant,app,'Back/Forward negative control was not applied');
   for(const [name,run] of tests.slice(0,3))assert.throws(()=>run(mutant),{name:'AssertionError'},name);
   tests[3][1](mutant);
   console.log('PASS: isolated legacy-reset mutation rejected on all three routes, while fresh direct links still work.');
+  const staleRefresh=app.replace(/(\n  openLocation\(\);\n)(?:  \/\/[^\n]*\n)?  rememberScenario\(\);\n(?=\}\(\)\);)/,'$1');
+  assert.notEqual(staleRefresh,app,'Refresh-state negative control was not applied');
+  for(const item of refreshCases)assert.throws(()=>verifyRefresh(item,staleRefresh),/Forward must not resurrect pre-refresh what-if/);
+  console.log('PASS: isolated stale-refresh mutation rejected for both Adjustment and HOLD.');
 }
