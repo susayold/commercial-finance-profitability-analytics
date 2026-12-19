@@ -112,7 +112,9 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 2. In a copy, change **04_NWC!E31** from **2.950 to 3.050**. **06_Closing!D23** becomes **26.200** and the true-up is **−0.250**. Seller estimate stays **26.450**.
 3. Clear the input instead: the buyer result asks for input. Reopen the original to restore. **07_QA** compares with the baseline, so scenario edits can intentionally fail fixed expectations.
 
-**Closing input signs:** Enter trade payables and operating accruals in `04_NWC!D33:E34` as nonnegative amounts, including supported zero. Reconcile and normalize credit-negative GL balances before pasting: the workbook subtracts these inputs and checks that they are numeric, not that their signs are valid. The resulting net NWC can legitimately be negative.
+**Closing input signs in the historical original:** Enter trade payables and operating accruals in `04_NWC!D33:E34` as nonnegative amounts, including supported zero. Reconcile and normalize credit-negative GL balances before pasting: the workbook subtracts these inputs and checks that they are numeric, not that their signs are valid. The resulting net NWC can legitimately be negative.
+
+[Download the separate editable copy with input-sign checks](NovaBite_FDD_Editable_Input_Sign_Checks.xlsx). A negative input in `04_NWC!D33:E34` blocks the affected side and withholds the true-up; the other side can still display. The historical web viewer and original download are unchanged. Neither workbook authorizes payment while RQ-05 remains OPEN. To rebuild the editable copy, use `build_editable_input_sign_copy.py`.
 
 ## 03 Decision and evidence
 
