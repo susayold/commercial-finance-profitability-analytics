@@ -90,7 +90,7 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 ### Keep three decisions separate
 
 - **Modeled settlement bridge:** −300m NWC, +50m eligible cash, −50m debt-like CapEx payable and −50m seller fees → **−350m** true-up. Cash and debt-like changes cancel out, so unchanged net debt does not mean underlying balances were unchanged.
-- **Price:** standalone EBITDA is **3.650** (3.600 reported + 0.250 one-off − 0.120 non-operating gain − 0.080 replacement cost). Exclude the unsupported 0.150 seller adjustment and 0.200 buyer synergy. At 8.5×, indicative EV is **31.025**. Signed EV remains **30.600**; a modeled payment of **26.525** only follows renegotiation.
+- **Price:** standalone EBITDA is **3.650** (3.600 reported + 0.250 one-off − 0.120 non-operating gain − 0.080 replacement cost). Exclude the unsupported 0.150 seller adjustment and 0.200 buyer synergy. At 8.5×, **31.025** is the indicative EV and **26.525** is the hypothetical renegotiated payment (`06_Closing!D25`); neither changes the **30.600** signed EV or the signed-mechanism baseline (`06_Closing!D23`). Before changing an adjustment to `ACCEPTED` in `03_QoE`, tie each historical event to the correct period and its distinct journal and, where applicable, invoice lines, and allocate any shared document amounts only once: the workbook does not detect duplicate historical events.
 - **Peg:** **2.400** is the signed/12-month reference; Q4 averaged **3.033**. This warrants comparing seasonal balances under a consistent policy, but is not evidence to unilaterally change the signed peg.
 
 ## 02 Excel walkthrough
