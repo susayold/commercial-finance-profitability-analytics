@@ -131,7 +131,10 @@ footer{background:var(--navy);color:#c8d9e8;font-size:.88rem}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 
-.scenario-workbook-actions{display:flex;flex-wrap:wrap;gap:.48rem 1rem;align-items:center;margin-top:.88rem;font-size:.9rem;font-weight:750}
+.scenario-trace{margin-top:.88rem;padding-top:.8rem;border-top:1px solid var(--line)}
+.scenario-workbook-actions{display:flex;flex-wrap:wrap;gap:.48rem .6rem;align-items:center;margin-top:.55rem;font-size:.9rem;font-weight:750}
+.scenario-workbook-actions[hidden]{display:none}
+.scenario-download{margin-top:.55rem}
 .viewer-entry{display:inline-flex;align-items:center;min-height:2.4rem;padding:.44rem .63rem;border-radius:.43rem;text-decoration:none;background:#e1f3ed;border:1px solid #82b9ab}
 .viewer-entry:hover{background:#c9e9df}
 .book-source{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.58rem 1rem;padding-bottom:.68rem;border-bottom:1px solid var(--line)}

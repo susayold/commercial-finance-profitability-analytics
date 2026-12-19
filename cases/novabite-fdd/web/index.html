@@ -114,9 +114,19 @@
             </div>
             <p class="result-note" id="scenario-note" data-vi="Tham chiếu: PO A bù trừ, PO B làm tăng NWC 50. RQ-05 của hồ sơ gốc vẫn mở.">Reference: PO A nets to zero; PO B adds 50 to NWC. RQ-05 remains open in the original case.</p>
             <p class="fine" data-vi="Phương pháp: Tồn kho tăng − GRNI tăng thêm = thay đổi NWC. Khoản trả cơ sở 26.100 và ước tính bên bán 26.450 (triệu VND) không đổi.">Method: inventory reinstatement minus incremental GRNI equals the NWC change. Buyer baseline 26,100 and seller estimate 26,450 (VND m) stay fixed.</p>
-            <div class="scenario-workbook-actions">
-              <a class="viewer-entry" id="inspect-scenario" href="#workbook" data-vi="Xem công thức trong Excel mô phỏng">Inspect scenario workbook</a>
-              <a href="../NovaBite_Cutoff_Scenario.xlsx" download data-vi="Tải Excel mô phỏng riêng">Download scenario XLSX</a>
+            <div class="scenario-trace" id="scenario-trace">
+              <p class="legend" data-vi="ĐỐI CHIẾU EXCEL · CHỈ ĐỌC">SAVED EXCEL TRACE · READ ONLY</p>
+              <p class="fine" id="trace-context" aria-live="polite">The companion workbook shows saved defaults. It does not recalculate in this viewer.</p>
+              <div class="scenario-workbook-actions" id="trace-modeled">
+                <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=E22#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức thay đổi NWC (E22)">NWC formula (E22)</a>
+                <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D23#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức khoản trả (D23)">Payment formula (D23)</a>
+                <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D25#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức điều chỉnh (D25)">True-up formula (D25)</a>
+              </div>
+              <div class="scenario-workbook-actions" id="trace-hold" hidden>
+                <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=C10#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức kiểm tra chứng từ (C10)">Receipt gate formula (C10)</a>
+                <a class="viewer-entry" href="?workbook=original&amp;sheet=01_Tracker&amp;cell=E12#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Trạng thái RQ-05 trong hồ sơ gốc (E12)">Original RQ-05 status (E12)</a>
+              </div>
+              <p class="fine scenario-download"><a href="../NovaBite_Cutoff_Scenario.xlsx" download data-vi="Tải Excel mô phỏng riêng">Download scenario XLSX</a></p>
             </div>
             <noscript><p>JavaScript enables input changes. The reference sensitivity shown above is not the original settlement.</p></noscript>
           </div>

@@ -39,6 +39,19 @@
 
   const inputs = { includeB: $('include-b'), grniBInBase: $('grni-b'), receiptsSupported: $('receipts') };
   function scenarioState() { return Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.checked])); }
+  function isSavedScenario(current) {
+    return Object.entries(model.PRESETS.both).every(([key, val]) => current[key] === val);
+  }
+
+  function renderScenarioTrace(current, open) {
+    $('trace-modeled').hidden = open;
+    $('trace-hold').hidden = !open;
+    $('trace-context').textContent = open
+      ? tr('Check the Excel receipt rule and original RQ-05. The companion still displays its saved defaults, not these withheld results.', 'Kiểm tra quy tắc chứng từ trong Excel và yêu cầu RQ-05 gốc. Tệp mô phỏng vẫn hiển thị giá trị mặc định đã lưu, không phải kết quả đang bị giữ lại.')
+      : isSavedScenario(current)
+        ? tr('These links show companion formulas and saved defaults. The viewer does not recalculate Excel.', 'Các liên kết mở công thức và giá trị mặc định đã lưu trong tệp mô phỏng. Bản xem không tính lại Excel.')
+        : tr('Your what-if differs from the saved Excel defaults. The formulas are relevant, but the saved numbers do not reflect your changes.', 'Giả định bạn chọn khác mặc định của Excel. Công thức vẫn dùng để đối chiếu, nhưng số đã lưu không phản ánh các thay đổi của bạn.');
+  }
 
   function renderScenario() {
     const current = scenarioState();
@@ -69,6 +82,8 @@
     else if (!current.includeB) note.textContent = tr('PO A only: +100 inventory is offset by +100 new GRNI. RQ-05 stays open.', 'Chỉ PO A: +100 tồn kho bù trừ +100 GRNI tăng thêm. RQ-05 vẫn mở.');
     else if (!current.grniBInBase) note.textContent = tr('What-if: both GRNI balances are new, offsetting all 150 of restored inventory. RQ-05 stays open.', 'Giả định: cả hai khoản GRNI đều tăng thêm, bù trừ 150 tồn kho được ghi nhận lại. RQ-05 vẫn mở.');
     else note.textContent = tr('Reference: PO A nets to zero; PO B adds 50 to NWC. RQ-05 remains open in the original case.', 'Tham chiếu: PO A bù trừ, PO B làm tăng NWC 50. RQ-05 của hồ sơ gốc vẫn mở.');
+    renderScenarioTrace(current, open);
+    if (state.book === 'scenario') renderWorkbookSource();
     renderWalkthroughContext(current);
   }
 
@@ -140,7 +155,9 @@
     $('source-hash').textContent = data?.sha256 ?? '—';
     $('source-revision').textContent = tr('Source: draft PR #2 at ', 'Nguồn: PR nháp #2, phiên bản ') + (data?.draftHead?.slice(0, 7) ?? '—') + '.';
     $('workbook-mode').textContent = state.book === 'scenario'
-      ? tr('Saved scenario defaults in VND million. The web simulation above does not change these cells.', 'Giá trị mặc định đã lưu, đơn vị triệu VND. Mô phỏng trên web không thay đổi các ô này.')
+      ? isSavedScenario(scenarioState())
+        ? tr('Saved scenario defaults in VND million. The web simulation above does not change these cells.', 'Giá trị mặc định đã lưu, đơn vị triệu VND. Mô phỏng trên web không thay đổi các ô này.')
+        : tr('Saved scenario defaults in VND million. These values do not reflect your current what-if inputs or missing-evidence hold.', 'Giá trị mặc định đã lưu, đơn vị triệu VND. Các giá trị này không phản ánh giả định hiện tại hoặc việc giữ kết quả vì thiếu chứng từ.')
       : tr('In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.', 'Trong Excel gốc, “Final signed cash payment” và “Buyer final” chỉ là khoản trả theo mô hình dựa trên điều khoản đã ký. RQ-05 vẫn mở; các nhãn này không phải phê duyệt hoặc xác nhận khoản thanh toán cuối cùng.');
   }
 
@@ -290,7 +307,20 @@
     if (cell) { $('jump-warning').textContent = ''; inspect(cell.dataset.address); }
   });
   $('workbook-select').addEventListener('change', () => loadWorkbook($('workbook-select').value));
-  $('inspect-scenario').addEventListener('click', () => loadWorkbook('scenario'));
+  $('scenario-trace').addEventListener('click', event => {
+    const link = event.target.closest('a[data-workbook-trace]');
+    if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const params = new URL(link.href).searchParams;
+    const book = params.get('workbook');
+    const sheet = params.get('sheet');
+    const cell = params.get('cell');
+    if (!Object.hasOwn(workbooks, book) || !sheet || !cell) return;
+    event.preventDefault();
+    // Follow the saved formula without resetting live inputs or the manager walkthrough.
+    if (state.book !== book) loadWorkbook(book);
+    jumpTo(sheet, cell);
+    focusInspector();
+  });
   $('sheet-select').addEventListener('change', () => jumpTo($('sheet-select').value, 'A1'));
   $('jump').addEventListener('click', () => jumpTo(state.sheet, $('cell-address').value, true));
   $('cell-address').addEventListener('keydown', event => {
@@ -324,10 +354,12 @@
     const sheet = route?.sheet ?? params.get('sheet');
     const cell = route?.cell ?? params.get('cell');
     if (sheet && cell) jumpTo(sheet, cell);
-    if (focus) {
-      $('workbook').scrollIntoView({ block: 'start' });
-      $('formula-selection').focus({ preventScroll: true });
-    }
+    if (focus) focusInspector();
+  }
+
+  function focusInspector() {
+    $('workbook').scrollIntoView({ block: 'start' });
+    $('formula-selection').focus({ preventScroll: true });
   }
 
   $('manager-review').addEventListener('click', event => {
