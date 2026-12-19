@@ -393,6 +393,60 @@ class Regression(unittest.TestCase):
         self.assertEqual((r["incremental_inventory"],r["incremental_grni"],r["nwc_delta"],
                           r["buyer_cash_payment"],r["true_up"]),(150,150,0,26100,-350))
 
+    def move_b_prior_grni_to_operating_ap(self):
+        b = self.f["matched_purchases"][1]
+        closing = self.f["closing"]["buyer_other_close"]
+        closing["operating_accruals"] -= 50
+        closing["trade_payable"] += 50
+        b["included_in_base_grni"] = 0
+        b["included_in_base_trade_ap"] = 50
+        self.f["closing_gl"][0]["bucket"] = "OPERATING_AP"
+        manifest = self.f["population_manifest"]
+        manifest["expected_gl_lines"][0]["bucket"] = "OPERATING_AP"
+        manifest["gl_bucket_totals"].update(OPERATING_AP=50, OPERATING_GRNI=0)
+        return b
+
+    @staticmethod
+    def evidence_invoice_b_before_cutoff(b):
+        b["invoice_booked_at"] = "2026-01-31T22:00:00+07:00"
+        b["post_close_ledger"] = [p for p in b["post_close_ledger"] if p["kind"] != "INVOICE_RECLASS"]
+
+    def test_b_invoiced_before_cutoff_existing_ap_preserves_signed_bridge(self):
+        base_close = calculate(self.f["closing"])
+        baseline = review(self.f)
+        b = self.move_b_prior_grni_to_operating_ap()
+        self.evidence_invoice_b_before_cutoff(b)
+        revised_close = calculate(self.f["closing"])
+        self.assertEqual(revised_close["buyer"], base_close["buyer"])
+        self.assertEqual(revised_close["buyer"]["net_debt"], 4000)
+
+        result = review(self.f)
+        self.assertEqual(result["status"], "RECONCILED_IN_TRAINING_ONLY")
+        self.assertEqual(result["scoped_gl_totals"]["OPERATING_AP"], 50)
+        self.assertEqual(result["detail"][1]["purchase_liability"]["closing_ap"], 50)
+        self.assertEqual(
+            (result["incremental_ap"], result["incremental_grni"], result["nwc_delta"],
+             result["buyer_cash_payment"], result["true_up"], result["historical_buyer_ebitda_unchanged"]),
+            (0, 100, 50, 26150, -300, 3650),
+        )
+        self.assertEqual(result["verified_remittance_splits"], baseline["verified_remittance_splits"])
+
+    def test_b_wrong_cutoff_lane_or_accepted_qoe_withholds_batch_price(self):
+        b = self.move_b_prior_grni_to_operating_ap()
+        with self.subTest("invoice still after cutoff"):
+            # Even a balanced, independently matched manifest cannot move a late invoice to AP.
+            self.assert_open("coverage exceeds the actual closing AP/GRNI balance")
+            self.assertIsNone(review(self.f)["nwc_delta"])
+
+        self.evidence_invoice_b_before_cutoff(b)
+        self.assertEqual(review(self.f)["status"], "RECONCILED_IN_TRAINING_ONLY")
+        with self.subTest("same supported B also accepted in historical QoE"):
+            self.f["qoe_close_adjustments"] = [
+                {"po_line_id": b["po_line_id"], "status": "ACCEPTED", "amount": 50},
+            ]
+            self.assert_open("separate historical expense bridge")
+            self.assertIsNone(review(self.f)["nwc_delta"])
+
     def test_scope_manifest_must_not_default_to_complete(self):
         self.f["population_manifest"]["coverage_state"]="OPEN"
         self.assert_open("incomplete independent")
