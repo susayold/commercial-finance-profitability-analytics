@@ -111,7 +111,8 @@ def calculate_lot(row, cutoff, used_event_ids):
         effective = stamp(event, "at")
         if not cutoff < effective <= count_at:
             raise InvalidEvidence(f"{event_id}: movement outside (cutoff, count]")
-        require_text(event, "evidence")
+        if require_text(event, "evidence").strip().casefold() == "open":
+            raise InvalidEvidence(f"{event_id}: inventory movement evidence OPEN")
         net_after += require_int(event, "units_delta", signed=True)
     as_of_units = counted - net_after
     if as_of_units < 0 or no_title > as_of_units:
@@ -275,6 +276,18 @@ class Regression(unittest.TestCase):
                     f["lots"][2]["evidence"][field] = placeholder
                     with self.assertRaisesRegex(InvalidEvidence, f"inventory evidence OPEN: {field}"):
                         calculate(f)
+
+    def test_explicit_open_movement_reference_blocks_payment(self):
+        movement = self.f["lots"][1]["post_close"][0]
+        for placeholder in ("OPEN", "  oPeN\t"):
+            with self.subTest(placeholder=placeholder):
+                movement["evidence"] = placeholder
+                with self.assertRaisesRegex(InvalidEvidence, "CUTOFF-IN: inventory movement evidence OPEN"):
+                    calculate(self.f)
+        movement["evidence"] = "SIM-OPEN-001"
+        r = calculate(self.f)
+        self.assertEqual((r["lots"][1]["units_at_cutoff"], r["lots"][1]["buyer_value"],
+                          r["buyer"]["cash_payment"], r["true_up"]), (0, 0, 26100, -350))
 
     def test_duplicate_movement_cannot_reduce_inventory_twice(self):
         self.f["lots"][1]["post_close"].append(copy.deepcopy(self.f["lots"][1]["post_close"][0]))
