@@ -35,7 +35,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .jumps {display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;}
 .jumps label {font-weight:700;color:var(--muted);}
 .jumps input,.jumps select,.jumps button {border:1px solid #b7c8cf; border-radius:6px; background:white; color:var(--navy); height:33px; padding:4px 7px; font-size:12px;}
-.jumps input {width:75px;}.jumps button {font-weight:700;}
+.jumps input {width:170px; max-width:100%;}.jumps button {font-weight:700;}
 .surface {display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,305px); align-items:start; gap:12px;}
 .grid-wrap {background:white; overflow:auto; height:min(59vh,700px); min-height:315px; border:1px solid #c9d6d9; border-radius:8px; color:#20394a; scrollbar-gutter:stable;}
 .grid {width:max-content; border-collapse:separate; border-spacing:0; font-size:12px; font-variant-numeric:tabular-nums;}
@@ -99,7 +99,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <optgroup label="Finance"><option value="3:I45">June ending cash (I45)</option><option value="3:I47">June cash-floor gap (I47)</option><option value="3:J37">July opening revolver (J37)</option></optgroup>
 <optgroup label="Finance Input"><option value="5:G17">April Base DSO (G17)</option><option value="5:H21">May Base DIO (H21)</option><option value="5:I49">June Base cap (I49)</option><option value="5:J49">July Base cap (J49)</option></optgroup>
 </select>
-<label for="address">Cell</label><input id="address" placeholder="e.g. J12" maxlength="8" autocomplete="off" spellcheck="false"><button>Open</button>
+<label for="address">Cell / reference</label><input id="address" placeholder="e.g. Commercial!D121" maxlength="80" autocomplete="off" spellcheck="false"><button>Open</button>
 </form>
 </div>
 <div class="surface">
@@ -122,7 +122,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <p class="reference-help" id="reference-help"><a id="reopen-reference" href="workbook.html">Reopen this cell</a> works within the extracted draft, not as a public link.</p>
 <p class="reference-status" id="reference-status" role="status"></p>
 </div>
-<p class="tip">Click a cell, use the arrow keys in the grid, or enter an address above.</p>
+<p class="tip">Click a cell, use the arrow keys, or paste an Excel reference such as Commercial!D121 into Cell / reference.</p>
 </aside>
 </div>
 <details class="about"><summary>Snapshot provenance and viewer scope</summary>
@@ -334,8 +334,22 @@ el("address").addEventListener("input",()=>el("address").setCustomValidity(""));
 el("jump").addEventListener("submit", e => {
   e.preventDefault();
   const field = el("address");
-  const a = field.value.trim().toUpperCase().replace(/\$/g,"");
-  if(!choose(a,true,true)) {field.setCustomValidity("Enter a cell such as B16 within "+sheet.name+".");field.reportValidity();}
+  const fail = message => {field.setCustomValidity(message); field.reportValidity();};
+  const ref = /^(?:(.+)!)?(\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})$/i.exec(field.value.trim());
+  if (!ref) return fail("Enter one cell, such as J12 or Commercial!D121.");
+  let idx = active;
+  if (ref[1] !== undefined) {
+    const quoted = /^'((?:[^']|'')+)'$/.exec(ref[1]);
+    const name = quoted ? quoted[1].replace(/''/g,"'") : ref[1];
+    idx = NAMES.findIndex(s=>s.toLowerCase()===name.toLowerCase());
+    if (idx < 0) return fail("Worksheet not found in this saved workbook.");
+  }
+  const a = ref[2].toUpperCase().replace(/\$/g,"");
+  const [row,col] = coord(a);
+  const target = snapshot.sheets[idx];
+  if (row > target.rows || col > target.cols) return fail("Enter a cell within the saved "+target.name+" grid.");
+  if (idx===active) choose(a,true,true);
+  else loadSheet(idx,a);
 });
 el("preset").addEventListener("change", e => {
   const match = /^(\d):([A-Z]+[1-9][0-9]*)$/.exec(e.target.value);
