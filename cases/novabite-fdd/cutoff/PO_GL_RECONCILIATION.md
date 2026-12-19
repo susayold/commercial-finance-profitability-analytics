@@ -26,6 +26,8 @@ python3 -B novabite_po_gl.py --fixture synthetic_po_gl_batch.json
 
 `reproduce_pinned_duplicate.py` shows why independent single-PO results are not additive: two different envelopes reuse the same stock, GL allocation and journal evidence, and the one-PO engine returns +100 each. The batch refuses that duplication. See [saved result](synthetic_po_gl_batch_result.json).
 
+**Seller input basis.** Map `seller_unit_cost` to gross cost per unit before any booked reserve. Record the booked reserve once in `seller_reserve` (the lot total). Before using the result, tie `seller_units × seller_unit_cost − seller_reserve` to the seller’s net inventory ledger balance for that lot at the same cutoff. Do not input an already-net unit carrying cost and deduct the reserve again.
+
 Try these edits in a copy of the fixture and rerun the last command. Each should return `OPEN` (exit 2), with no numeric payable or true-up:
 
 - Remove A's `goods_receipt` evidence or delete B from `matched_purchases` without changing the independent manifest.
