@@ -390,6 +390,10 @@ function loadApp(doc) {
     loadSheet(requestedSheet,requestedCell,false);
   } else {
     loadSheet(0);
+    if (params.has("sheet") || params.has("cell")) {
+      el("load").textContent = "This workbook bookmark does not point to a saved cell. Opened CFO View!H10 instead.";
+      return;
+    }
   }
   el("load").hidden = true;
 }
