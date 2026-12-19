@@ -100,6 +100,8 @@ Use Node and the optional `@oai/artifact-tool` runtime: `node scripts/recalc_vie
 
 ### CFO View: show data readiness without hiding a known funding gap
 
+**Use a whole-number cutoff.** Enter a numeric whole number from 0 through 12 in `Control!C6`. A fractional entry can leave `Chốt đến`, latest-month Actual and FY Outlook populated even when `CFO View!C7` says the cutoff is invalid. Do not use those outputs in that state. Correct the cutoff, recalculate and verify the intended closed periods in `Checks`. A valid 0 means no months are closed.
+
 The CFO view labels the cutoff as the **requested** close count, checks whether the selected period inputs are usable, and does not describe a missing-input month as cleared. If June already has a confirmed cash shortfall and July inputs are missing, the primary action still calls for funding while the readiness banner identifies the input issue separately. In a partially verified path, the stated minimum shortfall rounds down: a verified VND 12.855376m lower bound is displayed as **≥12.8m**, not ≥12.9m. Complete paths retain the numeric amount.
 
 The readiness/lower-bound change affects four cells on CFO View only; the separate revolver monitor adds summary and helper cells on the same tab. It does not change the cash forecast, calculation guards, accounting formulas, loan assumptions or charts. With the same optional Node runtime, run `node scripts/recalc_vietnova_cfo_readiness.mjs` to exercise the three cases (partial lower bound, known gap plus later missing sales, and a requested April close without receipts).
