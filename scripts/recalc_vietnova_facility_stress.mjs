@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 const file = resolve(process.argv[2] ?? "site/public/downloads/VietNova_FPA_Excel_v2.xlsx");
 const bytes = await readFile(file);
 const digest = createHash("sha256").update(bytes).digest("hex");
-assert.equal(digest, "f3e13ab853b7cfa24c3131da5328f2f2374bed17047d696286a280ce083e0e65", "Workbook differs from the pinned FY2027 release");
+assert.equal(digest, "b58f2699c6e9eec85fe6a33e684119788f0eba009bad7649d7275c0df35bbf7e", "Workbook differs from the pinned FY2027 release");
 const loadArtifactTool = async () => {
   if (!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES) return import("@oai/artifact-tool");
   const rq = createRequire(resolve(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, "_resolve.cjs"));

@@ -12,7 +12,7 @@ assert(fileArgs.length<=1 && fileArgs.every(x=>!x.startsWith("--")));
 const path=resolve(fileArgs[0]??"site/public/downloads/VietNova_FPA_Excel_v2.xlsx");
 const h=async()=>createHash("sha256").update(await readFile(path)).digest("hex");
 const sha=await h();
-assert.equal(sha, legacy ? "2abced932ff937974f15118b2843f22f94a1c8afc6e6edd87d473b436cd6044b" : "f3e13ab853b7cfa24c3131da5328f2f2374bed17047d696286a280ce083e0e65");
+assert.equal(sha, legacy ? "2abced932ff937974f15118b2843f22f94a1c8afc6e6edd87d473b436cd6044b" : "b58f2699c6e9eec85fe6a33e684119788f0eba009bad7649d7275c0df35bbf7e");
 const rp=process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const {FileBlob,SpreadsheetFile}=rp
  ? await import(createRequire(resolve(rp,"_resolve.cjs")).resolve("@oai/artifact-tool"))

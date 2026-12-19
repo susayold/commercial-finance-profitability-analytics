@@ -6,7 +6,7 @@ import {resolve} from "node:path";
 // Recalculate the release workbook in memory: CFO alert tolerance without changing Finance.
 const p=process.argv[2]??"site/public/downloads/VietNova_FPA_Excel_v2.xlsx";
 const hash=async()=>createHash("sha256").update(await readFile(p)).digest("hex");
-const sha=await hash();assert.equal(sha,"f3e13ab853b7cfa24c3131da5328f2f2374bed17047d696286a280ce083e0e65");
+const sha=await hash();assert.equal(sha,"b58f2699c6e9eec85fe6a33e684119788f0eba009bad7649d7275c0df35bbf7e");
 const rp=process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const {SpreadsheetFile,FileBlob}=rp
  ? await import(createRequire(resolve(rp,"_r.cjs")).resolve("@oai/artifact-tool"))
