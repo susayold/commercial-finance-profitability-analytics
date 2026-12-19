@@ -1,0 +1,20 @@
+table Product
+
+	column 'SKU key'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SKU key
+
+	column 'Product'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	partition Product = m
+		mode: import
+		source =
+			let
+			    Raw = #table({"SKU key", "Product"}, {{"SKU001", "VietSpice Original"}, {"SKU002", "VietSpice Premium"}, {"SKU003", "VietSpice Chili"}, {"SKU004", "QuickBowl Chicken"}, {"SKU005", "QuickBowl Beef"}, {"SKU006", "QuickBowl Veggie"}, {"SKU007", "PulseUp Original"}, {"SKU008", "PulseUp Zero"}, {"SKU009", "PulseUp Energy"}, {"SKU010", "PulseUp Family"}, {"SKU011", "VietSpice Gift"}, {"SKU012", "QuickBowl Family"}}),
+			    Typed = Table.TransformColumnTypes(Raw, {{"SKU key", type text}, {"Product", type text}}, "en-US")
+			in
+			    Typed

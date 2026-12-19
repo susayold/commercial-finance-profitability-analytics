@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+/** Smoke the archived synthetic VietNova cash controls via the actual validator CLI. */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const validator = fileURLToPath(new URL('./validate_three_statement_model.mjs', import.meta.url));
+const root = path.resolve(path.dirname(validator), '..');
+const statements = ['monthly_income_statement', 'monthly_balance_sheet', 'monthly_cash_flow', 'three_statement_reconciliation'];
+const accounting = ['trial_balance_monthly', 'trial_balance_checks', 'journal_adjustments', 'subledger_reconciliation', 'gl_management_mapping'];
+const cf = 'data/financial_statements/monthly_cash_flow.csv';
+const bs = 'data/financial_statements/monthly_balance_sheet.csv';
+const originals = new Map([
+  ...statements.map(name => `data/financial_statements/${name}.csv`),
+  ...accounting.map(name => `data/accounting/${name}.csv`),
+].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+
+function change(source, period, updates) {
+  const lines = source.split(/\r?\n/);
+  // The archived statement CSVs use flat, unquoted fields; fail if that changes.
+  const header = lines[0].split(',');
+  const idx = lines.findIndex(line => line.split(',')[0] === period);
+  assert.ok(idx > 0);
+  const row = lines[idx].split(',');
+  assert.equal(row.length, header.length);
+  for (const [key, update] of Object.entries(updates)) {
+    const col = header.indexOf(key);
+    assert.ok(col >= 0);
+    row[col] = typeof update === 'function' ? update(row[col]) : update;
+  }
+  lines[idx] = row.join(',');
+  return lines.join('\n');
+}
+
+const add = amount => value => String(BigInt(value) + BigInt(amount));
+const december = (file, updates) => [file, change(originals.get(file), '2025-12', updates)];
+
+function run(overrides = []) {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'vietnova-archived-cash-'));
+  try {
+    const inputs = new Map([...originals, ...overrides]);
+    for (const [file, content] of inputs) {
+      const destination = path.join(temporary, file);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, content, 'utf8');
+    }
+    const result = spawnSync(process.execPath, [validator], { cwd: temporary, encoding: 'utf8' });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return result;
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+let count = 0;
+function check(name, overrides, expected, checkDetail) {
+  const result = run(overrides);
+  assert.equal(result.status, expected, `${name}\n${result.stdout}\n${result.stderr}`);
+  assert.match(result.stdout, checkDetail);
+  console.log(`PASS ${name}`);
+  count++;
+}
+
+check('exact 36-month archived source', [], 0, /PASS cash_movement_controls/);
+for (const key of ['cfo_vnd', 'capex_vnd', 'debt_drawdown_vnd', 'debt_repayment_vnd', 'net_cash_change_vnd']) {
+  check(`December ${key} +1m with stale reported stock/checks`, [december(cf, { [key]: add(1_000_000) })],
+    1, /FAIL cash_movement_controls .*2025-12/);
+}
+check('December blank CAPEX is not numeric zero', [december(cf, { capex_vnd: '' })], 1, /FAIL cash_movement_controls .*2025-12/);
+check('1 VND within tolerance', [december(cf, { cfo_vnd: add(1) })], 0, /PASS cash_movement_controls/);
+check('2 VND outside tolerance', [december(cf, { cfo_vnd: add(2) })], 1, /FAIL cash_movement_controls .*2025-12/);
+check('December BS cash tie recomputed', [december(bs, { cash_closing_vnd: add(1_000_000) })],
+  1, /FAIL cash_tie_controls .*2025-12/);
+const stocks = { cash_opening_vnd: add(1_000_000), cash_closing_vnd: add(1_000_000) };
+check('December prior-close continuity independent of equal offset stocks', [december(cf, stocks), december(bs, stocks)],
+  1, /FAIL cash_roll_forward .*2025-12/);
+for (const file of [cf, bs]) {
+  check(`duplicate month key in ${path.basename(file)}`, [december(file, { period: '2025-11' })], 1, /FAIL cash_period_grain/);
+}
+check('wrong month key with unchanged row count', [december(cf, { period: '2025-00' })], 1, /FAIL cash_period_grain/);
+for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
+console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

@@ -41,6 +41,20 @@ need(/Historical Out-of-Sample Forecast Backtest/.test(p8) && /SIMULATED_HISTORI
 need(d9.historicalBacktest?.status === 'PASS' && d9.gateA === 'OPEN', 'Page 9 evidence contract mismatch');
 need(/VNFINANCE-FPA-v1.1.1/.test(p9) && /SIMULATED_HISTORICAL_BACKTEST/.test(p9) && /CLOSED CONTROL/.test(p9) && !/OPEN CONTROL · Add `evidence_class_aliases\.csv`/.test(p9) && !/Power BI/.test(p9), 'Page 9 release/evidence content stale');
 need(d10.forecastBacktest?.status === 'PASS' && d10.controls.some((x) => x.label === 'Historical OOS' && x.status === 'PASS') && d10.controls.some((x) => x.label === 'Live Gate A' && x.status === 'OPEN'), 'Page 10 forecast controls mismatch');
-need(/Historical OOS/.test(p10) && /Live Gate A/.test(p10) && /forecast gross-margin line/.test(p10) && /m\.forecast\.grossProfit \/ m\.forecast\.revenue/.test(p10) && !/m\.actual\.ebitdaProxy \/ m\.actual\.revenue/.test(p10), 'Page 10 forecast trend basis mismatch');
+// Page 10 renders monthly forecast net-revenue bars only. Annual Base GM is a separate KPI.
+const p10Performance = p10.match(/<article className="p10-card p10-performance">([\s\S]*?)<\/article>/)?.[1] ?? '';
+const p10Chart = p10Performance.match(/<div className="p10-chart"([^>]*)>([\s\S]*?)<div className="p10-trend-note">/);
+const p10ForecastMap = p10.match(/\bconst\s+trend\s*=\s*page2\.monthly\.map\(\(m\)\s*=>\s*\(\{([^}]+)\}\)\)/)?.[1] ?? '';
+const p10AccessibleRevenue = /\brole="img"/.test(p10Chart?.[1] ?? '') &&
+  /\baria-label="Monthly FY2025 forecast net revenue in VND billion"/.test(p10Chart?.[1] ?? '');
+const p10RevenueBars = /\btrend\.map\(/.test(p10Chart?.[2] ?? '') && /\bm\.revenue\s*\/\s*maxRev\b/.test(p10Chart?.[2] ?? '');
+const p10OverclaimsTrend = /forecast gross[- ]margin (?:line|series|trend)|Gross Margin\s*·\s*forecast comparator trend|className="dot gold"/i.test(p10Performance) ||
+  /\bm\.margin\b|<(?:svg|polyline|path)\b/.test(p10Chart?.[2] ?? '');
+need(/Historical OOS/.test(p10) && /Live Gate A/.test(p10) &&
+  /import page2 from '\.\.\/data\/generated\/page2-performance\.json'/.test(p10) &&
+  /Monthly FY2025 forecast net revenue/.test(p10Performance) &&
+  /\brevenue:\s*m\.forecast\.revenue\s*(?:,|$)/.test(p10ForecastMap) &&
+  p10AccessibleRevenue && p10RevenueBars && !p10OverclaimsTrend &&
+  !/m\.actual\.ebitdaProxy\s*\/\s*m\.actual\.revenue/.test(p10), 'Page 10 forecast trend basis mismatch');
 if (fail.length) { console.error(fail.join(String.fromCharCode(10))); process.exit(1); }
 console.log('PASS: website Page 1-10 content alignment');

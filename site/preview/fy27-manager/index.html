@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Offline FY2027 management briefing for the simulated VietNova FP&A case.">
+  <title>VietNova | FY2027 Manager Brief</title>
+  <style>
+    :root { color-scheme: light; --ink:#112033; --muted:#4f6070; --paper:#f6f8f7; --line:#dbe2e5; --navy:#102b46; --teal:#12b8a6; --teal-text:#146559; --rust:#9a432a; --white:#fff; }
+    *, *::before, *::after { box-sizing:border-box; }
+    html { scroll-padding-top:20px; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 Arial, Helvetica, sans-serif; }
+    a { color:var(--navy); text-underline-offset:.22em; }
+    a:hover { color:var(--teal-text); }
+    a:focus-visible, .replay > input:focus-visible ~ .replay-controls label[for] { outline:3px solid var(--teal-text); outline-offset:4px; }
+    :focus:not(:focus-visible) { outline:none; }
+    h1,h2,h3,p,ul,dl,dd { margin:0; }
+    h1,h2,h3 { color:var(--navy); line-height:1.12; letter-spacing:-.03em; }
+    h2 { font-size:29px; }
+    h3 { font-size:20px; }
+    .wrap { width:min(1160px, calc(100% - 64px)); margin-inline:auto; }
+    .topline { background:#fff; border-bottom:1px solid var(--line); }
+    .topbar { min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:12px; font-size:12px; font-weight:800; letter-spacing:.12em; color:var(--navy); white-space:nowrap; }
+    .brand-mark { display:grid; place-items:center; width:36px; aspect-ratio:1; background:var(--navy); border-radius:9px; color:#fff; letter-spacing:0; }
+    nav { display:flex; align-items:center; gap:26px; }
+    nav a { color:#41586c; text-decoration:none; font-size:13px; font-weight:700; }
+    .skip { position:absolute; left:12px; top:12px; padding:8px 12px; background:white; transform:translateY(-150%); z-index:2; }
+    .skip:focus { transform:none; }
+    .hero { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(324px, .8fr); align-items:center; gap:56px; padding-block:48px 38px; }
+    .eyebrow { display:flex; align-items:center; gap:9px; color:var(--teal-text); font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--teal); }
+    h1 { font-size:clamp(46px, 4.95vw, 69px); line-height:1; letter-spacing:-.065em; margin-block:16px; max-width:660px; }
+    .intro { font-size:20px; color:var(--muted); }
+    .period { margin-top:20px; color:var(--muted); font-size:13px; }
+    .period strong { color:var(--navy); }
+    .hero-actions { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:24px; }
+    .btn { display:inline-flex; align-items:center; min-height:42px; padding:9px 13px; border-radius:8px; font-size:13px; font-weight:800; }
+    .btn-primary { color:#fff; background:var(--navy); text-decoration:none; }
+    .btn-primary:hover { color:#fff; background:#19425f; }
+    .btn-plain { padding-inline:3px; }
+    .score { background:var(--navy); color:white; padding:24px; border-radius:15px; box-shadow:0 18px 34px #102b4621; }
+    .score-cap { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#acdad3; font-weight:800; }
+    .score dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px; }
+    .score dl div { border:1px solid #456178; border-radius:10px; padding:16px 13px; }
+    .score dt { font-size:13px; color:#e0f0f1; }
+    .score dd { font-size:clamp(28px,3.2vw,44px); font-weight:800; line-height:1.16; letter-spacing:-.045em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .score dd span { color:#8de1d4; }
+    .score div:nth-child(2) dd span { color:#ffbba7; }
+    .score-foot { margin-top:13px; color:#d6e6ec; font-size:12px; }
+    .card { margin-bottom:24px; padding:25px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding-bottom:13px; }
+    .section-heading p, .context, .fine { color:var(--muted); font-size:13px; }
+    .earnings-body { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:24px; }
+    table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+    th,td { padding:8px 7px; text-align:right; border-bottom:1px solid #e5eaec; }
+    th:first-child { text-align:left; }
+    thead th { color:var(--muted); font-weight:700; font-size:12px; }
+    tbody th { font-weight:400; }
+    tbody tr:nth-child(4) th, tbody tr:last-child th, tbody tr:last-child td { font-weight:800; }
+    tbody tr:last-child { background:#edf5f5; }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom:0; }
+    .pos { color:var(--teal-text); font-weight:700; }
+    .neg { color:var(--rust); font-weight:700; }
+    .review { align-self:start; background:#eaf5f2; border-left:3px solid #27a994; border-radius:0 9px 9px 0; padding:15px 16px; }
+    .review .tag, .panel-kicker { text-transform:uppercase; letter-spacing:.1em; font-size:11px; font-weight:800; color:var(--teal-text); }
+    .review h3 { margin-block:7px; }
+    .review p + p { margin-top:9px; }
+    .fine { margin-top:9px; }
+    .replay { border:0; margin:14px 0 0; padding:0; min-inline-size:0; }
+    .replay legend { margin-bottom:8px; font-size:13px; color:#41586c; font-weight:700; }
+    .replay > input { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    .replay-controls { display:flex; flex-wrap:wrap; gap:7px; background:#edf2f3; border-radius:10px; padding:5px; margin-bottom:12px; }
+    .replay-controls label { cursor:pointer; color:var(--navy); font-size:13px; font-weight:800; border-radius:7px; padding:9px 13px; }
+    .replay-controls label:hover { background:#e0edec; }
+    #saved:checked ~ .replay-controls label[for="saved"], #june:checked ~ .replay-controls label[for="june"], #july:checked ~ .replay-controls label[for="july"] { background:var(--navy); color:white; }
+    .replay > input:focus-visible ~ .replay-controls label[for] { outline:none; }
+    #saved:focus-visible ~ .replay-controls label[for="saved"], #june:focus-visible ~ .replay-controls label[for="june"], #july:focus-visible ~ .replay-controls label[for="july"] { outline:3px solid var(--teal-text); outline-offset:3px; }
+    .replay-panel { display:none; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; min-height:167px; border:1px solid #dce6e7; padding:18px; border-radius:10px; background:#f8fafb; }
+    #saved:checked ~ #panel-saved, #june:checked ~ #panel-june, #july:checked ~ #panel-july { display:grid; }
+    .replay-panel h3 { margin:5px 0 8px; }
+    .decision { align-self:start; border-left:2px solid #aac5c3; padding-left:14px; color:#324954; font-size:14px; }
+    .decision strong { display:block; margin-bottom:4px; color:var(--navy); }
+    .trace { font-size:12px; margin-top:8px; color:var(--muted); }
+    .replay-notes { padding-top:13px; }
+    details { margin-top:10px; color:#324954; }
+    summary { width:fit-content; color:var(--navy); font-weight:700; cursor:pointer; }
+    summary:focus-visible { outline:3px solid var(--teal-text); outline-offset:4px; border-radius:2px; }
+    details ol { font-size:13px; margin-bottom:0; padding-left:24px; }
+    code { font-family:ui-monospace,Consolas,monospace; font-size:.95em; overflow-wrap:anywhere; }
+    .evidence { display:flex; justify-content:space-between; gap:24px; padding-bottom:29px; font-size:13px; color:var(--muted); }
+    .evidence p+p { margin-top:5px; }
+    .evidence-links { flex:0 0 auto; }
+    .evidence-links code { overflow-wrap:anywhere; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+    /* One-column degradation only. The reviewed experience is desktop. */
+    @media (max-width:820px) {
+      .wrap { width:calc(100% - 32px); }
+      .hero,.earnings-body,.replay-panel { grid-template-columns:1fr; gap:18px; }
+      .topbar,.section-heading,.evidence { flex-wrap:wrap; }
+      .topbar { padding-block:13px; }
+      nav { flex-wrap:wrap; gap:16px; }
+      .evidence-links { flex:initial; }
+    }
+    @media print {
+      .topline nav,.hero-actions,.replay-controls,.evidence-links { display:none; }
+      .score { color:#000; background:white; box-shadow:none; }
+      .score-cap,.score dt,.score-foot { color:#444; }
+      .score dd span,.score div:nth-child(2) dd span { color:#000; }
+      .replay-panel { display:grid; margin-bottom:8px; break-inside:avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the brief</a>
+  <header class="topline">
+    <div class="wrap topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">VN</span> VIETNOVA / FINANCE</div>
+      <nav aria-label="Brief sections"><a href="#earnings">Earnings</a><a href="#treasury">Treasury replays</a><a href="#evidence">Sources</a></nav>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow">FY2027 simulation · Manager brief</p>
+        <h1 id="headline">Higher net sales,<br>lower EBITDA</h1>
+        <p class="intro">Review channel economics before raising the sales plan.</p>
+        <p class="period"><strong>Base outlook versus budget</strong> · Jan–Mar simulated actuals · Apr–Dec forecast</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="workbook.html">Browse saved workbook</a>
+          <a class="btn btn-plain" href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx" download="VietNova_FPA_Excel_v2.xlsx">Download editable XLSX</a>
+          <a class="btn btn-plain" href="#treasury">See the treasury decisions</a>
+        </div>
+        <details id="workbook-quick-start">
+          <summary>Quick start: inspect or edit the workbook</summary>
+          <ol>
+            <li>The browser shows saved Base values only. To edit inputs, download the XLSX and work on a copy in desktop Excel.</li>
+            <li>For period close, the Finance Controller should update <a href="workbook.html?sheet=Control&amp;cell=C6">Control!C6</a> only after the month's actual inputs are complete. Enter a whole number of closed months (0–12), not a date. The saved Base is 3.</li>
+            <li>For April Base days payable outstanding (DPO), use <a href="workbook.html?sheet=Finance%20Input&amp;cell=G25">Finance Input!G25</a> (April column G, Base row 25; saved value: 26 days). Confirm the assumption with Accounts Payable. Leave the formula in <code>G24</code> alone: it selects the active scenario. This XLSX has no sheet protection; C6’s input validation does not lock formulas.</li>
+          </ol>
+        </details>
+      </div>
+      <aside class="score" aria-label="Base outlook versus budget">
+        <p class="score-cap">Full year · VND millions</p>
+        <dl>
+          <div><dt>Net sales variance</dt><dd><span>+53.54</span></dd></div>
+          <div><dt>Management EBITDA variance</dt><dd><span>−15.40</span></dd></div>
+        </dl>
+        <p class="score-foot">Higher adjusted COGS and channel costs absorbed the sales upside.</p>
+      </aside>
+    </section>
+
+    <section class="card" id="earnings" aria-labelledby="earnings-title">
+      <div class="section-heading"><h2 id="earnings-title">01. Explain the earnings miss</h2><p>FY2027 · VND millions</p></div>
+      <div class="earnings-body">
+        <div>
+          <table>
+            <caption class="visually-hidden">FY2027 earnings bridge: budget, Base outlook and signed earnings effects</caption>
+            <thead><tr><th scope="col">Metric</th><th scope="col">Budget</th><th scope="col">Base outlook</th><th scope="col">Signed effect</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Net sales</th><td>1,024.06</td><td>1,077.60</td><td class="pos">+53.54</td></tr>
+              <tr><th scope="row">Adjusted COGS</th><td>683.16</td><td>731.51</td><td class="neg">−48.36</td></tr>
+              <tr><th scope="row">Variable channel costs</th><td>160.66</td><td>181.74</td><td class="neg">−21.08</td></tr>
+              <tr><th scope="row">Contribution</th><td>180.25</td><td>164.35</td><td class="neg">−15.90</td></tr>
+              <tr><th scope="row">OPEX</th><td>65.60</td><td>65.10</td><td class="pos">+0.50</td></tr>
+              <tr><th scope="row">Management EBITDA</th><td>114.65</td><td>99.25</td><td class="neg">−15.40</td></tr>
+            </tbody>
+          </table>
+          <p class="fine">Higher expenses are shown as adverse earnings effects. Variances use unrounded values. Inspect saved Base <a href="workbook.html?sheet=CFO%20View&amp;cell=H10">net sales</a> and <a href="workbook.html?sheet=CFO%20View&amp;cell=J12">EBITDA variance</a>.</p>
+          <p class="fine"><strong>Returns are already netted in sales.</strong> The model calculates returns after discounts. Across the modeled portfolio, the FY2027 Base return effect is <strong>−VND 6.636m versus budget</strong>. It is part of the net sales variance, not a second deduction or evidence that return rates rose. See the <a href="workbook.html?sheet=Commercial&amp;cell=D46">monthly returns row (January start)</a> in <code>Commercial!D40:O48</code> to separate volume, mix, discounts and returns.</p>
+          <p class="fine"><strong>Before presenting an edited Excel outlook as reconciled:</strong> The Finance Controller should confirm <a href="workbook.html?sheet=CFO%20View&amp;cell=C7">CFO View C7</a> is <code>OK</code> and <a href="workbook.html?sheet=Checks&amp;cell=D17">Checks row 17</a> is <code>Khớp</code> for all 12 months. Each checked difference must be within <strong>VND 1</strong>; a missing result does not pass. C7 checks input readiness, not reconciliation.</p>
+          <details id="b-marketplace-run-rate">
+            <summary>B / Marketplace: separate Q1 upside from the forecast</summary>
+            <p class="fine">FY2027 Base contribution is <strong>VND 2.494m above budget</strong>. Jan–Mar simulated actuals account for <strong>VND 2.100m (84%)</strong>, including VND 1.566m in January against a zero budget for this SKU/channel.</p>
+            <p class="fine">Apr–Dec Base forecast vs the same nine months’ budget: <strong>+VND 22.656m net sales</strong> but only <strong>+VND 0.395m contribution</strong>. Average contribution per modeled sales unit is <strong>VND 7,563 vs VND 8,732</strong>: higher adjusted COGS (880 per unit) and channel costs (674) outweigh higher net sales per unit (385). Figures are rounded; this is not incremental margin.</p>
+            <p class="fine"><strong>Decision:</strong> Do not carry the simulated Q1 uplift into the forecast run rate. Commercial Finance should validate forecast unit costs and fee/fulfilment assumptions with Cost Accounting and the channel lead before committing more channel spend.</p>
+            <p class="trace">Monthly rows, Jan–Mar (January start): <a href="workbook.html?sheet=Commercial&amp;cell=D253">outlook contribution</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D269">budget contribution</a>. Apr–Dec (April start): <a href="workbook.html?sheet=Commercial&amp;cell=G246">forecast net sales</a> / <a href="workbook.html?sheet=Commercial&amp;cell=G260">budget net sales</a> · <a href="workbook.html?sheet=Commercial&amp;cell=G253">forecast contribution</a> / <a href="workbook.html?sheet=Commercial&amp;cell=G269">budget contribution</a> · <a href="workbook.html?sheet=Commercial&amp;cell=G248">forecast adjusted COGS</a> / <a href="workbook.html?sheet=Commercial&amp;cell=G264">budget adjusted COGS</a> · <a href="workbook.html?sheet=Commercial&amp;cell=G252">forecast channel costs</a> / <a href="workbook.html?sheet=Commercial&amp;cell=G268">budget channel costs</a>.</p>
+          </details>
+        </div>
+        <aside class="review" aria-labelledby="commercial-review-title">
+          <p class="tag">First commercial review</p>
+          <h3 id="commercial-review-title">A / Marketplace</h3>
+          <p><strong class="pos">+17.17 net sales</strong> but <strong class="neg">−9.73 contribution</strong> versus budget.</p>
+          <p>Base outlook has <strong>5,689 vs 5,196 budgeted units</strong> (+9.5%), but average contribution is <strong>VND 664 vs 2,599 per modeled sales unit</strong>.</p>
+          <p class="fine"><strong class="pos">+1.281m</strong> from additional units at budget contribution per unit; <strong class="neg">−11.010m</strong> from lower average contribution per unit at outlook volume. This split does not estimate incremental margin.</p>
+          <p>Commercial Finance and channel leads should reconcile billed volume, unit costs, fee and fulfilment terms, discounts and returns before expansion.</p>
+          <p class="trace">Monthly rows (Jan start): <a href="workbook.html?sheet=Commercial&amp;cell=D121">outlook units</a> · <a href="workbook.html?sheet=Commercial&amp;cell=D141">outlook contribution</a> · <a href="workbook.html?sheet=Commercial&amp;cell=D143">budget units</a> · <a href="workbook.html?sheet=Commercial&amp;cell=D157">budget contribution</a>.</p>
+          <details id="marketplace-evidence">
+            <summary>Evidence to request before adding volume</summary>
+            <p class="fine">Base outlook vs budget, signed effects in VND per modeled sales unit. Rounded separately. Links open January; read through December.</p>
+            <ol>
+              <li><strong>Pricing and promotions · Commercial Finance:</strong> gross sales −527 (<a href="workbook.html?sheet=Commercial&amp;cell=D131">outlook gross sales</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D145">budget gross sales</a>); discounts −273 (<a href="workbook.html?sheet=Commercial&amp;cell=D132">outlook discounts</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D146">budget discounts</a>). Match billed prices and discount approvals to order settlements; confirm which discounts were promotions and who funded them.</li>
+              <li><strong>Returns · Returns Operations:</strong> −267 (<a href="workbook.html?sheet=Commercial&amp;cell=D133">outlook returns</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D147">budget returns</a>). Match returned orders to credit notes; verify reason and posting month before changing the returns assumption.</li>
+              <li><strong>Adjusted COGS · Cost Accounting:</strong> −515 (<a href="workbook.html?sheet=Commercial&amp;cell=D136">outlook COGS</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D152">budget COGS</a>). Reconcile SKU unit-cost records and approved adjustments before revising product cost.</li>
+              <li><strong>Variable channel costs · Channel Lead:</strong> −354 (<a href="workbook.html?sheet=Commercial&amp;cell=D140">outlook channel costs</a> / <a href="workbook.html?sheet=Commercial&amp;cell=D156">budget channel costs</a>). Tie platform fees, trade spend and fulfilment invoices to orders before changing channel terms or spend.</li>
+            </ol>
+            <p class="fine"><strong>Decision:</strong> Hold expansion until Commercial Finance reconciles the modeled inputs and reruns unit contribution. Separate Jan–Mar simulated actuals from Apr–Dec forecast assumptions; these effects do not establish cause.</p>
+          </details>
+        </aside>
+      </div>
+      <p class="fine"><strong>B / Retail · volume follow-up:</strong> Retail Sales Operations should reconcile <a href="workbook.html?sheet=Sales%20Input&amp;cell=E11">January’s saved simulated zero units</a> against <a href="workbook.html?sheet=Sales%20Input&amp;cell=O11">January’s budgeted units</a> and the order and availability evidence before reforecasting volume. The model does not establish a stockout or make a case for discounting.</p>
+    </section>
+
+    <section class="card" id="treasury" aria-labelledby="treasury-title">
+      <div class="section-heading"><h2 id="treasury-title">02. Make two treasury decisions</h2><p>Independent workbook replays · VND millions</p></div>
+      <p class="context" id="replay-hint">Compare the saved Base with one replay at a time. These are recorded results, not a live calculator.</p>
+      <fieldset class="replay" aria-describedby="replay-hint">
+        <legend>Choose a treasury replay</legend>
+        <input name="replay" id="saved" type="radio" checked>
+        <input name="replay" id="june" type="radio">
+        <input name="replay" id="july" type="radio">
+        <div class="replay-controls"><label for="saved">Saved Base</label><label for="june">A · June cash floor</label><label for="july">B · July facility limit</label></div>
+        <section class="replay-panel" id="panel-saved" aria-labelledby="saved-title">
+          <div><p class="panel-kicker">Saved Base · Jun / Jul caps 22 / 22</p><h3 id="saved-title">June reaches the 12.00 cash floor</h3><p>Cash was 7.65 before a 4.35 revolver draw.</p><p class="trace">Finance!I41, I43, I45:I47 · <a href="workbook.html?sheet=Finance&amp;cell=I45">Inspect saved June ending cash</a></p></div>
+          <p class="decision"><strong>Cash Operations</strong> The saved Base reaches the floor only after the draw. Confirm draw availability and timing before relying on the floor.</p>
+        </section>
+        <section class="replay-panel" id="panel-june" aria-labelledby="june-title">
+          <div><p class="panel-kicker">Replay A · Jun / Jul caps 10 / 22</p><h3 id="june-title">June cash falls 2.84 below the floor</h3><p>June draws 10.00 and ends at 9.16 against a 12.00 minimum.</p><p class="trace">Finance!I43, I45:I47</p></div>
+          <p class="decision"><strong>Treasury / Cash Operations</strong> Confirm drawable funds or a cash-timing action. Verify balances, collection and payment dates, and actual draw capacity and timing.</p>
+        </section>
+        <section class="replay-panel" id="panel-july" aria-labelledby="july-title">
+          <div><p class="panel-kicker">Replay B · Jun / Jul caps 22 / 10</p><h3 id="july-title">July opening revolver exceeds the limit by 2.84</h3><p>June reaches the cash floor. July opens with 12.84 of revolver debt against a 10.00 cap. Reported ending cash is withheld from July onward.</p><p class="trace">Finance!I43, I71, J37, J45 · CFO View!M16, O47</p></div>
+          <p class="decision"><strong>Treasury / Facility Owner</strong> Verify signed terms, the limit’s effective date and the debt roll-forward. Agree a response and get separate approval for any action.</p>
+        </section>
+      </fieldset>
+      <div class="replay-notes">
+        <p class="context"><strong>Do not add the two 2.84 amounts.</strong> They answer different questions. The workbook does not automatically repay debt or determine a contractual remedy.</p>
+        <p class="context fine" id="downside-release-boundary"><strong>Downside in an edited Excel copy, not either replay:</strong> With April closed, May liabilities and equity (<code>Finance!H58</code> and <code>H60</code>) can still show amounts while reported cash, total assets and the balance-sheet tie-out (<code>H45/H52/H57/H61</code>) are blank. Treat those amounts as provisional, not as a reconciled balance sheet. A blank is not zero. The browser viewer still shows saved Base only.</p>
+        <details>
+          <summary>Reproduce either replay in a copy of the workbook</summary>
+          <ol>
+            <li>Leave <code>Control!C5 = Base</code> and <code>Control!C6 = 3</code>.</li>
+            <li>In Finance Input, set <code>G17 = 42</code> (April DSO) and <code>H21 = 30</code> (May DIO).</li>
+            <li>Set the June and July Base cap inputs <code>I49/J49</code> to <code>10/22</code> for A or <code>22/10</code> for B. Do not edit the selected-limit formulas.</li>
+            <li>Discard the copy or restore <code>G17/H21/I49/J49</code> to <code>28/25/22/22</code>.</li>
+          </ol>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap evidence" id="evidence">
+    <div><p><strong>Evidence boundary:</strong> FY2027 is a standalone synthetic case, not a filing or an update to the FY2025 recruiter case.</p>
+    <p>Draft desktop brief · Works offline with the companion XLSX kept in the supplied folder layout.</p></div>
+    <div class="evidence-links"><p><strong>Source reference</strong></p>
+      <p><a href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx">Workbook in this archive</a> · SHA-256 <code>b58f2699c6e9eec85fe6a33e684119788f0eba009bad7649d7275c0df35bbf7e</code></p>
+      <p><a href="https://github.com/susayold/commercial-finance-profitability-analytics/blob/portfolio/vietnova-fpa-v2/docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md">Management memo on the current GitHub draft</a> · internet required</p>
+    </div>
+  </footer>
+</body>
+</html>
