@@ -7,7 +7,7 @@ This standalone **Jan–Dec FY2027 simulation** uses VND millions. It is not a c
 ## Try it
 
 1. Open **CFO View**. The saved Base case has January–March simulated actuals; April–December are forecast.
-2. Update the editable inputs in **Sales Input** and **Finance Input**. Set the closed-month count in **Control** only when the month's inputs are complete. April simulated actuals are preloaded for testing.
+2. Update the editable inputs in **Sales Input** and **Finance Input**. Set the closed-month count in **Control** only when the month's inputs are complete. April simulated actuals are preloaded for testing. For April Base days payable outstanding (DPO), edit `Finance Input!G25` (26 days in the saved workbook), not `Finance Input!G24`, which selects DPO for the active scenario.
 3. Switch **Base / Upside / Downside** in **Control**. Budget is the comparison; Outlook combines closed actuals and the latest forecast for open months.
 4. Follow the results through **Commercial** (revenue, contribution, price/volume/mix), **Finance** (linked P&L, balance sheet, cash flow and funding), and **Checks**. Save a dated copy if you want to retain a forecast snapshot.
 
