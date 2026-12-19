@@ -66,7 +66,7 @@
         <div class="proof-grid">
           <article class="panel proof-card" aria-labelledby="proof-adjustment-title">
             <p class="proof-tag" data-vi="ĐIỀU CHỈNH GIẢ LẬP">MODELED ADJUSTMENT</p>
-            <h3 id="proof-adjustment-title" data-vi="Tăng 50 triệu VND khi chứng từ khớp">Include +VND 50m when the evidence ties</h3>
+            <h3 id="proof-adjustment-title" tabindex="-1" data-vi="Tăng 50 triệu VND khi chứng từ khớp">Include +VND 50m when the evidence ties</h3>
             <p data-vi="Trong bài giả lập, chứng từ nhận hàng, quyền sở hữu và khoản phải trả phải khớp. GRNI của PO B đã nằm trong số dư cơ sở, nên không trừ lần hai.">In the exercise, receipt, title and supplier liability must tie. PO B’s accrual is already in the baseline, so it is not deducted a second time.</p>
             <div class="proof-actions">
               <a class="viewer-entry" href="?walkthrough=adjustment&amp;workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D23#workbook" data-walkthrough="adjustment" data-vi="Chạy mô phỏng và mở ô D23">Run check and open D23</a>
@@ -178,6 +178,13 @@
             <p class="native-input-note" id="native-input-note" hidden></p>
             <code id="selected-formula"></code>
           </div>
+          <aside class="proof-current" id="rq05-evidence" aria-labelledby="rq05-evidence-title" hidden>
+            <p><strong id="rq05-evidence-title" data-vi="RQ-05 · HỒ SƠ EXCEL GỐC">RQ-05 · ORIGINAL EXCEL TRACKER</strong></p>
+            <p><a href="?workbook=original&amp;sheet=01_Tracker&amp;cell=D12#workbook" data-workbook-trace data-vi="Chứng từ cần yêu cầu (D12)">Requested documents (D12)</a>: <span id="rq05-request-text"></span></p>
+            <p><a href="?workbook=original&amp;sheet=01_Tracker&amp;cell=H12#workbook" data-workbook-trace data-vi="Điều kiện ký xác nhận (H12)">Sign-off condition (H12)</a>: <span id="rq05-gate-text"></span></p>
+            <p class="fine"><span data-vi="Theo danh sách yêu cầu, phụ trách tồn kho bên mục tiêu cung cấp chứng từ trước khi xác nhận NWC cuối cùng.">The request log asks the target inventory lead to supply evidence before the final NWC certificate.</span> <a href="?workbook=original&amp;sheet=01_Tracker&amp;cell=F12#workbook" data-workbook-trace data-vi="Người phụ trách trong Excel (F12)">Excel tracker owner (F12)</a>: <span id="rq05-owner-text"></span>.</p>
+            <p class="fine"><span data-vi="Đây là yêu cầu trong hồ sơ giả lập, không phải chứng từ đã nhận hay phê duyệt thanh toán.">These are requests in the synthetic case, not evidence received or payment approval.</span> <a href="#proof-adjustment-title" data-vi="Quay lại phần điều chỉnh mô phỏng">Return to the synthetic adjustment story</a></p>
+          </aside>
           <p class="fine" id="saved-cell-link-row" hidden><a id="saved-cell-link" href="#workbook" target="_blank" rel="noopener" data-vi="Mở liên kết đến ô đã lưu">Open saved-cell link</a> <span data-vi="Tab mới · Cần cùng bản lưu · Không kèm giả định mô phỏng">New tab · Same archive required · No what-if inputs</span></p>
           <aside class="ledger-context" id="ledger-context" aria-labelledby="ledger-context-title" hidden>
             <p class="legend" id="ledger-context-title" data-vi="TIÊU ĐỀ GỐC THEO DÒNG HIỂN THỊ">SOURCE HEADERS FOR VISIBLE ROWS</p>

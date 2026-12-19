@@ -208,6 +208,7 @@
       $('workbook-grid').tHead?.replaceChildren();
       $('workbook-grid').tBodies[0]?.replaceChildren();
       $('ledger-context').hidden = true;
+      $('rq05-evidence').hidden = true;
       renderSavedCellLink(null, '');
       $('cell-address').value = '';
       $('selected-cell').textContent = '—';
@@ -249,10 +250,22 @@
       : '#workbook';
   }
 
+  function renderRQ05Evidence(sheet, address) {
+    const visible = state.book === 'original' && sheet.name === '01_Tracker' &&
+      coordinates(address)[1] === 12 && sheet.cells.B12?.[0] === 'RQ-05' &&
+      typeof sheet.cells.D12?.[0] === 'string' && typeof sheet.cells.H12?.[0] === 'string';
+    $('rq05-evidence').hidden = !visible;
+    if (!visible) return;
+    $('rq05-request-text').textContent = sheet.cells.D12[0];
+    $('rq05-gate-text').textContent = sheet.cells.H12[0];
+    $('rq05-owner-text').textContent = sheet.cells.F12?.[0] ?? '—';
+  }
+
   function inspect(address) {
     const sheet = sheets.get(state.sheet);
     const cell = sheet.cells[address];
     renderSavedCellLink(cell, address);
+    renderRQ05Evidence(sheet, address);
     state.address = address;
     $('cell-address').value = address;
     $('selected-cell').textContent = state.sheet + '!' + address;
@@ -408,7 +421,7 @@
     if (cell) { $('jump-warning').textContent = ''; inspect(cell.dataset.address); }
   });
   $('workbook-select').addEventListener('change', () => loadWorkbook($('workbook-select').value));
-  $('scenario-trace').addEventListener('click', event => {
+  function openSavedTrace(event) {
     const link = event.target.closest('a[data-workbook-trace]');
     if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const params = new URL(link.href).searchParams;
@@ -421,7 +434,9 @@
     if (state.book !== book) loadWorkbook(book);
     jumpTo(sheet, cell);
     focusInspector();
-  });
+  }
+  $('scenario-trace').addEventListener('click', openSavedTrace);
+  $('rq05-evidence').addEventListener('click', openSavedTrace);
   $('sheet-select').addEventListener('change', () => jumpTo($('sheet-select').value, 'A1'));
   function jumpFromReference() {
     if (!sheets.size) return;
