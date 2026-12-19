@@ -305,7 +305,12 @@ function loadSheet(i, target, focusTarget = true) {
       if (unavailable) {cell.classList.add("unavailable"); text.textContent = "n/a";}
       else {text.textContent = display;if(data?.[1]==="n"&&display)cell.classList.add("num");}
       text.className = "cell-text"; cell.append(text);
-      cell.setAttribute("aria-label",a+(display ? ", "+display : unavailable ? ", cache unavailable" : ", blank"));
+      const description = unavailable ? "cache unavailable, not zero"
+        : data?.[3] === "" ? "saved empty text"
+        : data?.[1] === "n" && data[2] === 207 && data[3] !== null ? "value hidden by number format"
+        : data?.[1] === "n" && display === "–" ? "zero, shown as a dash"
+        : display || "blank";
+      cell.setAttribute("aria-label",a+", "+description);
       if (display) cell.title = display;
       gridCells.set(a,cell);
     }
