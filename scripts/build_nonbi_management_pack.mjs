@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Build an editable 10-slide management pack for the non-Power-BI FP&A release.
- * The deck reads the repository's canonical CSV/JSON outputs so the narrative
- * cannot drift from the controlled finance artifacts.
+ * Historical 10-slide non-Power-BI management pack generator.
+ * The published deck is frozen; an incomplete planning summary is not a rebuild source.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { Presentation, PresentationFile } from '@oai/artifact-tool';
 
 const ROOT = process.cwd();
-const OUT = path.join(ROOT, 'output', 'pptx', 'VNFINANCE_NONBI_FPA_MBR_2026-09-01.pptx');
+const ARCHIVE = 'output/pptx/VNFINANCE_NONBI_FPA_MBR_2026-09-01.pptx';
+const PLAN_SUMMARY = 'data/planning/three_year_operating_plan_summary.json';
+const OUT = path.join(ROOT, ARCHIVE);
 const RENDER_DIR = path.join(ROOT, 'output', 'pptx', 'VNFINANCE_NONBI_FPA_MBR_2026-09-01');
 
 const C = {
@@ -111,13 +111,57 @@ function addNotes(slide, lines) {
   slide.speakerNotes.setVisible(true);
 }
 
+class ArchivePreflightError extends Error {}
+
+function missingArchivedSource(reason) {
+  return new ArchivePreflightError(
+    `The frozen FY25 management deck cannot be rebuilt from ${PLAN_SUMMARY}: ${reason}. `
+    + `Review the committed archive at ${ARCHIVE}. `
+    + 'Do not fill missing FY25 fields from the withheld FY26–FY28 liquidity plan.',
+  );
+}
+
+async function preflightArchivedPack() {
+  let summary;
+  try {
+    summary = await readJson(PLAN_SUMMARY);
+  } catch (error) {
+    throw missingArchivedSource(`cannot read valid source JSON (${error.code ?? error.name})`);
+  }
+  const source = summary?.baseline;
+  if (source?.fiscal_year !== 'FY2025' || source?.scenario !== 'BASE') {
+    throw missingArchivedSource('baseline must match FY2025 / BASE');
+  }
+  const required = ['dso_days', 'dio_days', 'dpo_days', 'cfo_vnd', 'cash_vnd'];
+  const badFields = required.filter(field => !Number.isFinite(source[field]));
+  const issues = badFields.length ? [`missing or nonnumeric FY25 fields: ${badFields.join(', ')}`] : [];
+  const periodCount = summary.plan?.periods;
+  if (!Number.isInteger(periodCount) || periodCount < 1) issues.push('missing or invalid legacy plan.periods');
+  if (issues.length) throw missingArchivedSource(issues.join('; '));
+
+  for (const output of [OUT, RENDER_DIR]) {
+    try {
+      await fs.lstat(output);
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw error;
+    }
+    throw new ArchivePreflightError(
+      `Refusing to overwrite frozen management-pack output: ${path.relative(ROOT, output)}. `
+      + `Review the committed archive at ${ARCHIVE}.`,
+    );
+  }
+  return summary;
+}
+
 async function main() {
+  const threeYearSummary = await preflightArchivedPack();
+  const { Presentation, PresentationFile } = await import('@oai/artifact-tool');
   await fs.mkdir(path.dirname(OUT), { recursive: true });
   await fs.mkdir(RENDER_DIR, { recursive: true });
 
   const scenarios = await readCsv('data/scenarios/scenario_summary.csv');
   const scenario = Object.fromEntries(scenarios.map((r) => [r.scenario, r]));
-  const threeYearSummary = await readJson('data/planning/three_year_operating_plan_summary.json');
   const threeYear = await readCsv('data/planning/three_year_operating_plan.csv');
   const forecastSummary = await readJson('data/forecast/forecast_versioning_backtest_v2_summary.json');
   const forecastMetrics = await readCsv('data/forecast/forecast_backtest_metrics_v2.csv');
@@ -471,4 +515,4 @@ async function main() {
   console.log(JSON.stringify({ output: OUT, slides: p.slides.items.length, render_dir: RENDER_DIR, evidence_boundary: 'SIMULATED/DERIVED' }, null, 2));
 }
 
-main().catch((error) => { console.error(error); process.exit(1); });
+main().catch((error) => { console.error(error instanceof ArchivePreflightError ? error.message : error); process.exit(1); });
