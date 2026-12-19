@@ -27,6 +27,8 @@ Verify the published package, saved Base calculations and chart references with 
 python3 scripts/verify_vietnova_excel_v2.py site/public/downloads/VietNova_FPA_Excel_v2.xlsx
 ```
 
+For the successful April close, run `node scripts/recalc_vietnova_cutover.mjs` with the optional `@oai/artifact-tool` runtime. The test uses the preloaded April actuals, checks that Jan–Apr remain fixed across all three cases and May opens from April's close, and verifies that an unfunded Downside withholds May–December cash and balance-sheet totals. It calculates in memory and never saves the workbook.
+
 The file has eight worksheet tabs and two native chart objects. The published package and its saved calculations were checked; scenario and cutoff tests were run in a spreadsheet calculation engine. Windows Excel open, recalculation, chart rendering and printing are **not verified**. No automatic ERP import, permanent forecast-vintage history, or 13-week treasury model is included.
 
 ## Commercial review: test each driver, not just the total
