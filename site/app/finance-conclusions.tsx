@@ -183,7 +183,7 @@ const reports = {
     "actions": [
       [
         "Key Account Manager / Finance",
-        "Renegotiate C06 payment terms, trade spend and service costs.",
+        "First verify SKU mix and unit costs: C06 COGS is 75.69% of net sales vs 58.00% for the other five FY2025 Modern Trade accounts combined. Validate trade and payment terms and service costs before renegotiating.",
         "Review post-WC contribution and DSO before protecting incremental volume."
       ],
       [
