@@ -174,6 +174,7 @@
     const current = workbooks[state.book];
     const data = current.data;
     $('workbook-download').href = current.file;
+    $('original-amount-units').hidden = state.book !== 'original';
     $('sheet-count').textContent = data?.sheetCount ?? '—';
     $('formula-count').textContent = data?.formulaCount ?? '—';
     $('source-hash').textContent = data?.sha256 ?? '—';
