@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 284" role="img" aria-labelledby="title desc">
+<title id="title">Hold price approval</title>
+<desc id="desc">Synthetic deal exercise: RQ-05 is open and no payment is approved. VND 26.100bn is the modeled buyer payment under signed terms. The modeled true-up versus the seller estimate is −VND 0.350bn. Inventory accounts for 83% of the net NWC gap.</desc>
+<rect x="0" y="0" width="930" height="284" rx="18" fill="#122638"/>
+<path d="M44 43h46" stroke="#69C6B8" stroke-width="4" stroke-linecap="round"/>
+<text x="44" y="72" fill="#99C7C3" font-family="system-ui, sans-serif" font-size="17" font-weight="700" letter-spacing="1.7">BUY-SIDE FINANCIAL DUE DILIGENCE · SYNTHETIC CASE</text>
+<text x="44" y="124" fill="#F3F8FA" font-family="system-ui, sans-serif" font-size="44" font-weight="750">Hold price approval</text>
+<text x="44" y="150" fill="#EBCB87" font-family="system-ui, sans-serif" font-size="14" font-weight="750" letter-spacing=".65">RQ-05 OPEN · PAYMENT NOT APPROVED</text>
+<rect x="44" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="60" y="196" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">26.100</text>
+<text x="60" y="218" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">MODELED PAYMENT · VND BN</text>
+<text x="60" y="234" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="12">Under signed terms</text>
+<rect x="330" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="346" y="196" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">−0.350</text>
+<text x="346" y="218" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">MODELED TRUE-UP · VND BN</text>
+<text x="346" y="234" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="12">Versus seller estimate</text>
+<rect x="616" y="159" width="270" height="86" rx="7" fill="#213A4A"/>
+<text x="632" y="196" fill="#E8FAF6" font-family="system-ui, sans-serif" font-size="30" font-weight="750">83%</text>
+<text x="632" y="218" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="13" font-weight="680" letter-spacing=".65">INVENTORY SHARE OF NWC GAP</text>
+<text x="632" y="234" fill="#BCD1DB" font-family="system-ui, sans-serif" font-size="12">VND 250m of VND 300m</text>
+</svg>

@@ -1,0 +1,58 @@
+table POTrace
+
+	column 'Scope'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Scope
+
+	column 'PO line'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: PO line
+
+	column 'Trace'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Trace
+
+	column 'Inventory VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Inventory VND m
+
+	column 'Incremental AP VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Incremental AP VND m
+
+	column 'Incremental GRNI VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Incremental GRNI VND m
+
+	column 'Existing GRNI VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Existing GRNI VND m
+
+	column 'Net NWC VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Net NWC VND m
+
+	measure 'Supported NWC' = CALCULATE ( SUM ( POTrace[Net NWC VND m] ), Cases[Scope] = "A | Supported two-PO fixture" )
+		formatString: #,0;(#,0);0
+
+	partition POTrace = m
+		mode: import
+		source =
+			let
+			    Raw = #table({"Scope", "PO line", "Trace", "Inventory VND m", "Incremental AP VND m", "Incremental GRNI VND m", "Existing GRNI VND m", "Net NWC VND m"}, {{"A | Supported two-PO fixture", "SIM-PO-CUTOFF-07-LINE-01", "PRE_CLOSE_RECEIPT", 100, 0, 100, 0, 0}, {"A | Supported two-PO fixture", "SIM-PO-CUTOFF-08-LINE-01", "PRE_CLOSE_RECEIPT", 50, 0, 0, 50, 50}, {"B | Missing receipt", "SIM-PO-CUTOFF-07-LINE-01", "Receipt missing; amounts withheld", null, null, null, null, null}}),
+			    Typed = Table.TransformColumnTypes(Raw, {{"Scope", type text}, {"PO line", type text}, {"Trace", type text}, {"Inventory VND m", Int64.Type}, {"Incremental AP VND m", Int64.Type}, {"Incremental GRNI VND m", Int64.Type}, {"Existing GRNI VND m", Int64.Type}, {"Net NWC VND m", Int64.Type}}, "en-US")
+			in
+			    Typed

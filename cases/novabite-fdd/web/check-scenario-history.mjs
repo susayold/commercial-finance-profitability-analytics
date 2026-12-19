@@ -1,0 +1,344 @@
+#!/usr/bin/env node
+/**
+ * From repo root: node cases/novabite-fdd/web/check-scenario-history.mjs --self-test
+ * Executes the actual Nova app with an in-memory desktop DOM and History stack.
+ * Does not launch a browser, modify working files or claim native browser fidelity.
+ */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
+import vm from 'node:vm';
+
+const {values}=parseArgs({options:{case:{type:'string'},app:{type:'string'},'expect-bug':{type:'boolean'},'expect-refresh-bug':{type:'boolean'},'expect-download-fallback-bug':{type:'boolean'},'self-test':{type:'boolean'}}});
+const from=values.case ? resolve(values.case) : fileURLToPath(new URL('./',import.meta.url));
+const read=f=>readFileSync(resolve(from,f),'utf8');
+const html=read('index.html'), app=values.app ? readFileSync(values.app,'utf8') : read('app.js');
+const home='https://desktop.local.invalid/pinned-checkout/cases/novabite-fdd/web/';
+const fileAttrs=s=>Object.fromEntries([...s.matchAll(/\s([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+const manager=Object.fromEntries([...html.matchAll(/<a\b[^>]*\bdata-walkthrough="[\w-]+"[^>]*>/g)].map(m=>{
+  const attrs=fileAttrs(m[0]);
+  return [attrs['data-walkthrough'], attrs.href.replaceAll('&amp;','&')];
+}));
+assert.deepEqual(Object.keys(manager).sort(),['adjustment','hold']);
+const labels=['include-b','grni-b','receipts'], metrics=['payable','settlement','nwc'];
+
+function desktopStub(query='',code=app,continued=null){
+  let focus='';
+  const events=new Map();
+  const navigation=continued??{location:new URL(query||home,home),cursor:0};
+  const location=navigation.location;
+  const entries=navigation.entries??=[{url:location.href,state:null}];
+  class Element {
+    constructor(id=''){Object.assign(this,{id,children:[],dataset:{},events:{},attrs:{},tBodies:[],hidden:false,disabled:false});}
+    setAttribute(k,v){this.attrs[k]=v;}
+    addEventListener(k,fn){this.events[k]=fn;}
+    replaceChildren(...children){this.children=children;}
+    append(...children){this.children.push(...children);}
+    insert(){const e=new Element();this.append(e);return e;}
+    createTHead(){return this.tHead??=new Element();}
+    createTBody(){const body=new Element();this.tBodies.push(body);return body;}
+    insertRow(){return this.insert();}
+    insertCell(){return this.insert();}
+    querySelector(){return null;}
+    scrollIntoView(){}
+    focus(){focus=this.id;}
+    emit(k,event={}){return this.events[k]?.({target:this,preventDefault(){},...event});}
+  }
+  const nodes=new Map([...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>[m[1],new Element(m[1])]));
+  function get(k){assert.ok(nodes.has(k),'Unexpected DOM id '+k);return nodes.get(k);}
+  for(const id of labels){
+    const input=[...html.matchAll(/<input\b[^>]+>/g)].find(m=>fileAttrs(m[0]).id===id)?.[0]??'';
+    get(id).checked=/\schecked(?:\s|>)/.test(input);
+  }
+  const presets=['both','aOnly','missing'].map(k=>Object.assign(new Element(),{dataset:{preset:k},closest:()=>presets.find(p=>p.dataset.preset===k)}));
+  const wrappers=new Map(['.lang-group','.sheet-scroll','.workbook-shortcuts'].map(k=>[k,new Element()]));
+  const document={
+    documentElement:{lang:'en'},getElementById:get,createElement:()=>new Element(),
+    querySelector:k=>wrappers.get(k),querySelectorAll:k=>k==='[data-preset]'?presets:[],
+  };
+  const navigate=(step)=>{
+    assert.ok(entries[navigation.cursor+step],'Browser attempted missing history entry');
+    navigation.cursor+=step;
+    location.href=entries[navigation.cursor].url;
+    events.get('popstate')?.({state:structuredClone(entries[navigation.cursor].state)});
+  };
+  const history={
+    get state(){return structuredClone(entries[navigation.cursor].state);},
+    get length(){return entries.length;},
+    pushState(state,_unused,next){
+      const url=new URL(next??location.href,location.href).href;
+      entries.splice(navigation.cursor+1,entries.length,{url,state:structuredClone(state)});
+      navigation.cursor+=1;location.href=url;
+    },
+    replaceState(state,_unused,next){
+      const url=new URL(next??location.href,location.href).href;
+      entries[navigation.cursor]={url,state:structuredClone(state)};location.href=url;
+    },
+    back:()=>navigate(-1),forward:()=>navigate(1),
+  };
+  const window={history,location,addEventListener:(k,v)=>events.set(k,v)};
+  const context=vm.createContext({window,history,location,document,URL,URLSearchParams,Intl});
+  for(const file of ['workbook-data.js','scenario-workbook-data.js','workbook-format-data.js','excel-display.js','model.js','app.js']){
+    vm.runInContext(file==='app.js'?code:read(file),context,{filename:file,timeout:2000});
+  }
+  return {
+    get,history,location,focus:()=>focus,
+    reload:()=>desktopStub('',code,navigation),
+    live:()=>labels.map(k=>get(k).checked),
+    outputs:()=>metrics.map(k=>get(k).textContent),
+    apply(name){get('presets').emit('click',{target:presets.find(button=>button.dataset.preset===name)});},
+    change(stored){
+      labels.forEach((key,i)=>get(key).checked=stored[i]);
+      get(labels[2]).emit('change');
+    },
+    proof(name){
+      const href=new URL(manager[name],home).href;
+      const link={href,closest:()=>link};
+      let stopped=false;
+      get('manager-review').emit('click',{target:link,button:0,preventDefault(){stopped=true;}});
+      assert.ok(stopped,'Manager path should intercept same-document click');
+    },
+  };
+}
+const both=['26,150','−300','+50'], single=['26,100','−350','0'], held=['—','—','—'];
+const assertLive=(ui,check,numbers)=>{assert.deepEqual(ui.live(),check,'exact checkbox state');assert.deepEqual(ui.outputs(),numbers,'live display');};
+const seek=(ui,route)=>assert.equal(ui.location.searchParams.get('walkthrough'),route,'canonical route state');
+const trace=(ui,name,cell)=>{seek(ui,name);assert.equal(ui.get('selected-cell').textContent,cell,'workbook formula reference');};
+const openTotals=(ui,expected)=>{
+  assert.deepEqual(ui.outputs(),held,'No payment while receipt gate is open');
+  assert.equal(ui.get('trace-modeled').hidden,true,'No active result links while OPEN');
+  assert.equal(ui.get('trace-hold').hidden,false,'Hold trace available');
+  assert.match(ui.get('scenario-note').textContent,/RQ-05 stays open/);
+  assert.deepEqual(ui.live(),expected,'Original live settings after Back');
+};
+
+const tests=[
+  ['A-only survives Back; Forward reopens exact hold proof',code=>{
+    const ui=desktopStub('',code);
+    ui.apply('aOnly');
+    const expected=ui.live();
+    assertLive(ui,expected,single);
+    assert.equal(expected[0],false,'A-only leaves B excluded');
+    ui.proof('hold');
+    assert.deepEqual(ui.outputs(),held);
+    trace(ui,'hold','01_Tracker!E12');
+    assert.equal(ui.focus(),'formula-selection');
+    ui.history.back();
+    seek(ui,null);
+    assertLive(ui,expected,single);
+    assert.equal(ui.get('grni-b').disabled,true);
+    ui.history.forward();
+    trace(ui,'hold','01_Tracker!E12');
+    assert.deepEqual(ui.outputs(),held);
+    assert.equal(ui.get('trace-hold').hidden,false);
+  }],
+  ['Manual HOLD survives Back; Forward reopens saved adjustment proof',code=>{
+    const ui=desktopStub('',code);
+    const expected=[false,false,false];
+    ui.change(expected);
+    openTotals(ui,expected);
+    ui.proof('adjustment');
+    trace(ui,'adjustment','Cutoff scenario!D23');
+    assertLive(ui,[true,true,true],both);
+    ui.history.back();
+    seek(ui,null);
+    openTotals(ui,expected);
+    ui.history.forward();
+    trace(ui,'adjustment','Cutoff scenario!D23');
+    assertLive(ui,[true,true,true],both);
+  }],
+  ['Custom GRNI inside proof is restored without implying archived amounts changed',code=>{
+    const ui=desktopStub('',code);
+    ui.proof('adjustment');
+    const expected=[true,false,true];
+    ui.change(expected);
+    assertLive(ui,expected,single);
+    ui.proof('hold');
+    assert.deepEqual(ui.outputs(),held);
+    ui.history.back();
+    trace(ui,'adjustment','Cutoff scenario!D23');
+    assertLive(ui,expected,single);
+    assert.equal(ui.get('selected-raw').textContent,'26150','Companion cache remains unchanged');
+    assert.match(ui.get('proof-context').textContent,/changed the what-if inputs/);
+    ui.history.forward();
+    trace(ui,'hold','01_Tracker!E12');
+    assert.deepEqual(ui.outputs(),held);
+  }],
+  ['Fresh URLs apply their proof defaults, not someone else’s local what-if',code=>{
+    const hold=desktopStub(manager.hold,code);
+    trace(hold,'hold','01_Tracker!E12');
+    assert.deepEqual(hold.outputs(),held);
+    const adjustment=desktopStub(manager.adjustment,code);
+    trace(adjustment,'adjustment','Cutoff scenario!D23');
+    assertLive(adjustment,[true,true,true],both);
+    const archive=desktopStub('?workbook=scenario&sheet=Cutoff%20scenario&cell=C10#workbook',code);
+    seek(archive,null);
+    assert.equal(archive.get('selected-cell').textContent,'Cutoff scenario!C10');
+    assertLive(archive,[true,true,true],both);
+  }],
+];
+let failures=0;
+for(const [name,run] of tests){
+  try{run(app);console.log('PASS: '+name);}
+  catch(error){
+    failures++;
+    console.error('FAIL: '+name+'\n'+error.message);
+  }
+}
+if(values['expect-bug']){
+  assert.equal(failures,3,'Baseline should reproduce only the three Back regressions');
+  console.log('Baseline confirms three Back regressions; fresh URLs remain correct.');
+}else{
+  assert.equal(failures,0,'All history paths must pass');
+  const stale=desktopStub();
+  stale.history.replaceState({unrelated:'keep me'},'');
+  stale.apply('aOnly');
+  stale.proof('hold');
+  stale.history.replaceState({novaBiteScenarioInputs:{
+    includeB:true,grniBInBase:true,receiptsSupported:'yes',
+  }},'');
+  stale.history.back();
+  assert.equal(stale.history.state.unrelated,'keep me','Do not overwrite unrelated history state');
+  assert.deepEqual(stale.outputs(),single);
+  stale.history.forward();
+  trace(stale,'hold','01_Tracker!E12');
+  assert.deepEqual(stale.outputs(),held,'Malformed history should fall back to canonical HOLD');
+  const unchangedLength=stale.history.length;
+  stale.change([true,true,true]);
+  assert.deepEqual(stale.outputs(),both);
+  stale.proof('hold');
+  assert.equal(stale.history.length,unchangedLength,'Clicking same proof should not duplicate history');
+  assert.deepEqual(stale.outputs(),held,'An explicit proof re-click intentionally re-runs its preset');
+  console.log('PASS: malformed state fallback, unrelated state preserved, and same-proof re-click without phantom history.');
+}
+
+
+const refreshCases=[
+  {name:'refreshed Adjustment stays on the default +50 after Back → Forward',
+    proof:'adjustment',cell:'Cutoff scenario!D23',beforeRefresh:[true,false,true],
+    beforeNumbers:single,afterRefresh:[true,true,true],afterNumbers:both},
+  {name:'refreshed HOLD cannot resurrect a payable after Back → Forward',
+    proof:'hold',cell:'01_Tracker!E12',beforeRefresh:[true,true,true],
+    beforeNumbers:both,afterRefresh:[true,true,false],afterNumbers:held},
+];
+function verifyRefresh(case_,code){
+  const ui=desktopStub('',code);
+  ui.apply('aOnly');
+  const original=ui.live();
+  ui.proof(case_.proof);
+  ui.change(case_.beforeRefresh);
+  assertLive(ui,case_.beforeRefresh,case_.beforeNumbers);
+  assert.match(ui.get('proof-context').textContent,/changed the what-if inputs/);
+  // Refresh is a new document/handlers, not popstate; URL and history entry survive.
+  const beforeLength=ui.history.length;
+  const reopened=ui.reload();
+  assert.equal(reopened.history.length,beforeLength,'Refresh must not add a history entry');
+  trace(reopened,case_.proof,case_.cell);
+  assert.equal(reopened.location.href,ui.location.href,'Refresh retains the canonical URL');
+  assertLive(reopened,case_.afterRefresh,case_.afterNumbers);
+  reopened.history.back();
+  seek(reopened,null);
+  assertLive(reopened,original,single);
+  reopened.history.forward();
+  trace(reopened,case_.proof,case_.cell);
+  assert.deepEqual(reopened.outputs(),case_.afterNumbers,'Forward must not resurrect pre-refresh what-if');
+  assertLive(reopened,case_.afterRefresh,case_.afterNumbers);
+  assert.doesNotMatch(reopened.get('proof-context').textContent,/changed the what-if inputs/);
+  if(case_.proof==='hold')assert.equal(reopened.get('trace-modeled').hidden,true,'No money trace on restored HOLD');
+}
+
+if(!values['expect-bug']){
+  for(const item of refreshCases){
+    if(values['expect-refresh-bug']){
+      assert.throws(()=>verifyRefresh(item,app),/Forward must not resurrect pre-refresh what-if/);
+      console.log('BASELINE REPRO: '+item.name);
+    }else{
+      verifyRefresh(item,app);
+      console.log('PASS: '+item.name);
+    }
+  }
+}
+
+
+const assetCases=[
+  {book:'original',symbol:'NOVABITE_WORKBOOK',proof:'hold',file:'NovaBite_FDD.xlsx',expected:held},
+  {book:'scenario',symbol:'NOVABITE_SCENARIO_WORKBOOK',proof:'adjustment',file:'NovaBite_Cutoff_Scenario.xlsx',expected:both},
+].flatMap(spec=>['missing','empty'].map(damage=>({...spec,damage})));
+function verifyUnavailable(spec,code){
+  // Simulate a missing data file, or one that loaded without any sheet.
+  const data='window.'+spec.symbol;
+  const value=spec.damage==='missing'?'undefined':'{...'+data+',sheets:[]}';
+  const script=data+' = '+value+';\n'+code;
+  const expectFallback=ui=>{
+    assert.match(ui.get('jump-warning').textContent,
+      /The snapshot did not load\. The selected XLSX is still available for download/,
+      'Preserve download fallback instead of an address error when snapshot is unavailable');
+    assert.equal(ui.get('workbook-select').value,spec.book,'Selected workbook remains the requested one');
+    assert.equal(ui.get('workbook-download').href,'../'+spec.file,'Direct link remains the correct XLSX');
+    for(const id of ['selected-cell','selected-raw','selected-value','selected-format'])
+      assert.equal(ui.get(id).textContent,'—','No previous sheet/cell/cache displayed for '+id);
+    assert.equal(ui.get('selected-formula').textContent,'','No stale formula');
+    assert.equal(ui.get('native-input-note').hidden,true);
+    assert.deepEqual(ui.outputs(),spec.expected,'Snapshot availability cannot alter what-if state');
+    if(spec.book==='original'){
+      for(const id of ['stock-a','grni-a','net-a','stock-b','new-grni-b','net-b'])
+        assert.equal(ui.get(id).textContent,'—','Hold must also withhold PO amounts');
+    }else{
+      assert.match(ui.get('gate-status').textContent,/TRAINING ONLY/,'Synthetic prices are not release evidence');
+    }
+  };
+  const direct=desktopStub(manager[spec.proof],script);
+  expectFallback(direct);
+  direct.get('cell-address').value='ZZZ9999999';
+  direct.get('jump').emit('click');
+  expectFallback(direct);
+  direct.get('cell-address').value='D23';
+  direct.get('cell-address').emit('keydown',{key:'Enter'});
+  expectFallback(direct);
+
+  // In-page navigation from the other good book must clear an already selected value.
+  const other=spec.book==='original'?'adjustment':'hold';
+  const page=desktopStub(manager[other],script);
+  assert.notEqual(page.get('selected-raw').textContent,'—','Other input book should render before switching');
+  page.proof(spec.proof);
+  expectFallback(page);
+}
+if(!values['expect-bug']&&!values['expect-refresh-bug']){
+  for(const spec of assetCases){
+    if(values['expect-download-fallback-bug']){
+      assert.throws(()=>verifyUnavailable(spec,app),/Preserve download fallback instead of an address error/);
+      console.log('BASELINE REPRO: '+spec.damage+' '+spec.book+' snapshot loses download fallback');
+    }else{
+      verifyUnavailable(spec,app);
+      console.log('PASS: '+spec.damage+' '+spec.book+' snapshot keeps download fallback and no stale cache');
+    }
+  }
+  const valid=desktopStub(manager.hold);
+  valid.get('cell-address').value='ZZZ9999999';
+  valid.get('jump').emit('click');
+  assert.match(valid.get('jump-warning').textContent,/outside the displayed range/,'Good snapshot retains address validation');
+  assert.equal(valid.get('selected-cell').textContent,'01_Tracker!E12');
+  assert.equal(valid.get('selected-raw').textContent,'OPEN');
+  assert.deepEqual(valid.outputs(),held);
+  console.log('PASS: bad address on a loaded workbook is still diagnosed without changing HOLD.');
+}
+
+if(values['self-test']){
+  const mutant=app.replace('openLocation(false, restoreScenario(historyState));','openLocation();');
+  assert.notEqual(mutant,app,'Back/Forward negative control was not applied');
+  for(const [name,run] of tests.slice(0,3))assert.throws(()=>run(mutant),{name:'AssertionError'},name);
+  tests[3][1](mutant);
+  console.log('PASS: isolated legacy-reset mutation rejected on all three routes, while fresh direct links still work.');
+  const staleRefresh=app.replace(/(\n  openLocation\(\);\n)(?:  \/\/[^\n]*\n)?  rememberScenario\(\);\n(?=\}\(\)\);)/,'$1');
+  assert.notEqual(staleRefresh,app,'Refresh-state negative control was not applied');
+  for(const item of refreshCases)assert.throws(()=>verifyRefresh(item,staleRefresh),/Forward must not resurrect pre-refresh what-if/);
+  console.log('PASS: isolated stale-refresh mutation rejected for both Adjustment and HOLD.');
+  const losesDownloadHint=app.replace(/(function jumpTo\(sheetName, supplied, focus = false\) \{\n)\s*if \(!sheets\.size\) return;[^\n]*\n/,'$1');
+  assert.notEqual(losesDownloadHint,app,'Unavailable-snapshot negative control was not applied');
+  for(const spec of assetCases){
+    assert.throws(()=>verifyUnavailable(spec,losesDownloadHint),/Preserve download fallback instead of an address error/);
+  }
+  console.log('PASS: isolated lost-download-hint mutation rejected in four snapshot cases.');
+}

@@ -8,6 +8,7 @@ The project demonstrates how a Finance Analyst can move from controlled operatin
 
 - Current controlled release: **`VNFINANCE-FPA-v1.1.1`** · tag **`fpa-portfolio-v1.1.1`**
 - [Recruiter start-here guide](RECRUITER_START_HERE.md)
+- [NovaBite buy-side financial due diligence](cases/novabite-fdd/README.md) | Separate synthetic Deals case: decision brief, workpaper and review deck.
 - [GitHub Pages](https://susayold.github.io/commercial-finance-profitability-analytics/)
 - [Executive Dashboard](https://susayold.github.io/commercial-finance-profitability-analytics/dashboard/)
 - [Excel FP&A Model Showcase](https://susayold.github.io/commercial-finance-profitability-analytics/excel/)
