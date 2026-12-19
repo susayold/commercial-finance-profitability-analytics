@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import vm from 'node:vm';
 
-const {values}=parseArgs({options:{case:{type:'string'},app:{type:'string'},'expect-bug':{type:'boolean'},'expect-refresh-bug':{type:'boolean'},'self-test':{type:'boolean'}}});
+const {values}=parseArgs({options:{case:{type:'string'},app:{type:'string'},'expect-bug':{type:'boolean'},'expect-refresh-bug':{type:'boolean'},'expect-download-fallback-bug':{type:'boolean'},'self-test':{type:'boolean'}}});
 const from=values.case ? resolve(values.case) : fileURLToPath(new URL('./',import.meta.url));
 const read=f=>readFileSync(resolve(from,f),'utf8');
 const html=read('index.html'), app=values.app ? readFileSync(values.app,'utf8') : read('app.js');
@@ -261,6 +261,70 @@ if(!values['expect-bug']){
   }
 }
 
+
+const assetCases=[
+  {book:'original',symbol:'NOVABITE_WORKBOOK',proof:'hold',file:'NovaBite_FDD.xlsx',expected:held},
+  {book:'scenario',symbol:'NOVABITE_SCENARIO_WORKBOOK',proof:'adjustment',file:'NovaBite_Cutoff_Scenario.xlsx',expected:both},
+].flatMap(spec=>['missing','empty'].map(damage=>({...spec,damage})));
+function verifyUnavailable(spec,code){
+  // Simulate a missing data file, or one that loaded without any sheet.
+  const data='window.'+spec.symbol;
+  const value=spec.damage==='missing'?'undefined':'{...'+data+',sheets:[]}';
+  const script=data+' = '+value+';\n'+code;
+  const expectFallback=ui=>{
+    assert.match(ui.get('jump-warning').textContent,
+      /The snapshot did not load\. The selected XLSX is still available for download/,
+      'Preserve download fallback instead of an address error when snapshot is unavailable');
+    assert.equal(ui.get('workbook-select').value,spec.book,'Selected workbook remains the requested one');
+    assert.equal(ui.get('workbook-download').href,'../'+spec.file,'Direct link remains the correct XLSX');
+    for(const id of ['selected-cell','selected-raw','selected-value','selected-format'])
+      assert.equal(ui.get(id).textContent,'—','No previous sheet/cell/cache displayed for '+id);
+    assert.equal(ui.get('selected-formula').textContent,'','No stale formula');
+    assert.equal(ui.get('native-input-note').hidden,true);
+    assert.deepEqual(ui.outputs(),spec.expected,'Snapshot availability cannot alter what-if state');
+    if(spec.book==='original'){
+      for(const id of ['stock-a','grni-a','net-a','stock-b','new-grni-b','net-b'])
+        assert.equal(ui.get(id).textContent,'—','Hold must also withhold PO amounts');
+    }else{
+      assert.match(ui.get('gate-status').textContent,/TRAINING ONLY/,'Synthetic prices are not release evidence');
+    }
+  };
+  const direct=desktopStub(manager[spec.proof],script);
+  expectFallback(direct);
+  direct.get('cell-address').value='ZZZ9999999';
+  direct.get('jump').emit('click');
+  expectFallback(direct);
+  direct.get('cell-address').value='D23';
+  direct.get('cell-address').emit('keydown',{key:'Enter'});
+  expectFallback(direct);
+
+  // In-page navigation from the other good book must clear an already selected value.
+  const other=spec.book==='original'?'adjustment':'hold';
+  const page=desktopStub(manager[other],script);
+  assert.notEqual(page.get('selected-raw').textContent,'—','Other input book should render before switching');
+  page.proof(spec.proof);
+  expectFallback(page);
+}
+if(!values['expect-bug']&&!values['expect-refresh-bug']){
+  for(const spec of assetCases){
+    if(values['expect-download-fallback-bug']){
+      assert.throws(()=>verifyUnavailable(spec,app),/Preserve download fallback instead of an address error/);
+      console.log('BASELINE REPRO: '+spec.damage+' '+spec.book+' snapshot loses download fallback');
+    }else{
+      verifyUnavailable(spec,app);
+      console.log('PASS: '+spec.damage+' '+spec.book+' snapshot keeps download fallback and no stale cache');
+    }
+  }
+  const valid=desktopStub(manager.hold);
+  valid.get('cell-address').value='ZZZ9999999';
+  valid.get('jump').emit('click');
+  assert.match(valid.get('jump-warning').textContent,/outside the displayed range/,'Good snapshot retains address validation');
+  assert.equal(valid.get('selected-cell').textContent,'01_Tracker!E12');
+  assert.equal(valid.get('selected-raw').textContent,'OPEN');
+  assert.deepEqual(valid.outputs(),held);
+  console.log('PASS: bad address on a loaded workbook is still diagnosed without changing HOLD.');
+}
+
 if(values['self-test']){
   const mutant=app.replace('openLocation(false, restoreScenario(historyState));','openLocation();');
   assert.notEqual(mutant,app,'Back/Forward negative control was not applied');
@@ -271,4 +335,10 @@ if(values['self-test']){
   assert.notEqual(staleRefresh,app,'Refresh-state negative control was not applied');
   for(const item of refreshCases)assert.throws(()=>verifyRefresh(item,staleRefresh),/Forward must not resurrect pre-refresh what-if/);
   console.log('PASS: isolated stale-refresh mutation rejected for both Adjustment and HOLD.');
+  const losesDownloadHint=app.replace(/(function jumpTo\(sheetName, supplied, focus = false\) \{\n)\s*if \(!sheets\.size\) return;[^\n]*\n/,'$1');
+  assert.notEqual(losesDownloadHint,app,'Unavailable-snapshot negative control was not applied');
+  for(const spec of assetCases){
+    assert.throws(()=>verifyUnavailable(spec,losesDownloadHint),/Preserve download fallback instead of an address error/);
+  }
+  console.log('PASS: isolated lost-download-hint mutation rejected in four snapshot cases.');
 }

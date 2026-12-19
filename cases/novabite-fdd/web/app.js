@@ -191,7 +191,7 @@
     $('jump-warning').textContent = '';
     document.querySelectorAll('.workbook-shortcuts [data-book]').forEach(button => { button.hidden = button.dataset.book !== id; });
     renderWorkbookSource();
-    if (!Array.isArray(current.data?.sheets)) {
+    if (!Array.isArray(current.data?.sheets) || !current.data.sheets.length) {
       sheets = new Map();
       $('workbook-grid').tHead?.replaceChildren();
       $('workbook-grid').tBodies[0]?.replaceChildren();
@@ -298,6 +298,7 @@
   }
 
   function jumpTo(sheetName, supplied, focus = false) {
+    if (!sheets.size) return; // Keep the snapshot-unavailable message and the native download.
     const sheet = sheets.get(sheetName);
     const address = supplied.toUpperCase().trim().replaceAll('$', '');
     if (!sheet || !/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(address)) {
@@ -340,9 +341,30 @@
     focusInspector();
   });
   $('sheet-select').addEventListener('change', () => jumpTo($('sheet-select').value, 'A1'));
-  $('jump').addEventListener('click', () => jumpTo(state.sheet, $('cell-address').value, true));
+  function jumpFromReference() {
+    if (!sheets.size) return;
+    // Accept one Excel A1 reference from the selected workbook, never a range, expression or external file.
+    const value = $('cell-address').value.trim();
+    const match = /^(?:(?:'((?:[^']|'')+)'|([^!'\[\]=:]+))!\s*)?(\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})$/i.exec(value);
+    if (!match) {
+      $('jump-warning').textContent = tr('Enter one cell: D23 or Sheet!D23. Do not paste a range or a formula.', 'Nhập một ô: D23 hoặc Trang!D23. Không dán vùng ô hay công thức.');
+      return;
+    }
+    const [, quoted, unquoted, address] = match;
+    const requested = (quoted?.replaceAll("''", "'") ?? unquoted)?.trim();
+    const sheet = requested === undefined
+      ? state.sheet
+      : [...sheets.keys()].find(name => name.toLowerCase() === requested.toLowerCase());
+    if (!sheet) {
+      $('jump-warning').textContent = tr('That sheet is not in the selected workbook. Choose the correct workbook first.', 'Trang này không có trong tệp Excel đang xem. Hãy chọn đúng tệp trước.');
+      return;
+    }
+    jumpTo(sheet, address, true);
+  }
+
+  $('jump').addEventListener('click', jumpFromReference);
   $('cell-address').addEventListener('keydown', event => {
-    if (event.key === 'Enter') { event.preventDefault(); jumpTo(state.sheet, $('cell-address').value, true); }
+    if (event.key === 'Enter') { event.preventDefault(); jumpFromReference(); }
   });
   document.querySelector('.workbook-shortcuts').addEventListener('click', ({target}) => {
     if (target.dataset.cell && target.dataset.book === state.book) jumpTo(...target.dataset.cell.split('!'));

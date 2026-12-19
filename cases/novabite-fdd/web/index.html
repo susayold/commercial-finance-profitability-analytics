@@ -162,8 +162,9 @@
           </div>
           <div class="book-select">
             <label for="sheet-select" data-vi="Trang tính">Sheet</label><select id="sheet-select"></select>
-            <label for="cell-address" data-vi="Địa chỉ ô">Cell address</label><div class="jump"><input type="text" id="cell-address" placeholder="D23" aria-describedby="jump-warning"><button type="button" id="jump" data-vi="Mở ô">Go to cell</button></div>
+            <label for="cell-address" data-vi="Tham chiếu ô">Cell reference</label><div class="jump"><input type="text" id="cell-address" placeholder="D23" aria-describedby="cell-help jump-warning"><button type="button" id="jump" data-vi="Mở ô">Go to cell</button></div>
           </div>
+          <p id="cell-help" class="fine" data-vi="Nhập một ô trên trang đang xem (D23) hoặc kèm tên trang (Trang!D23) trong tệp Excel đang chọn.">Enter one cell on the current sheet (D23) or include the sheet name (Sheet!D23) in the selected workbook.</p>
           <p id="jump-warning" class="fine" role="status"></p>
           <p class="proof-current" id="proof-current" hidden><span id="proof-context"></span> <a href="#sensitivity" data-vi="Xem tình huống đang áp dụng">See applied what-if</a></p>
           <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
