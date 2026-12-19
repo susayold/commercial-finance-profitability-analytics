@@ -24,7 +24,13 @@ const manager=Object.fromEntries([...html.matchAll(/<a\b[^>]*\bdata-walkthrough=
 assert.deepEqual(Object.keys(manager).sort(),['adjustment','hold']);
 const labels=['include-b','grni-b','receipts'], metrics=['payable','settlement','nwc'];
 
-function desktopStub(query='',code=app,continued=null){
+const liveAmounts=[...metrics,'stock-a','grni-a','net-a','stock-b','new-grni-b','net-b'];
+const coldIds=[...liveAmounts,'gate-status','trace-modeled','trace-hold','proof-current'];
+const coldMarkup=new Map([...html.matchAll(/(<[\w-]+\b[^>]*\sid="([\w-]+)"[^>]*>)([^<]*)/g)]
+  .filter(([, , id])=>coldIds.includes(id))
+  .map(([,tag,id,text])=>[id,{textContent:text.trim(),hidden:/\shidden(?=\s|>)/.test(tag)}]));
+
+function desktopStub(query='',code=app,continued=null,withModel=true){
   let focus='';
   const events=new Map();
   const navigation=continued??{location:new URL(query||home,home),cursor:0};
@@ -48,6 +54,7 @@ function desktopStub(query='',code=app,continued=null){
   }
   const nodes=new Map([...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>[m[1],new Element(m[1])]));
   function get(k){assert.ok(nodes.has(k),'Unexpected DOM id '+k);return nodes.get(k);}
+  for(const [id,initial] of coldMarkup)Object.assign(get(id),initial);
   for(const id of labels){
     const input=[...html.matchAll(/<input\b[^>]+>/g)].find(m=>fileAttrs(m[0]).id===id)?.[0]??'';
     get(id).checked=/\schecked(?:\s|>)/.test(input);
@@ -81,11 +88,12 @@ function desktopStub(query='',code=app,continued=null){
   const window={history,location,addEventListener:(k,v)=>events.set(k,v)};
   const context=vm.createContext({window,history,location,document,URL,URLSearchParams,Intl});
   for(const file of ['workbook-data.js','scenario-workbook-data.js','workbook-format-data.js','excel-display.js','model.js','app.js']){
+    if(file==='model.js'&&!withModel)continue;
     vm.runInContext(file==='app.js'?code:read(file),context,{filename:file,timeout:2000});
   }
   return {
     get,history,location,focus:()=>focus,
-    reload:()=>desktopStub('',code,navigation),
+    reload:()=>desktopStub('',code,navigation,withModel),
     live:()=>labels.map(k=>get(k).checked),
     outputs:()=>metrics.map(k=>get(k).textContent),
     apply(name){get('presets').emit('click',{target:presets.find(button=>button.dataset.preset===name)});},
@@ -323,6 +331,31 @@ if(!values['expect-bug']&&!values['expect-refresh-bug']){
   assert.equal(valid.get('selected-raw').textContent,'OPEN');
   assert.deepEqual(valid.outputs(),held);
   console.log('PASS: bad address on a loaded workbook is still diagnosed without changing HOLD.');
+}
+
+if(!values['expect-bug']&&!values['expect-refresh-bug']&&!values['expect-download-fallback-bug']){
+  for(const id of liveAmounts)
+    assert.equal(coldMarkup.get(id)?.textContent,'—','Uncomputed HTML must not show a live amount: '+id);
+  assert.equal(coldMarkup.get('gate-status')?.textContent,'NOT CALCULATED');
+  for(const id of ['trace-modeled','trace-hold','proof-current'])assert.equal(coldMarkup.get(id)?.hidden,true,id);
+  assert.match(html,/<noscript\b[^>]*>\s*<p\b[^>]*>[^<]*No scenario result is shown/);
+  console.log('PASS: initial HTML withholds the nine uncomputed amounts without JavaScript.');
+
+  for(const [proof,cell,raw,file] of [
+    ['hold','01_Tracker!E12','OPEN','NovaBite_FDD.xlsx'],
+    ['adjustment','Cutoff scenario!D23','26150','NovaBite_Cutoff_Scenario.xlsx'],
+  ]){
+    const ui=desktopStub(manager[proof],app,null,false); // The model script itself is absent.
+    trace(ui,proof,cell);
+    assert.equal(ui.get('selected-raw').textContent,raw,'Archived value is not a calculated amount');
+    assert.equal(ui.get('workbook-download').href,'../'+file);
+    for(const id of liveAmounts)assert.equal(ui.get(id).textContent,'—','Model did not load: '+id);
+    assert.equal(ui.get('gate-status').textContent,'SIMULATOR UNAVAILABLE');
+    assert.match(ui.get('scenario-note').textContent,/No what-if amounts were calculated/);
+    for(const id of labels)assert.equal(ui.get(id).disabled,true,id);
+    for(const id of ['trace-modeled','trace-hold','proof-current'])assert.equal(ui.get(id).hidden,true,id);
+    console.log('PASS: missing model withholds live amounts and preserves the '+proof+' archive/download.');
+  }
 }
 
 if(values['self-test']){
