@@ -23,6 +23,17 @@
 
 The read-only workbook inspector shows saved values, native formulas and the pinned XLSX number and date formats. In the downloaded companion workbook, C7:C9 control PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
+### Verify locally (optional)
+
+From the extracted repository root, run these read-only checks with Node.js 24. No packages or local server are needed.
+
+```sh
+node cases/novabite-fdd/web/check-decision-proof.mjs --self-test
+node cases/novabite-fdd/web/check-scenario-history.mjs --self-test
+```
+
+The first verifies the workbook checksums and the two decision paths. The second tests Back, Forward and fresh links. These checks do not recalculate Excel or verify browser layout.
+
 [Archived Pages Excel preview](https://susayold.github.io/commercial-finance-profitability-analytics/deals-work-sample/novabite-fdd.html) is a superseded snapshot: its RQ-05 still shows `CLOSED`. Use the draft above for the current `OPEN` tracker.
 
 **Original workbook label note:** In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.
