@@ -8,6 +8,7 @@ const run = (cmd, args) => {
 
 run('node', ['scripts/validate_three_year_operating_plan.mjs']);
 run('node', ['scripts/validate_page2_semantics.mjs']);
+run('node', ['scripts/build_page3_data.mjs', '--check-input-only']);
 run('node', ['scripts/build_page5_costing_data.mjs']);
 run('node', ['scripts/validate_page5_costing.mjs']);
 run('python', ['scripts/build_page6_resources_data.py']);

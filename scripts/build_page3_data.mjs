@@ -12,12 +12,52 @@ const readCsv = (file) => {
 const n = (v) => Number(v || 0);
 const sales = readCsv('finance_model/final_v1/fact_sales.csv').filter((r) => r.MonthStart.startsWith('2025-'));
 const channels = readCsv('finance_model/final_v1/dim_channel.csv');
-const channelMap = Object.fromEntries(channels.map((r) => [r.ChannelKey, r]));
+// Validate the approved FY2025 sales-to-channel join before publishing any aggregates.
+if (!channels.length) throw new Error("FY2025 channel input: dim_channel.csv has no channel rows");
+if (!sales.length) throw new Error("FY2025 channel input: fact_sales.csv has no FY2025 sales rows");
+const channelMap = Object.create(null);
+const channelLines = new Map();
+for (const [index, row] of channels.entries()) {
+  const key = row.ChannelKey;
+  const line = index + 2;
+  if (!key?.trim() || key !== key.trim() || !row.Channel?.trim()) {
+    throw new Error("FY2025 channel input: dim_channel.csv line " + line + " requires a nonblank exact ChannelKey and Channel label");
+  }
+  if (channelLines.has(key)) {
+    throw new Error("FY2025 channel input: dim_channel.csv line " + line + " has duplicate ChannelKey " + JSON.stringify(key) + " (first line " + channelLines.get(key) + ")");
+  }
+  channelLines.set(key, line);
+  channelMap[key] = row;
+}
+const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+// Bound total absolute rebates to the supported safe-integer VND magnitude.
+let rebateMagnitude = 0;
+for (const row of sales) {
+  const key = row.ChannelKey;
+  const line = "FY2025 channel input: fact_sales.csv LineID " + row.LineID + " (" + row.MonthStart + ")";
+  if (!key?.trim()) throw new Error(line + " has blank ChannelKey");
+  if (!channelLines.has(key)) throw new Error(line + " has unmapped ChannelKey " + JSON.stringify(key));
+  const rebate = row.RebatesVND?.trim();
+  if (!rebate) throw new Error(line + " has blank RebatesVND; an observed zero must be entered as 0");
+  const amount = Number(rebate);
+  if (!decimal.test(rebate) || !Number.isFinite(amount)) {
+    throw new Error(line + " has invalid/non-finite RebatesVND " + JSON.stringify(rebate));
+  }
+  const magnitude = Math.abs(amount);
+  if (magnitude > Number.MAX_SAFE_INTEGER - rebateMagnitude) {
+    throw new Error(line + " exceeds the safe absolute RebatesVND total (VND " + Number.MAX_SAFE_INTEGER + ")");
+  }
+  rebateMagnitude += magnitude;
+}
+if (process.argv.includes('--check-input-only')) {
+  console.log("PASS: FY2025 channel input quality (" + sales.length + " sales rows, " + channelLines.size + " approved channels)");
+  process.exit(0);
+}
 const grouped = Object.values(sales.reduce((acc, row) => {
   const key = row.ChannelKey; const g = acc[key] ??= { channelKey: key, channel: channelMap[key]?.Channel ?? key, grossSales: 0, discount: 0, returns: 0, rebates: 0, voucherSupport: 0, netRevenue: 0, cogs: 0, channelFee: 0, tradeSpend: 0, variableFulfilment: 0, contribution: 0 };
   for (const [field, col] of Object.entries({ grossSales: 'GrossSalesVND', discount: 'DiscountVND', returns: 'ReturnsVND', rebates: 'RebatesVND', voucherSupport: 'VoucherSupportVND', netRevenue: 'NetRevenueVND', cogs: 'CorrectedCOGSVND', channelFee: 'AllocatedChannelFeeVND', tradeSpend: 'AllocatedTradeSpendVND', variableFulfilment: 'AllocatedVariableFulfilmentVND', contribution: 'ContributionProfitVND' })) g[field] += n(row[col]) / 1e9;
   return acc;
-}, {})).map((g) => ({ ...g, gtnLeakage: g.discount + g.returns + g.rebates + g.voucherSupport, gtnRate: (g.discount + g.returns + g.rebates + g.voucherSupport) / g.grossSales * 100, cm: g.contribution / g.netRevenue * 100, feeRate: n(channelMap[g.channelKey]?.FeeRate) * 100, terms: n(channelMap[g.channelKey]?.PaymentTermsDays), hurdle: n(channelMap[g.channelKey]?.CMHurdle) * 100, reconciliationDelta: g.netRevenue - g.cogs - g.channelFee - g.tradeSpend - g.variableFulfilment - g.contribution }));
+}, Object.create(null))).map((g) => ({ ...g, gtnLeakage: g.discount + g.returns + g.rebates + g.voucherSupport, gtnRate: (g.discount + g.returns + g.rebates + g.voucherSupport) / g.grossSales * 100, cm: g.contribution / g.netRevenue * 100, feeRate: n(channelMap[g.channelKey]?.FeeRate) * 100, terms: n(channelMap[g.channelKey]?.PaymentTermsDays), hurdle: n(channelMap[g.channelKey]?.CMHurdle) * 100, reconciliationDelta: g.netRevenue - g.cogs - g.channelFee - g.tradeSpend - g.variableFulfilment - g.contribution }));
 const promotions = readCsv('promotion_roi_synthetic.csv').map((r) => ({ event: r.event.split(' ')[0], name: r.event.replace(/^\S+\s*/, ''), channel: channelMap[r.channel]?.Channel ?? r.channel, spend: n(r.promotion_spend_vnd) / 1e9, incrementalRevenue: n(r.incremental_revenue_vnd) / 1e9, incrementalContribution: n(r.incremental_cm_after_spend_vnd) / 1e9, roi: n(r.roi_on_spend) * 100, decision: r.decision, evidence: r.evidence_class }));
 const pricing = readCsv('finance_model/final_v1/fact_pricing_case.csv').map((r) => ({ id: r.PricingCaseKey, name: r.PricingCase, channel: channelMap[r.ChannelKey]?.Channel ?? r.ChannelKey, priceChange: n(r.PriceChangePct) * 100, volumeChange: n(r.VolumeChangePct) * 100, elasticity: n(r.Elasticity), contributionDelta: n(r.ContributionDeltaVND) / 1e9, breakEven: n(r.BreakEvenPriceChangePct) * 100 }));
 const budget = readCsv('budget_reallocation_synthetic.csv').map((r) => ({ channel: r.channel, current: n(r.current_budget_vnd) / 1e9, recommended: n(r.recommended_budget_vnd) / 1e9, delta: n(r.budget_delta_vnd) / 1e9, marginalRoi: n(r.marginal_roi) * 100, incrementalContribution: n(r.incremental_contribution_vnd) / 1e9, decision: r.decision }));
