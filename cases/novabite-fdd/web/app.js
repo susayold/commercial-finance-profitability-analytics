@@ -103,16 +103,34 @@
       : tr('Hold review: missing-receipt what-if. The archived tracker records RQ-05 as OPEN.', 'Kiểm tra giữ phê duyệt: tình huống thiếu chứng từ nhận hàng. Hồ sơ Excel ghi RQ-05 chưa đóng.');
   }
 
-  $('settings').addEventListener('submit', event => event.preventDefault());
-  Object.values(inputs).forEach(input => input.addEventListener('change', renderScenario));
-  function applyPreset(preset) {
-    Object.entries(model.PRESETS[preset]).forEach(([key, value]) => { inputs[key].checked = value; });
+  function applyScenario(next) {
+    for (const [key, input] of Object.entries(inputs)) input.checked = next[key];
     renderScenario();
   }
+  function applyPreset(preset) {
+    applyScenario(model.PRESETS[preset]);
+  }
 
+  // Keep what-if controls local to the browser history entry; shared links still run the named preset.
+  function rememberScenario() {
+    history.replaceState({ ...history.state, novaBiteScenarioInputs: scenarioState() }, '');
+  }
+  function restoreScenario(historyState) {
+    const saved = historyState?.novaBiteScenarioInputs;
+    return saved && Object.keys(inputs).every(key => Object.hasOwn(saved, key) && typeof saved[key] === 'boolean')
+      ? saved : null;
+  }
+
+  $('settings').addEventListener('submit', event => event.preventDefault());
+  Object.values(inputs).forEach(input => input.addEventListener('change', () => {
+    renderScenario();
+    rememberScenario();
+  }));
   $('presets').addEventListener('click', event => {
     const button = event.target.closest('[data-preset]');
-    if (button) applyPreset(button.dataset.preset);
+    if (!button) return;
+    applyPreset(button.dataset.preset);
+    rememberScenario();
   });
   renderScenario();
 
@@ -338,14 +356,15 @@
   }
   $('prev').addEventListener('click', () => page(-1));
   $('next-page').addEventListener('click', () => page(1));
-  function openLocation(focus = false) {
+  function openLocation(focus = false, savedScenario = null) {
     const params = new URLSearchParams(location.search);
     viewedSearch = location.search;
     const chosen = params.get('walkthrough');
     const route = Object.hasOwn(walkthroughs, chosen) ? walkthroughs[chosen] : null;
     const previous = activeWalkthrough;
     activeWalkthrough = route ? chosen : null;
-    if (route) applyPreset(route.preset);
+    if (savedScenario) applyScenario(savedScenario);
+    else if (route) applyPreset(route.preset);
     else if (previous) applyPreset('both');
     else renderWalkthroughContext();
 
@@ -366,11 +385,15 @@
     const link = event.target.closest('a[data-walkthrough]');
     if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (location.href !== link.href) history.pushState(null, '', link.href);
+    if (location.href !== link.href) {
+      rememberScenario();
+      history.pushState(null, '', link.href);
+    }
     openLocation(true);
+    rememberScenario();
   });
-  window.addEventListener('popstate', () => {
-    if (viewedSearch !== location.search) openLocation();
+  window.addEventListener('popstate', ({state: historyState}) => {
+    if (viewedSearch !== location.search) openLocation(false, restoreScenario(historyState));
   });
   openLocation();
 }());
