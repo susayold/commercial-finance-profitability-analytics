@@ -104,20 +104,20 @@
             <p class="fine" data-vi="Các lựa chọn khác tình huống chuẩn chỉ là giả định minh họa trên web. Chúng không sửa Excel hoặc xác nhận chứng từ.">Departures from the reference case are browser-only what-ifs. They do not change Excel or authenticate evidence.</p>
           </form>
           <div class="panel sim-output">
-            <div class="sim-status"><span data-vi="KẾT QUẢ MÔ PHỎNG">SCENARIO RESULT</span><span id="gate-status" class="status simulation" data-vi="CHỈ GIẢ LẬP">TRAINING ONLY</span></div>
-            <div class="sim-kpis" aria-live="polite" aria-atomic="true"><div><p data-vi="Trả bên mua">Buyer payable</p><strong id="payable">26,150</strong></div><div><p data-vi="Điều chỉnh sau chốt">True-up</p><strong id="settlement">−300</strong></div><div><p data-vi="Thay đổi NWC">NWC change</p><strong id="nwc">+50</strong></div></div>
+            <div class="sim-status"><span data-vi="KẾT QUẢ MÔ PHỎNG">SCENARIO RESULT</span><span id="gate-status" class="status simulation" data-vi="CHƯA TÍNH KẾT QUẢ">NOT CALCULATED</span></div>
+            <div class="sim-kpis" aria-live="polite" aria-atomic="true"><div><p data-vi="Trả bên mua">Buyer payable</p><strong id="payable">—</strong></div><div><p data-vi="Điều chỉnh sau chốt">True-up</p><strong id="settlement">—</strong></div><div><p data-vi="Thay đổi NWC">NWC change</p><strong id="nwc">—</strong></div></div>
             <div class="scroll sim-table">
               <table>
                 <thead><tr><th scope="col" data-vi="Đơn mua">PO</th><th scope="col" data-vi="Tồn kho">Inventory</th><th scope="col" data-vi="GRNI tăng thêm">New GRNI</th><th scope="col" data-vi="Thay đổi NWC">NWC change</th></tr></thead>
-                <tbody><tr><th scope="row">A</th><td id="stock-a">+100</td><td id="grni-a">+100</td><td id="net-a">0</td></tr><tr><th scope="row">B</th><td id="stock-b">+50</td><td id="new-grni-b">0</td><td id="net-b">+50</td></tr></tbody>
+                <tbody><tr><th scope="row">A</th><td id="stock-a">—</td><td id="grni-a">—</td><td id="net-a">—</td></tr><tr><th scope="row">B</th><td id="stock-b">—</td><td id="new-grni-b">—</td><td id="net-b">—</td></tr></tbody>
               </table>
             </div>
-            <p class="result-note" id="scenario-note" data-vi="Tham chiếu: PO A bù trừ, PO B làm tăng NWC 50. RQ-05 của hồ sơ gốc vẫn mở.">Reference: PO A nets to zero; PO B adds 50 to NWC. RQ-05 remains open in the original case.</p>
+            <p class="result-note" id="scenario-note" data-vi="Chưa chạy mô phỏng nên chưa có kết quả khoản trả.">No what-if has run, so no scenario payment is shown.</p>
             <p class="fine" data-vi="Phương pháp: Tồn kho tăng − GRNI tăng thêm = thay đổi NWC. Khoản trả cơ sở 26.100 và ước tính bên bán 26.450 (triệu VND) không đổi.">Method: inventory reinstatement minus incremental GRNI equals the NWC change. Buyer baseline 26,100 and seller estimate 26,450 (VND m) stay fixed.</p>
             <div class="scenario-trace" id="scenario-trace">
               <p class="legend" data-vi="ĐỐI CHIẾU EXCEL · CHỈ ĐỌC">SAVED EXCEL TRACE · READ ONLY</p>
               <p class="fine" id="trace-context" aria-live="polite">The companion workbook shows saved defaults. It does not recalculate in this viewer.</p>
-              <div class="scenario-workbook-actions" id="trace-modeled">
+              <div class="scenario-workbook-actions" id="trace-modeled" hidden>
                 <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=E22#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức thay đổi NWC (E22)">NWC formula (E22)</a>
                 <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D23#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức khoản trả (D23)">Payment formula (D23)</a>
                 <a class="viewer-entry" href="?workbook=scenario&amp;sheet=Cutoff%20scenario&amp;cell=D25#workbook" data-workbook-trace aria-describedby="trace-context" data-vi="Công thức điều chỉnh (D25)">True-up formula (D25)</a>
@@ -128,7 +128,7 @@
               </div>
               <p class="fine scenario-download"><a href="../NovaBite_Cutoff_Scenario.xlsx" download data-vi="Tải Excel mô phỏng riêng">Download scenario XLSX</a></p>
             </div>
-            <noscript><p>JavaScript enables input changes. The reference sensitivity shown above is not the original settlement.</p></noscript>
+            <noscript><p>JavaScript is required to run a what-if. No scenario result is shown. The downloadable XLSX keeps its saved defaults.</p></noscript>
           </div>
         </div>
       </section>
@@ -171,7 +171,7 @@
           <p class="fine" id="citation-context" hidden data-vi="Đây là tham chiếu đến ô Excel đã lưu, không kèm giả định mô phỏng trên web. Để trích dẫn ô khác, dùng liên kết bên dưới ô đang xem.">This citation opens a saved Excel cell, not live what-if inputs. To cite a different cell, use the link beneath the selected cell.</p>
           <p class="fine" role="status" id="citation-alert" hidden data-vi="Không mở được ô trích dẫn trong đúng bản Excel. Không hiển thị số thay thế. Hãy dùng bản lưu chứa đúng tệp XLSX.">The cited cell could not be opened in the matching Excel snapshot. No substitute value is shown. Use the archive containing the matching XLSX.</p>
           <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
-            <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">26.100</strong></div>
+            <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">—</strong></div>
             <div class="cell-metadata">
               <span><span data-vi="Định dạng Excel">Excel format</span> <code id="selected-format">—</code></span>
               <span><span data-vi="Giá trị lưu">Stored value</span> <code id="selected-raw">—</code></span>

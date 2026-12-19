@@ -46,7 +46,7 @@
   const inputs = { includeB: $('include-b'), grniBInBase: $('grni-b'), receiptsSupported: $('receipts') };
   function scenarioState() { return Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.checked])); }
   function isSavedScenario(current) {
-    return Object.entries(model.PRESETS.both).every(([key, val]) => current[key] === val);
+    return Boolean(model) && Object.entries(model.PRESETS.both).every(([key, val]) => current[key] === val);
   }
 
   function renderScenarioTrace(current, open) {
@@ -60,6 +60,14 @@
   }
 
   function renderScenario() {
+    if (!model) {
+      for (const input of Object.values(inputs)) input.disabled = true;
+      for (const button of document.querySelectorAll('[data-preset]')) button.disabled = true;
+      $('gate-status').textContent = tr('SIMULATOR UNAVAILABLE', 'KHÔNG CHẠY ĐƯỢC MÔ PHỎNG');
+      $('scenario-note').textContent = tr('The simulator did not load. No what-if amounts were calculated.', 'Không tải được mô phỏng nên chưa tính các khoản tiền.');
+      $('trace-context').textContent = tr('The downloadable workbook retains its saved values. They are not the result of this what-if.', 'Excel tải về giữ nguyên giá trị đã lưu. Đó không phải kết quả của tình huống đang xem.');
+      return;
+    }
     const current = scenarioState();
     const scenario = model.calculate(current);
     const open = scenario.status === 'OPEN';
@@ -95,8 +103,8 @@
 
   function renderWalkthroughContext(current = scenarioState()) {
     const ribbon = $('proof-current');
-    ribbon.hidden = !activeWalkthrough;
-    if (!activeWalkthrough) return;
+    ribbon.hidden = !activeWalkthrough || !model;
+    if (ribbon.hidden) return;
     const isAdjustment = activeWalkthrough === 'adjustment';
     const selected = model.PRESETS[walkthroughs[activeWalkthrough].preset];
     // Freeform simulator inputs can still be changed after opening a route.
@@ -114,7 +122,8 @@
     renderScenario();
   }
   function applyPreset(preset) {
-    applyScenario(model.PRESETS[preset]);
+    if (model) applyScenario(model.PRESETS[preset]);
+    else renderScenario();
   }
 
   // Keep what-if controls local to the browser history entry; shared links still run the named preset.
@@ -138,7 +147,6 @@
     applyPreset(button.dataset.preset);
     rememberScenario();
   });
-  renderScenario();
 
   function columnIndex(label) {
     return [...label].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
@@ -495,7 +503,7 @@
     if (savedScenario) applyScenario(savedScenario);
     else if (route) applyPreset(route.preset);
     else if (previous) applyPreset('both');
-    else renderWalkthroughContext();
+    else renderScenario();
 
     const book = route?.book ?? (params.get('workbook') === 'scenario' ? 'scenario' : 'original');
     loadWorkbook(book, citation);
