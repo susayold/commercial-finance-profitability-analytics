@@ -83,6 +83,10 @@ In a disposable copy, keep Base and three closed months. Set **Finance Input G17
 
 **CFO View** reports the first supported forecast month in which opening revolving debt exceeds the selected facility limit by **more than VND 1** (0.000001 VND m). The dated excess is separate from the minimum-cash shortfall; do not add the two amounts. The control does not assume a repayment, book a cash movement, relax the financing gate, or imply that the agreement requires an immediate paydown.
 
+**Before-draw capacity is not month-end headroom.** In a reconciled forecast month, `Finance` row 42 is the model’s capacity before that month's draw. The modeled line left at month-end is `MAX(0, selected limit − closing revolver debt)` (`Finance Input` row 48 and `Finance` row 71). If closing revolver debt exceeds the limit, show the difference separately as modeled closing excess, not negative headroom. In a disposable saved Base copy, raise only December's cash floor (`Finance Input!O53`) from VND 12m to VND 45m. December shows VND 17.65m before drawing VND 12.42m (`Finance!O42/O43`), but only **VND 5.23m** of the modeled line remains at month-end (`Finance Input!O48` less `Finance!O71`). Reported cash is exactly at the floor (`Finance!O45/O46`).
+
+For a net-debt estimate, subtract reported month-end cash (`Finance` row 45) from closing term and revolving debt (rows 70 and 71). A real numeric zero is valid. If closing cash is withheld, report neither net debt nor confirmed closing headroom; do not substitute zero or use provisional debt totals. The cash floor is a planning threshold, not a restricted-cash classification. Check actual cash restrictions and facility terms separately before relying on any draw or repayment.
+
 In a disposable copy, keep Base and three declared closed months. Set **Finance Input G17** to 42 and **H21** to 30, as in the funding stress above. Edit the case inputs **I49/J49**, not the selected-limit formulas **I48/J48**.
 
 | June / July Base limits (VND m) | Minimum-cash signal | Opening-debt signal |
