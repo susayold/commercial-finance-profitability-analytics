@@ -134,7 +134,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 (() => {
 "use strict";
 const el = x => document.getElementById(x);
-const PIN = "617b625703835840dccfde93406c810fe454a0b017f34cde2852cd162c440097";
+const PIN = "0b295d197928d6ebb3f5a7df579a0eb1415a56eef06945f400d9232d546d8dac";
 const NAMES = ["CFO View","Control","Commercial","Finance","Sales Input","Finance Input","Checks","Start Here"];
 const DEC = {};
 const cache = new Map();
@@ -368,7 +368,7 @@ el("preset").addEventListener("change", e => {
   e.target.value = "";
 });
 function loadApp(doc) {
-  if (doc.schema!==1 || doc.sha!==PIN || doc.bytes!==138423 || doc.formulaCount!==4925 ||
+  if (doc.schema!==1 || doc.sha!==PIN || doc.bytes!==139041 || doc.formulaCount!==4925 ||
       doc.missingCacheCount!==33 || doc.sheets.map(s=>s.name).join("|")!==NAMES.join("|")) {
     throw new Error("Snapshot does not match the pinned workbook.");
   }

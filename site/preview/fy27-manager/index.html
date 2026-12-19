@@ -132,6 +132,14 @@
           <a class="btn btn-plain" href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx" download="VietNova_FPA_Excel_v2.xlsx">Download editable XLSX</a>
           <a class="btn btn-plain" href="#treasury">See the treasury decisions</a>
         </div>
+        <details id="workbook-quick-start">
+          <summary>Quick start: inspect or edit the workbook</summary>
+          <ol>
+            <li>The browser shows saved Base values only. To edit inputs, download the XLSX and work on a copy in desktop Excel.</li>
+            <li>For period close, the Finance Controller should update <a href="workbook.html?sheet=Control&amp;cell=C6">Control!C6</a> only after the month's actual inputs are complete. Enter a whole number of closed months (0–12), not a date. The saved Base is 3.</li>
+            <li>For April Base days payable outstanding (DPO), use <a href="workbook.html?sheet=Finance%20Input&amp;cell=G25">Finance Input!G25</a> (April column G, Base row 25; saved value: 26 days). Confirm the assumption with Accounts Payable. Leave the formula in <code>G24</code> alone: it selects the active scenario. This XLSX has no sheet protection; C6’s input validation does not lock formulas.</li>
+          </ol>
+        </details>
       </div>
       <aside class="score" aria-label="Base outlook versus budget">
         <p class="score-cap">Full year · VND millions</p>
@@ -234,7 +242,7 @@
     <div><p><strong>Evidence boundary:</strong> FY2027 is a standalone synthetic case, not a filing or an update to the FY2025 recruiter case.</p>
     <p>Draft desktop brief · Works offline with the companion XLSX kept in the supplied folder layout.</p></div>
     <div class="evidence-links"><p><strong>Source reference</strong></p>
-      <p><a href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx">Workbook in this archive</a> · SHA-256 <code>617b625703835840dccfde93406c810fe454a0b017f34cde2852cd162c440097</code></p>
+      <p><a href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx">Workbook in this archive</a> · SHA-256 <code>0b295d197928d6ebb3f5a7df579a0eb1415a56eef06945f400d9232d546d8dac</code></p>
       <p><a href="https://github.com/susayold/commercial-finance-profitability-analytics/blob/portfolio/vietnova-fpa-v2/docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md">Management memo on the current GitHub draft</a> · internet required</p>
     </div>
   </footer>
