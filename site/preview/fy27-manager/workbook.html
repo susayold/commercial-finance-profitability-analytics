@@ -55,6 +55,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .inspect {background:white; border:1px solid var(--line); border-radius:8px; padding:13px;}
 .inspect-title {font-size:19px; color:var(--navy); margin:0 0 7px;}
 .inspect-desc {color:var(--muted); font-size:12px; margin-bottom:10px;}
+.evidence-context {margin:0 0 9px; padding:6px 8px; border-left:2px solid var(--teal); background:#edf3f4; color:var(--navy); font-size:12px;}
 .inspect dt {font-size:11px; font-weight:800; margin-top:9px; color:var(--muted);}
 .inspect dd {min-height:20px; user-select:text; white-space:pre-wrap; overflow-wrap:anywhere;}
 .inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
@@ -107,6 +108,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <aside class="inspect" aria-labelledby="inspect-title">
 <h2 class="inspect-title" id="inspect-title" aria-live="polite">Cell details</h2>
 <p class="inspect-desc" id="inspect-desc">Select a cell to see its saved result and formula.</p>
+<p class="evidence-context" id="evidence-context" hidden></p>
 <dl>
 <dt>Formatted view</dt><dd id="shown"></dd>
 <dt>Raw saved value</dt><dd id="raw" class="mono"></dd>
@@ -226,6 +228,33 @@ el("copy-reference").addEventListener("click", async () => {
     button.removeAttribute("aria-disabled");
   }
 });
+// Use saved worksheet labels for the B / Marketplace monthly money block only.
+// Units, per-unit prices and rates in the surrounding input rows are not VND millions.
+function commercialEvidence(a) {
+  const coord = /^([D-O])([0-9]{3})$/.exec(a);
+  if (sheet.name !== "Commercial" || !coord) return "";
+  const [,column,rowText] = coord;
+  const row = Number(rowText);
+  const budget = row >= 257 && row <= 269;
+  if (!budget && !(row >= 243 && row <= 254)) return "";
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const group = saved("B230"), month = saved(column+"7"), label = saved("B"+row);
+  if (group !== "B / Marketplace" || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      !label || !saved("B5").includes("VND triệu")) return "";
+  let basis = "";
+  if (budget) {
+    if (label.startsWith("Budget ")) basis = "Budget";
+  } else {
+    const period = saved(column+"8");
+    if (period === "Actual") basis = "Simulated actual";
+    else if (period === "Forecast") {
+      const source = snapshot.sheets.find(s => s.name === "Control");
+      const scenario = cellDisplay(source?.cells.find(c => c[0] === "C5"));
+      if (["Base","Upside","Downside"].includes(scenario)) basis = scenario+" forecast";
+    }
+  }
+  return basis ? [group,month,basis,"VND millions"].join(" · ") : "";
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -239,6 +268,9 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
+  const context = commercialEvidence(a);
+  el("evidence-context").textContent = context;
+  el("evidence-context").hidden = !context;
   el("shown").textContent = display;
   el("raw").textContent = raw === null ? "(none)" : raw === "" ? '""' : raw;
   el("formula").textContent = formula === null ? "(no formula)" : "="+formula;
