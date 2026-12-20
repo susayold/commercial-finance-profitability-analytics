@@ -464,8 +464,8 @@ const reports = {
       ],
       [
         "Working capital",
-        "VND 13.337bn operating WC · VND 2.158bn AR 61+",
-        "Receivables and slow inventory are immediate cash-management priorities. Negative downside headroom in October 2026 makes early intervention more important than waiting for year-end."
+        "VND 13.337bn operating WC · VND 2.158bn modeled AR 61+",
+        "The modeled 61+ allocation flags balances for review; it is not confirmed overdue AR. The separate FY2026 Downside rehearsal turns headroom negative in October, supporting early contingency planning."
       ],
       [
         "Costs and investment",
@@ -481,7 +481,7 @@ const reports = {
     "actions": [
       [
         "AR / Supply Chain",
-        "Execute the overdue collection and slow-stock reduction priorities first.",
+        "Verify invoice due dates and cleared receipts, then follow up on confirmed overdue balances. Review slow-stock actions separately.",
         "Weekly cash call / S&OP; DSO and service-level guardrails."
       ],
       [
