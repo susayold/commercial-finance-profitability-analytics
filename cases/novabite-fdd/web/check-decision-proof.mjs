@@ -36,6 +36,7 @@ const books = {
     cells: 133, sheets: 2, formulas: 34,
   },
 };
+const editableFile = 'NovaBite_FDD_Editable_Input_Sign_Checks.xlsx';
 const proof = {
   adjustment: {
     book: 'scenario', sheet: 'Cutoff scenario', cell: 'D23', preset: 'both',
@@ -92,6 +93,17 @@ function verifyProof(cfg) {
 
   const links = anchors(cfg.html);
   assert.ok(links.some(a => a.get('href')==='#manager-review'),'decision entry must reach proof panel');
+  const editable = links.filter(a => a.get('id')==='editable-copy-download');
+  assert.equal(editable.length,1,'exactly one separate editable workbook link required');
+  assert.equal(editable[0].get('href'),'../'+editableFile,'editable download must target the separate native workbook');
+  assert.ok(editable[0].has('download'),'editable XLSX must be a download');
+  assert.equal(editable[0].get('aria-describedby'),'editable-copy-help','editable download must describe separate file and authority');
+  assert.equal(cfg.editableBytes.subarray(0,4).toString('hex'),'504b0304','editable XLSX must be a native package');
+  assert.ok(cfg.editableBytes.includes(Buffer.from('xl/workbook.xml')),'editable XLSX must contain the workbook');
+  assert.ok(Object.values(books).every(spec=>digest(cfg.editableBytes)!==spec.workbookSha),'editable copy must not replace either pinned workbook');
+  const selector = cfg.html.match(/<select\b[^>]*\bid="workbook-select"[^>]*>([\s\S]*?)<\/select>/i)?.[1] ?? '';
+  const bookChoices = [...selector.matchAll(/<option\b[^>]*>/gi)].map(m=>tagAttributes(m[0]).get('value'));
+  assert.deepEqual(bookChoices,Object.keys(books),'only the two pinned viewer snapshots are selectable');
   const candidate = links.filter(a => a.has('data-walkthrough'));
   assert.equal(candidate.length,2,'two explicit decision proof links required');
   assert.equal(new Set(candidate.map(a => a.get('data-walkthrough'))).size,2,'proof routes have distinct identifiers');
@@ -157,6 +169,10 @@ function selfTest(cfg){
     [{...cfg,bytes:{...cfg.bytes,scenario:cfg.bytes.original}},/pinned workbook bytes/],
     [{...cfg,data:{...cfg.data,scenario:cfg.data.scenario.replace('[26150,','[26100,')}},/cached values and formula digest/],
     [{...cfg,model:cfg.model.replace("!state.receiptsSupported","false")},/live balance\/gate result/],
+    [{...cfg,html:cfg.html.replace('href="../'+editableFile+'"','href="../'+books.original.file+'"')},/editable download must target/],
+    [{...cfg,editableBytes:cfg.bytes.original},/editable copy must not replace/],
+    [{...cfg,editableBytes:Buffer.from('not an XLSX')},/editable XLSX must be a native package/],
+    [{...cfg,html:cfg.html.replace('<option value="scenario"', '<option value="editable">Editable</option><option value="scenario"')},/only the two pinned viewer snapshots/],
   ];
   for(const [altered,failure] of failures) assert.throws(()=>verifyProof(altered),failure);
   return failures.length;
@@ -175,6 +191,7 @@ function cli(argv) {
   const text=(p)=>file(p).toString('utf8');
   const cfg={
     html:text('web/index.html'),controller:text('web/app.js'),model:text('web/model.js'),
+    editableBytes:file(editableFile),
     bytes:Object.fromEntries(Object.entries(books).map(([id,info])=>[id,file(info.file)])),
     data:Object.fromEntries(Object.entries(books).map(([id,info])=>[id,text('web/'+info.data)])),
     evidence:{adjustment:text('cutoff/PO_GL_RECONCILIATION.md'),hold:text('request-log.md')},

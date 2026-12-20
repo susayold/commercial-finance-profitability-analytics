@@ -133,7 +133,7 @@
         </div>
       </section>
       <section class="section" id="workbook" aria-labelledby="workbook-title">
-        <div class="section-intro"><p class="eyebrow" data-vi="DẤU VẾT KIỂM TRA">AUDIT TRAIL</p><h2 id="workbook-title" data-vi="Đối chiếu với Excel gốc.">Trace the numbers to Excel.</h2><p data-vi="Chọn tệp Excel và một ô để xem giá trị lưu và công thức gốc. Tải Excel để chỉnh sửa hoặc tính lại.">Choose a workbook and select a cell to see its saved value and original formula. Download Excel to edit or recalculate.</p></div>
+        <div class="section-intro"><p class="eyebrow" data-vi="DẤU VẾT KIỂM TRA">AUDIT TRAIL</p><h2 id="workbook-title" data-vi="Đối chiếu với Excel gốc.">Trace the numbers to Excel.</h2><p data-vi="Chọn một trong hai bản lưu và một ô để xem giá trị lưu và công thức gốc. Dùng bản Excel chỉnh sửa riêng để thử dữ liệu đầu vào.">Choose one of the two saved workbooks and a cell to see its stored value and original formula. Use the separate editable copy to test inputs in Excel.</p></div>
         <div class="panel workbook-panel">
           <div class="book-source">
             <div class="book-picker">
@@ -145,6 +145,9 @@
             </div>
             <a id="workbook-download" href="../NovaBite_FDD.xlsx" download data-vi="Tải XLSX đang xem">Download selected XLSX</a>
           </div>
+          <p class="workbook-mode"><a id="editable-copy-download" href="../NovaBite_FDD_Editable_Input_Sign_Checks.xlsx" download aria-describedby="editable-copy-help" data-vi="Tải Excel chỉnh sửa có kiểm tra đầu vào (tỷ VND)">Download editable Excel with input checks (VND bn)</a><br>
+            <span id="editable-copy-help" data-vi="Dùng tệp riêng này để thử dữ liệu trong Excel. Tệp không phải là một trong hai bản lưu đang xem hoặc tệp mô phỏng PO. RQ-05 vẫn mở; kết quả không phê duyệt thanh toán.">Use this separate file to test inputs in Excel. It is not either saved workbook in the viewer, and it is not the PO scenario. RQ-05 stays open; these checks do not authorize payment.</span>
+          </p>
           <div class="book-meta">
             <p><b id="sheet-count">8</b> <span data-vi="trang tính">sheets</span><span class="divider">|</span><b id="formula-count">986</b> <span data-vi="công thức gốc">authored formulas</span></p>
             <span class="viewer-status" data-vi="CHỈ ĐỌC">READ ONLY</span>
