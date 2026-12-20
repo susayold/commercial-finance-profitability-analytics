@@ -2,7 +2,7 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign, QoE evidence-reference and closing row-ID formulas.
+authors the NWC sign, QoE evidence-reference, closing date and row-ID formulas.
 The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
@@ -24,7 +24,9 @@ CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 CLOSING_PART = 'xl/worksheets/sheet7.xml'
-CLOSING_CELLS = ('F7',)
+CLOSING_CELLS = ('F6', 'F7')
+# Reviewed measurement_date for all ten rows of synthetic_closing_evidence.csv.
+CLOSING_SOURCE_CUTOFF = (2026, 1, 31)
 BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
@@ -91,6 +93,12 @@ def qoe_formula(a, guard):
 
 
 def closing_formula(address, guard):
+    if address == 'F6':
+        if not guard:
+            return 'IF(AND(COUNT(C6:D6)=2,C6=D6),"Aligned","MISMATCH")'
+        date = 'DATE(' + ','.join(map(str, CLOSING_SOURCE_CUTOFF)) + ')'
+        return (f'IF(AND(ISNUMBER(C6),ISNUMBER(D6),C6=D6),'
+                f'IF(C6={date},"Aligned","SOURCE DATE MISMATCH"),"MISMATCH")')
     assert address == 'F7'
     mapped = ','.join(
         f"'{sheet}'!{first[0]}{int(first[1:])+i}" + f'="{key}"'
@@ -159,12 +167,14 @@ def main():
         p.error('the two-column historical NWC formula declaration did not match')
     if text.count(ARCHIVED_QOE_TEST) != 1:
         p.error('the historical QoE evidence test did not match')
-    legacy = closing_formula('F7', False).replace("'", "\\'")
-    guarded = closing_formula('F7', True).replace("'", "\\'")
-    if text.count(legacy) != 1:
-        p.error('the historical closing ID test did not match')
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
-                .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST).replace(legacy, guarded))
+                .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST))
+    for address in CLOSING_CELLS:
+        legacy = closing_formula(address, False).replace("'", "\\'")
+        guarded = closing_formula(address, True).replace("'", "\\'")
+        if text.count(legacy) != 1:
+            p.error(f'the historical closing test at {address} did not match')
+        text = text.replace(legacy, guarded)
     node = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE')
     modules = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE_MODULES')
     if not node or not modules:
