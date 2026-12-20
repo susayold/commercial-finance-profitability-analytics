@@ -32,7 +32,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .sheet-nav {display:flex; flex-wrap:wrap; gap:4px; align-items:center;}
 .sheet {background:white; color:var(--navy); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;}
 .sheet[aria-pressed=true] {background:var(--navy); color:white; border-color:var(--navy);}
-.jumps {display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;}
+.jumps,.jump-group {display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;}
 .jumps label {font-weight:700;color:var(--muted);}
 .jumps input,.jumps select,.jumps button {border:1px solid #b7c8cf; border-radius:6px; background:white; color:var(--navy); height:33px; padding:4px 7px; font-size:12px;}
 .jumps input {width:170px; max-width:100%;}.jumps button {font-weight:700;}
@@ -99,14 +99,18 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <section id="viewer" aria-label="Read-only sheet viewer" hidden>
 <div class="toolbar">
 <nav id="sheet-nav" class="sheet-nav" aria-label="Workbook sheets"></nav>
-<form id="jump" class="jumps">
-<label for="preset">Go to</label><select id="preset"><option value="">Manager cells…</option>
+<div class="jumps">
+<form id="jump-preset" class="jump-group">
+<label for="preset">Manager cell</label><select id="preset" required><option value="">Choose a preset…</option>
 <optgroup label="CFO View"><option value="0:H10">Net sales, FY Outlook (H10)</option><option value="0:J12">EBITDA vs budget (J12)</option><option value="0:B16">Minimum cash (B16)</option><option value="0:M16">Facility alert (M16)</option></optgroup>
 <optgroup label="Finance"><option value="3:I45">June ending cash (I45)</option><option value="3:I47">June cash-floor gap (I47)</option><option value="3:J37">July opening revolver (J37)</option></optgroup>
 <optgroup label="Finance Input"><option value="5:G17">April Base DSO (G17)</option><option value="5:H21">May Base DIO (H21)</option><option value="5:I49">June Base cap (I49)</option><option value="5:J49">July Base cap (J49)</option></optgroup>
-</select>
+</select><button type="submit">Open preset</button>
+</form>
+<form id="jump" class="jump-group">
 <label for="address">Cell / reference</label><input id="address" placeholder="e.g. Commercial!D121" maxlength="80" autocomplete="off" spellcheck="false"><button>Open</button>
 </form>
+</div>
 </div>
 <div class="surface">
 <div class="grid-wrap" id="grid-wrap" aria-label="Scrollable workbook grid"></div>
@@ -469,13 +473,15 @@ el("jump").addEventListener("submit", e => {
   if (idx===active) choose(a,true,true);
   else loadSheet(idx,a);
 });
-el("preset").addEventListener("change", e => {
-  const match = /^(\d):([A-Z]+[1-9][0-9]*)$/.exec(e.target.value);
+el("jump-preset").addEventListener("submit", e => {
+  e.preventDefault();
+  const preset = el("preset");
+  const match = /^(\d):([A-Z]+[1-9][0-9]*)$/.exec(preset.value);
   if (!match) return;
   const idx = Number(match[1]);
   if (idx===active) choose(match[2],true,true);
   else loadSheet(idx,match[2]);
-  e.target.value = "";
+  preset.value = "";
 });
 function readBookmark(doc) {
   const params = new URLSearchParams(window.location.search);
