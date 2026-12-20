@@ -416,6 +416,42 @@ class Regression(unittest.TestCase):
         issue["at"] = "2026-02-01T00:30:00Z"
         self.assertEqual(calculate(self.f)["buyer"]["cash_payment"], 26070)
 
+    def test_internal_transfer_uses_each_locations_count_window(self):
+        source = self.f["lots"][0]
+        destination = copy.deepcopy(source)
+        destination.update(location="WH02", seller_units=0, counted_units=40)
+        destination["evidence"] = {key: value + "-WH02" for key, value in destination["evidence"].items()}
+        dispatch = event("CORE-TRANSFER-01-OUT", "09:00", -40)
+        receipt = event("CORE-TRANSFER-01-IN", "09:30", 40)
+        dispatch["evidence"] = receipt["evidence"] = "SIM-CORE-TRANSFER-01"
+        destination["post_close"] = [receipt]
+        self.f["lots"].append(destination)
+
+        def assert_close(raw_count):
+            result = calculate(self.f)
+            core = [row for row in result["lots"] if row["key"][:2] == ["CORE", "L1"]]
+            self.assertEqual(sum(row["counted_units"] for row in core), raw_count)
+            self.assertEqual([(row["key"][2], row["owned_units_at_cutoff"]) for row in core],
+                             [("WH01", 280), ("WH02", 0)])
+            self.assertEqual((result["seller"]["cash_payment"], result["buyer"]["cash_payment"], result["true_up"]),
+                             (26450, 26100, -350))
+
+        source["counted_units"] = 244
+        source["post_close"].append(dispatch)
+        assert_close(284)
+
+        # The transfer register still has both legs. The later dispatch does not belong
+        # in the origin's rollback when the origin was counted before it left.
+        source["count_at"] = "2026-02-01T08:30:00+07:00"
+        source["counted_units"] = 287
+        source_count = stamp(source, "count_at")
+        source["post_close"] = [row for row in source["post_close"] if stamp(row, "at") <= source_count]
+        assert_close(327)
+
+        receipt["at"] = "2026-02-01T05:00:01Z"  # One second after WH02's count.
+        with self.assertRaisesRegex(InvalidEvidence, r"CORE-TRANSFER-01-IN: movement outside"):
+            calculate(self.f)
+
     def test_close_cutoffs_must_match(self):
         self.f["buyer_cutoff"] = COUNT_AT
         with self.assertRaisesRegex(InvalidEvidence,"same cutoff"):
