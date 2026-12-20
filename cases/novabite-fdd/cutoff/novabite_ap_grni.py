@@ -233,6 +233,9 @@ def _calculate_match(request):
     if len(matches) != 1:
         raise InvalidEvidence("purchase must match exactly one disjoint stock lot and location")
     lot = matches[0]
+    # Title can pass before delivery, but this lot/location count is physical.
+    if receipt > stamp(lot, "count_at"):
+        raise InvalidEvidence("physical receipt is after the matched lot/location count")
     event_id = require_text(p,"warehouse_event_id")
     stock_event = [e for e in lot["post_close"] if e["id"] == event_id]
     raw_row = next(r for r in base["lots"] if r["key"] == lot_key)

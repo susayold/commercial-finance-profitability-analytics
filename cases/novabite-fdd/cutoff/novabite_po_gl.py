@@ -395,6 +395,30 @@ class Regression(unittest.TestCase):
         self.assertEqual(r["seller_cash_payment"],26450)
         self.assertEqual(r["verified_remittance_splits"],{"SIM-BANK-REMITTANCE-150":150})
 
+    def test_in_transit_receipt_must_be_no_later_than_its_own_physical_count(self):
+        for receipt_at in ("2026-02-01T08:45:00+07:00", "2026-02-01T05:00:00Z"):
+            with self.subTest(receipt_at=receipt_at):
+                f = deepcopy(self.f)
+                b = f["matched_purchases"][1]
+                b["physical_receipt_at"] = receipt_at
+                b["evidence"]["owned_in_transit"] = "SIM-BOL08"
+                # An earlier count of an unrelated lot is not a limit for PO B.
+                unrelated = next(row for row in f["closing"]["lots"] if row["sku"] == "NRV")
+                unrelated["count_at"] = "2026-02-01T08:00:00+07:00"
+                result = review(f)
+                self.assertEqual((result["status"], result["nwc_delta"],
+                                  result["buyer_cash_payment"], result["true_up"]),
+                                 ("RECONCILED_IN_TRAINING_ONLY", 50, 26150, -300))
+                self.assertEqual(result["detail"][1]["inventory_reason"], "OWNED_IN_TRANSIT")
+
+        b = self.f["matched_purchases"][1]
+        b["physical_receipt_at"] = "2026-02-01T05:00:01Z"  # WH01 count: 12:00:00 local time.
+        b["evidence"]["owned_in_transit"] = "SIM-BOL08"
+        result = review(self.f)
+        self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                          result["true_up"]), ("OPEN", None, None, None))
+        self.assertIn("physical receipt is after the matched lot/location count", result["exception"])
+
     def test_required_independent_proof_cannot_be_open(self):
         manifest = "population_manifest"
         paths = [
