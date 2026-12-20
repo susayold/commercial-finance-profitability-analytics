@@ -308,8 +308,8 @@ const reports = {
       ],
       [
         "Collection priority",
-        "VND 2.158bn of AR aged 61+ days (20%)",
-        "Approximately 45% of receivables are aged 31+ days. DSO is 38 days versus a 43-day guardrail. Prioritize the oldest balances and check payment promises before extending new credit."
+        "VND 2.158bn in the modeled AR 61+ bucket (20%)",
+        "About 45% is allocated to the 31+ buckets by assumption, not measured invoice age or days past due. DSO is 38 days versus a 43-day guardrail. Verify invoice due dates and receipts before setting collection or credit priorities."
       ],
       [
         "Inventory discipline",
@@ -330,7 +330,7 @@ const reports = {
     "actions": [
       [
         "AR Lead",
-        "Create weekly recovery plans for the 61+ day bucket.",
+        "Use modeled buckets to flag balances for review. Set weekly recovery plans only for verified overdue invoices.",
         "DSO ≤43 days; review unresolved customer promises and credit limits."
       ],
       [
