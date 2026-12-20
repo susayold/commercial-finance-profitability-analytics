@@ -2,7 +2,7 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign, QoE eligibility, closing date and row-ID formulas.
+authors the NWC sign, QoE eligibility, closing and indicative valuation checks.
 The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
@@ -24,7 +24,8 @@ CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 CLOSING_PART = 'xl/worksheets/sheet7.xml'
-CLOSING_CELLS = ('F6', 'F7')
+CLOSING_CELLS = ('F6', 'F7', 'C11', 'D25')
+MULTIPLE_NOT_MEANINGFUL = 'Multiple not meaningful'
 # Reviewed measurement_date for all ten rows of synthetic_closing_evidence.csv.
 CLOSING_SOURCE_CUTOFF = (2026, 1, 31)
 BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
@@ -99,6 +100,17 @@ def qoe_formula(a, guard):
 
 
 def closing_formula(address, guard):
+    if address == 'C11':
+        case = 'C9*C10'
+        if guard:
+            case = f'IF(C10>0,C9*C10,"{MULTIPLE_NOT_MEANINGFUL}")'
+        return f'IF(AND(COUNT(C9:C10)=2,C9>0),{case},"Input needed")'
+    if address == 'D25':
+        fallback = '"Input needed"'
+        if guard:
+            fallback = (f'IF(AND(COUNT(D23,D15)=2,$C$11="{MULTIPLE_NOT_MEANINGFUL}"),'
+                        '$C$11,"Input needed")')
+        return f'IF(COUNT(D23,D15,$C$11)=3,D23+($C$11-D15),{fallback})'
     if address == 'F6':
         if not guard:
             return 'IF(AND(COUNT(C6:D6)=2,C6=D6),"Aligned","MISMATCH")'
