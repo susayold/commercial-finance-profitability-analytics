@@ -54,6 +54,13 @@ eq(d.costResource.capexPortfolio.envelopeBn, p6.capexPortfolio.envelopeBn, 'P10-
 if (Math.abs(d.costResource.focusCapexProject.budgetBn - d.costResource.capexPortfolio.envelopeBn) < 1e-4) fail('P10-CAPEX-05 project budget must differ from portfolio envelope');
 const expectedPlan = p8.longRangeOutlook.filter((x) => x.scenario === 'BASE');
 if (JSON.stringify(d.plan.map((x) => [x.year, x.revenue, x.ebitda])) !== JSON.stringify(expectedPlan.map((x) => [x.year, x.revenue, x.ebitda]))) fail('P10-08 plan parity');
+// Same-unit bars on a common baseline must use one linear scale, not per-series multipliers.
+const planView = dashboardView.match(/<section\b[^>]*\bclassName="[^"]*\bp10-plan\b[^"]*"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+const sharedPlanScaler = dashboardView.match(/\bconst\s+(\w+)\s*=\s*\((\w+)\s*:\s*number\)\s*=>\s*\2\s*\/\s*planMaxBn\s*\*\s*[1-9]\d*\s*;/)?.[1];
+const planBarInputs = [...planView.matchAll(/\bheight\s*:\s*`\$\{([^}]+)\}px`/g)].map(([, expr]) => expr.replace(/\s/g, ''));
+if (!sharedPlanScaler || !planView.includes('VND bn on a shared scale') ||
+    JSON.stringify(planBarInputs) !== JSON.stringify([`${sharedPlanScaler}(x.revenue)`, `${sharedPlanScaler}(x.ebitda)`]))
+  fail('P10-08B FY2026–FY2028 revenue and EBITDA bars must share one VND bn scale');
 if (d.plan.some((x) => x.cash !== null) || d.planStatus.status !== 'WITHHELD_PENDING_OPENING_STATE_RECONCILIATION') fail('P10-09/P10-10 long-range cash must be withheld');
 for (const key of ['base','performanceTrend','commercial','profitability','costing','resources','cash','plan','forecastBacktest','controls','actions','linkQA']) if (!d.sources?.[key]) fail(`P10-11 source map missing ${key}`);
 const ids = ['REC-04','REC-05','REC-01','REC-06','REC-11'];
@@ -68,4 +75,4 @@ if (d.cashRoute !== '#cash') fail('P10-16 cashRoute');
 if (p9.gateA !== 'OPEN' || d.controls.find((x) => x.label === 'Live Gate A')?.status !== 'OPEN') fail('P10-17 live Gate A must remain OPEN');
 if (d.forecastBacktest?.status !== 'PASS' || d.forecastBacktest?.evidenceClass !== 'SIMULATED_HISTORICAL_BACKTEST' || d.forecastBacktest?.liveAccuracyClaimAllowed !== false) fail('P10-18 historical OOS evidence boundary');
 if (d.controls.find((x) => x.label === 'Historical OOS')?.status !== 'PASS') fail('P10-19 historical OOS control must PASS');
-console.log('PASS: Page 10 synthesis contract (19 checks)');
+console.log('PASS: Page 10 synthesis contract (20 checks)');
