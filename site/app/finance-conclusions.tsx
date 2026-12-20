@@ -304,7 +304,7 @@ const reports = {
       [
         "Cash tied up",
         "VND 13.337bn operating working capital",
-        "Receivables of VND 10.789bn and inventory of VND 8.753bn absorb VND 19.542bn before VND 6.205bn of supplier funding. Working-capital release is therefore a material management lever."
+        "At Dec-2025, planning receivables of VND 10.789bn plus inventory of VND 8.753bn less payables of VND 6.205bn give this closing balance, not FY2025 cash used or a cash-release target. The separate balance sheet and cash flow statement use different operating inputs."
       ],
       [
         "Collection priority",
