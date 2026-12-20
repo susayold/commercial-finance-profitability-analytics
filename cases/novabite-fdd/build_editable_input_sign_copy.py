@@ -2,7 +2,7 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign, QoE eligibility, closing and indicative valuation checks.
+authors the NWC sign, funded payoff, QoE, closing and valuation checks.
 The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
@@ -23,6 +23,8 @@ NS = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
+DEBT_PART = 'xl/worksheets/sheet6.xml'
+FUNDING_CELLS = ('D17', 'E17')
 CLOSING_PART = 'xl/worksheets/sheet7.xml'
 # The C15 declaration in the builder also authors D15.
 CLOSING_DECLARATIONS = ('F6', 'F7', 'C11', 'D25', 'C15')
@@ -75,6 +77,21 @@ def replace_formula(payload, address, new):
     replaced, n = re.subn(pattern, replace_cell, payload, flags=re.S)
     assert n == 1, address
     return replaced
+
+
+ARCHIVED_FUNDING_LINE = """ for(const [rr,ss] of [[17,11],[18,12],[20,13]])fx(nd,a+rr,'=IF(AND(COUNT('+a+ss+')=1,'+a+ss+'>=0),'+a+ss+',"Input needed")');"""
+GUARDED_FUNDING_LINE = """ for(const [rr,ss] of [[17,11],[18,12],[20,13]]){
+  if(rr===17)fx(nd,a+rr,'=IF(ISNUMBER('+a+ss+'),IF('+a+ss+'>=0,'+a+ss+',"Input needed"),"Input needed")');
+  else fx(nd,a+rr,'=IF(AND(COUNT('+a+ss+')=1,'+a+ss+'>=0),'+a+ss+',"Input needed")');
+ }"""
+
+
+def funded_formula(address, guard):
+    assert address in FUNDING_CELLS
+    source = address[0] + '11'
+    if not guard:
+        return f'IF(AND(COUNT({source})=1,{source}>=0),{source},"Input needed")'
+    return f'IF(ISNUMBER({source}),IF({source}>=0,{source},"Input needed"),"Input needed")'
 
 
 def historical_nwc(a):
@@ -138,6 +155,8 @@ def package(native_template, authored_xlsx, new_version):
     specs = [
         (PART, '04_NWC', CELLS, historical_nwc, guarded_nwc),
         (QOE_PART, '03_QoE', QOE_CELLS, lambda a: qoe_formula(a, False), lambda a: qoe_formula(a, True)),
+        (DEBT_PART, '05_NetDebt', FUNDING_CELLS, lambda a: funded_formula(a, False),
+         lambda a: funded_formula(a, True)),
         (CLOSING_PART, '06_Closing', CLOSING_CELLS, lambda a: closing_formula(a, False),
          lambda a: closing_formula(a, True)),
     ]
@@ -191,7 +210,10 @@ def main():
         p.error('the two-column historical NWC formula declaration did not match')
     if text.count(ARCHIVED_QOE_TEST) != 1 or text.count(ARCHIVED_QOE_EXCLUSION) != 1:
         p.error('the historical QoE declaration did not match')
+    if text.count(ARCHIVED_FUNDING_LINE) != 1:
+        p.error('the historical funded payoff declaration did not match')
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
+                .replace(ARCHIVED_FUNDING_LINE, GUARDED_FUNDING_LINE)
                 .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
                 .replace(ARCHIVED_QOE_EXCLUSION, GUARDED_QOE_EXCLUSION))
     for address in CLOSING_DECLARATIONS:
