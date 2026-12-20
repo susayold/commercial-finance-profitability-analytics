@@ -65,6 +65,18 @@ In a disposable copy, keep Base and three closed months. Change the April price 
 
 Compared with Base, the combined case adds VND 4.33m in sales but leaves VND 16.57m less April cash. The VND 19.68m increase in closing trade receivables is the main drag; incremental channel cost and cash tax explain the remainder of the bridge. Check Finance G10/G15/G41/G45 and G53, then verify Checks G17. None of the four scenarios draws in April. The spreadsheet-engine recalculation passed all four cases, left January–March and the April budget unchanged, and reproduced Base after resetting the inputs. This is simulated April forecast, not an actual or a claim about forecast accuracy; native Windows Excel was not tested. Later forecast months may change as April receivables roll forward.
 
+### April stress: unchanged earnings, different cash
+
+In a disposable workbook copy, keep `Control!C5` at `Base` and `Control!C6` at `3` (January–March closed). Change only `Finance Input!G17` (April DSO, days to collect) and `Finance Input!G25` (April DPO, days to pay). The revolver limit stays VND 22.00m and the cash floor stays VND 12.00m. Reset the inputs to 28/26 afterward.
+
+| April DSO / DPO (days) | Closing AR | Closing trade AP | Operating cash flow | Cash before draw | Revolver draw | Reported cash | Floor gap |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 28 / 26 (saved Base) | 46.30 | 75.53 | 21.55 | 47.71 | 0.00 | 47.71 | 0.00 |
+| 42 / 14 | 69.46 | 40.67 | -36.47 | -10.31 | 22.00 | 11.69 | 0.31 |
+| 42 / 34 | 69.46 | 98.78 | 21.64 | 47.80 | 0.00 | 47.80 | 0.00 |
+
+Amounts are in VND m. Table values are rounded; the working-capital and CFO bridge uses unrounded amounts. April EBITDA stays **7.96** and profit after tax stays **4.54** in all three cases. At 42/14, trade receivables plus inventory less trade payables rise **58.01** versus Base, reducing operating cash flow by the same amount. Trace `Finance!G53/G72`, `G23:G24` and `G41/G43/G45/G47`. All 12 months reconciled in the spreadsheet-engine replay, but the 42/14 case still has a cash gap. The 42/34 offset is a sensitivity, not a recommendation to defer payments. Confirm funding availability and supplier terms separately.
+
 ### Funding stress: distinguish available cash from the cash floor
 
 **Decision:** In the combined stress, June needs VND 12.84m of drawable financing to reach its VND 12.00m cash floor. A VND 10m line keeps raw cash positive but leaves a VND 2.84m shortfall. A zero line leaves negative raw cash, so the workbook withholds reported June cash and the subsequent unfinanced path. A balanced statement alone is not a funding decision.
