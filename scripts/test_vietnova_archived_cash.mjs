@@ -18,6 +18,8 @@ const originals = new Map([
   ...statements.map(name => `data/financial_statements/${name}.csv`),
   ...accounting.map(name => `data/accounting/${name}.csv`),
   'data/operating_inputs/debt.csv',
+  'data/operating_inputs/receivables.csv',
+  'data/operating_inputs/payables.csv',
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
 function change(source, period, updates, account) {
@@ -98,5 +100,30 @@ check('December matching BS and TB debt +1m with offsetting equity still fails t
   december(bs, { debt_closing_vnd: add(1_000_000), equity_opening_vnd: add(-1_000_000), equity_closing_vnd: add(-1_000_000) }),
   [tb, balancedTb],
 ], 1, /FAIL debt_export_balance_ties .*2025-12/);
+const attributionFailure = /FAIL cash_ar_movement_source [^\n]*2025-12[^\n]*\nFAIL cash_ap_movement_source [^\n]*2025-12/;
+check('December paired AR/AP changes keep net CFO but fail both source movements', [
+  december(cf, { change_ar_vnd: add(1_000_000), change_ap_vnd: add(1_000_000) }),
+], 1, attributionFailure);
+const cfLines = originals.get(cf).split(/\r?\n/);
+const arChangeColumn = cfLines[0].split(',').indexOf('change_ar_vnd');
+assert.ok(arChangeColumn >= 0);
+const arChange = period => BigInt(cfLines.find(line => line.startsWith(`${period},`)).split(',')[arChangeColumn]);
+const dateSubstitution = arChange('2025-11') - arChange('2025-12');
+assert.notEqual(dateSubstitution, 0n);
+check('November AR reused in December, offset in AP so net CFO is unchanged', [
+  december(cf, { change_ar_vnd: add(dateSubstitution), change_ap_vnd: add(dateSubstitution) }),
+], 1, attributionFailure);
+const arSource = 'data/operating_inputs/receivables.csv';
+const sourceLines = originals.get(arSource).split(/\r?\n/);
+const sourceMonthCol = sourceLines[0].split(',').indexOf('month');
+assert.ok(sourceMonthCol >= 0);
+const movedIndex = sourceLines.findIndex(line => line.split(',')[sourceMonthCol] === '2025-12-01');
+assert.ok(movedIndex > 0);
+const movedRow = sourceLines[movedIndex].split(',');
+movedRow[sourceMonthCol] = '2025-11-01';
+sourceLines[movedIndex] = movedRow.join(',');
+check('December source row moved to November is duplicate there and missing in December',
+  [[arSource, sourceLines.join('\n')]], 1,
+  /FAIL cash_ar_movement_source [^\n]*2025-11-01[^\n]*duplicate[^\n]*2025-12 \(missing or unexpected source key\)/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

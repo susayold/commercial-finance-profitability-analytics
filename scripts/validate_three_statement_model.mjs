@@ -76,6 +76,45 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
+/* Test the two reported working-capital legs separately: compensating AR/AP
+ * changes can leave reported CFO and cash unchanged. Use the same-month source
+ * closing less opening, not net cash receipts/payments or the separate TB tie. */
+for (const [leg, filename, keyField, expectedCount] of [
+  ['ar', 'receivables.csv', 'customer_id', 24], ['ap', 'payables.csv', 'supplier_id', 4],
+]) {
+  const file = path.join(ROOT, 'data', 'operating_inputs', filename);
+  const source = fs.existsSync(file) ? readCsv(file) : [];
+  const buckets = new Map(periods.map(period => [period, new Map()]));
+  const issues = new Set();
+  if (!fs.existsSync(file)) issues.add(`missing synthetic ${filename}`);
+  for (const row of source) {
+    const period = row.month?.slice(0, 7), key = row[keyField];
+    const bucket = buckets.get(period);
+    if (!bucket || row.month !== `${period}-01` || !key || key.trim() !== key || bucket.has(key)) {
+      issues.add(`${row.month || 'blank month'}/${key || 'blank key'} (invalid or duplicate source key)`);
+      continue;
+    }
+    const open = cents(row[`opening_${leg}`]), close = cents(row[`closing_${leg}`]);
+    if (open === null || close === null) issues.add(`${period}/${key} (invalid source amount)`);
+    bucket.set(key, open === null || close === null ? null : close - open);
+  }
+  const firstKeys = buckets.get(periods[0]) ?? new Map();
+  for (const [period, bucket] of buckets) {
+    if (bucket.size !== expectedCount || [...bucket.keys()].some(key => !firstKeys.has(key))) {
+      issues.add(`${period} (missing or unexpected source key)`);
+      continue;
+    }
+    const movements = [...bucket.values()];
+    if (movements.includes(null)) continue;
+    const reported = cents(cashByMonth.get(period)?.[`change_${leg}_vnd`]);
+    if (!cashNear(movements.reduce((total, movement) => total + movement, 0n), reported)) {
+      issues.add(`${period} (cash-flow attribution mismatch)`);
+    }
+  }
+  add(`cash_${leg}_movement_source`, cashGrainOk && !issues.size,
+    'archived synthetic same-month closing less opening vs separate cash-flow movement, within 1 VND'
+      + (issues.size ? `; ${[...issues].join(', ')}` : ''));
+}
 /* Archived synthetic financing only. Match each source facility and month to the
  * exports, not the stored DEBT_TIE/PASS rows and not the FY26/FY27 schedules. */
 const debtFile = path.join(ROOT, 'data', 'operating_inputs', 'debt.csv');
