@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Independent synthetic NovaBite AP/GRNI cutoff exercise.
 
-All amounts are integer VND millions. This separate fixture demonstrates a
+All amounts are integer VND millions. Optional amount_unit declarations on
+monetary records must be exactly 'VND million'. This separate fixture demonstrates a
 possible classification, not the cause of the live workbook's inventory delta.
 Requires the sibling novabite_inventory_close.py (also standard library).
 """
@@ -14,7 +15,8 @@ import sys
 import unittest
 
 from novabite_inventory_close import (
-    EVIDENCE_CLASS, InvalidEvidence, calculate, require_int, require_text, stamp, training_fixture,
+    AMOUNT_UNIT, EVIDENCE_CLASS, InvalidEvidence, calculate, require_amount_unit,
+    require_int, require_text, stamp, training_fixture,
 )
 
 def matched_fixture():
@@ -100,6 +102,7 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
     snapshot = purchase.get("snapshot")
     if not isinstance(snapshot, dict):
         raise InvalidEvidence("dated independent AP/GRNI snapshot missing")
+    require_amount_unit(snapshot, "AP/GRNI snapshot")
     snapshot_at = stamp(snapshot, "as_of")
     if snapshot_at <= cutoff:
         raise InvalidEvidence("AP/GRNI snapshot must be after the reference instant")
@@ -115,6 +118,7 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
     total_deposit = require_int(purchase, "paid_at_or_before_close")
     for row in settlements:
         movement_id = require_text(row, "id")
+        require_amount_unit(row, f"AP/GRNI posting {movement_id}")
         if movement_id in used:
             raise InvalidEvidence(f"duplicate AP/GRNI posting: {movement_id}")
         used.add(movement_id)
@@ -181,6 +185,7 @@ def _calculate_match(request):
         raise InvalidEvidence("expected a synthetic purchase record")
     if request.get("evidence_class") != EVIDENCE_CLASS:
         raise InvalidEvidence("synthetic purchase only")
+    require_amount_unit(request, "matched purchase request")
     closing = request.get("closing")
     if not isinstance(closing, dict):
         raise InvalidEvidence("base closing fixture missing")
@@ -194,6 +199,7 @@ def _calculate_match(request):
     p = request.get("purchase")
     if not isinstance(p,dict):
         raise InvalidEvidence("matched purchase line missing")
+    require_amount_unit(p, "matched purchase line")
     po_line = verify_evidence(p)
     approved_qoe = require_int(request, "assumed_historical_buyer_ebitda_vnd_m")
     qoe_proposals = request.get("qoe_close_adjustments")
@@ -280,6 +286,22 @@ def review_match(request):
 class Regression(unittest.TestCase):
     def setUp(self):
         self.f = matched_fixture()
+
+    def test_declared_amount_units_must_match_normalized_purchase(self):
+        legacy = review_match(self.f)
+        p = self.f["purchase"]
+        controls = [self.f, self.f["closing"]["buyer_other_close"], p, p["snapshot"], *p["post_close_ledger"]]
+        for control in controls:
+            control["amount_unit"] = AMOUNT_UNIT
+        self.assertEqual(review_match(self.f), legacy)
+        for control in controls:
+            for wrong in ("VND thousand", "", None):
+                with self.subTest(control=control.get("id", list(control)[:2]), amount_unit=wrong):
+                    control["amount_unit"] = wrong
+                    r = review_match(self.f)
+                    self.assertEqual((r["status"], r["buyer_cash_payment"], r["true_up"]), ("OPEN", None, None))
+                    self.assertIn("amount_unit", r["exception"])
+            control["amount_unit"] = AMOUNT_UNIT
 
     def test_matched_inventory_and_independent_grni_rollback(self):
         r = review_match(self.f)

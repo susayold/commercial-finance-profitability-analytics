@@ -2,6 +2,7 @@
 """NovaBite training fixture: independently classify closing inventory and compute the cash true-up.
 Units: individual items for quantity, integer VND millions for all amounts. Synthetic, not a ledger.
 Separate invented allocation, not evidence for the existing workbook inventory difference.
+Optional amount_unit declarations on monetary records must be exactly 'VND million'.
 Inventory-only shocks hold AP fixed unless a separate documented AP adjustment is supplied.
 Python 3.10+ standard library only. Try --emit-fixture, --fixture FILE, or --test.
 """
@@ -20,6 +21,7 @@ PORTFOLIO_NWC_POS = ("trade_receivable", "prepayments")
 PORTFOLIO_NWC_NEG = ("trade_payable", "operating_accruals")
 EVIDENCE_FIELDS = ("seller_book", "count", "ownership", "cost", "nrv")
 EVIDENCE_CLASS = "SYNTHETIC_FIXTURE"
+AMOUNT_UNIT = "VND million"
 
 def lot(sku, seller_units, counted_units, *, seller_reserve=0, nrv=10, unowned=0, post_close=None):
     return {
@@ -65,6 +67,12 @@ def require_text(record, key):
         raise InvalidEvidence(f"missing text/evidence: {key}")
     return value
 
+def require_amount_unit(record, context):
+    """An optional declaration describes normalized amounts, not source currency."""
+    if isinstance(record, dict) and "amount_unit" in record and record["amount_unit"] != AMOUNT_UNIT:
+        raise InvalidEvidence(f"{context}: amount_unit must be {AMOUNT_UNIT!r} for normalized numeric amounts")
+
+
 def require_int(record, key, *, signed=False):
     value = record.get(key)
     if type(value) is not int or (not signed and value < 0):
@@ -83,6 +91,7 @@ def stamp(record, key):
 
 def calculate_lot(row, cutoff, used_event_ids):
     name = tuple(require_text(row, k) for k in ("sku", "lot", "location"))
+    require_amount_unit(row, f"inventory lot {name}")
     evidence = row.get("evidence")
     if not isinstance(evidence, dict):
         raise InvalidEvidence(f"{name}: missing evidence map")
@@ -174,6 +183,9 @@ def close_other(data, inv, ev, peg):
 def calculate(fixture):
     if fixture.get("evidence_class") != EVIDENCE_CLASS:
         raise InvalidEvidence("use the calculator for explicitly synthetic fixtures only")
+    require_amount_unit(fixture, "base closing")
+    for key in ("seller_other_close", "buyer_other_close"):
+        require_amount_unit(fixture.get(key), key)
     require_text(fixture, "policy_id")
     if fixture.get("policy_status") != "APPROVED_FOR_TRAINING":
         raise InvalidEvidence("inventory policy is open; no supported settlement result")
@@ -201,7 +213,7 @@ def calculate(fixture):
         raise InvalidEvidence("closing price component changes do not reconcile")
     totals = {k: sum(r["impact"][k] for r in lots) for k in lots[0]["impact"]}
     return {
-        "evidence_class": EVIDENCE_CLASS, "amount_unit": "VND million", "cutoff": fixture["cutoff"],
+        "evidence_class": EVIDENCE_CLASS, "amount_unit": AMOUNT_UNIT, "cutoff": fixture["cutoff"],
         "inventory_classification": totals,
         "inventory_at_cutoff_quantity_effect": totals["raw_physical_count_at_later_date"] + totals["rollback_post_close_receipts_and_issues"],
         "inventory_change": buyer["inventory"] - seller["inventory"],
@@ -212,6 +224,22 @@ def calculate(fixture):
 class Regression(unittest.TestCase):
     def setUp(self):
         self.f = training_fixture()
+
+    def test_declared_amount_unit_matches_normalized_closing_and_lots(self):
+        legacy = calculate(self.f)
+        controls = [self.f, self.f["seller_other_close"], self.f["buyer_other_close"], *self.f["lots"]]
+        for control in controls:
+            control["amount_unit"] = AMOUNT_UNIT
+        self.assertEqual(calculate(self.f), legacy)
+        for control in controls:
+            for wrong in ("VND thousand", "", None):
+                with self.subTest(control=control.get("sku", list(control)[:2]), amount_unit=wrong):
+                    control["amount_unit"] = wrong
+                    with self.assertRaisesRegex(InvalidEvidence, "amount_unit"):
+                        calculate(self.f)
+            control["amount_unit"] = AMOUNT_UNIT
+        self.f["buyer_other_close"]["gross_cash"] = self.f["buyer_other_close"]["restricted_cash"]
+        self.assertEqual(calculate(self.f)["buyer"]["components"]["eligible_cash"], 0)
 
     def test_exact_release_totals(self):
         r = calculate(self.f)
