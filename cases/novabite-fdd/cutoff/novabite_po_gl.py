@@ -721,6 +721,39 @@ class Regression(unittest.TestCase):
         del self.f["matched_purchases"][0]["evidence"]["goods_receipt"]
         self.assert_open("goods_receipt")
 
+    def test_invoiced_grni_on_one_po_withholds_entire_batch(self):
+        a, b = self.f["matched_purchases"]
+        receipt_at = "2026-02-01T08:30:00+07:00"
+        a.update(title_passed_at=receipt_at, physical_receipt_at=receipt_at,
+                 invoice_status="CONFIRMED_UNBILLED_AT_SNAPSHOT", invoice_booked_at=None, invoice_value=None)
+        invoice = a["evidence"].pop("invoice")
+        a["evidence"]["unbilled_confirmation"] = "SIM-PO-A-UNBILLED-AT-SNAPSHOT"
+        a["snapshot"].update(ap=0, grni=100)
+        a["post_close_ledger"] = [{
+            "id": "SIM-GRNI-POST-CLOSE", "at": receipt_at, "kind": "RECEIPT_ACCRUAL",
+            "ap_delta": 0, "grni_delta": 100, "support": a["evidence"]["goods_receipt"],
+        }]
+        # PO A has no matching cash payment. Keep the independently tied PO B remittance.
+        m = self.f["population_manifest"]
+        for row in (self.f["independent_bank_remittances"][0], m["expected_bank_remittances"][0]):
+            row["bank_debit"] = 50
+        m["expected_remittance_applications"] = [
+            row for row in m["expected_remittance_applications"] if row["po_line_id"] == b["po_line_id"]]
+        supported = review(self.f)
+        self.assertEqual((supported["status"], supported["nwc_delta"], supported["buyer_cash_payment"],
+                          supported["true_up"], supported["detail"][1]["nwc_delta"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 50, 26150, -300, 50))
+
+        a.update(invoice_status="POSTED_BY_SNAPSHOT", invoice_booked_at="2026-01-31T22:00:00+07:00",
+                 invoice_value=100)
+        a["evidence"]["invoice"] = invoice
+        del a["evidence"]["unbilled_confirmation"]
+        blocked = review(self.f)
+        self.assertEqual((blocked["status"], blocked["nwc_delta"], blocked["buyer_cash_payment"],
+                          blocked["true_up"]), ("OPEN", None, None, None))
+        self.assertIn(a["po_line_id"], blocked["exception"])
+        self.assertIn("fully invoiced purchase cannot remain in GRNI", blocked["exception"])
+
     def test_renamed_GL_with_reused_underlying_evidence_line(self):
         g=deepcopy(self.f["closing_gl"][0])
         g["id"]+="-ALIAS"

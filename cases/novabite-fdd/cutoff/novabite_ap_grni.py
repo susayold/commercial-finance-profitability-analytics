@@ -161,6 +161,9 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
     expected_grni = outstanding_at_cutoff - expected_ap
     if (ap_at_close, grni_at_close) != (expected_ap, expected_grni):
         raise InvalidEvidence("independent AP/GRNI rollback does not match the same PO entitlement and invoice status")
+    # This scoped invoice covers the full PO line; none of it is still unbilled.
+    if posted_at is not None and snap_grni:
+        raise InvalidEvidence("fully invoiced purchase cannot remain in GRNI at the later snapshot")
     ap_run, grni_run = ap_at_close, grni_at_close
     order = {"RECEIPT_ACCRUAL": 0, "INVOICE_RECLASS": 1, "PAYMENT": 2}
     for _, kind, ap, grni in sorted(parsed, key=lambda r: (r[0], order[r[1]])):
@@ -507,6 +510,29 @@ class Regression(unittest.TestCase):
         r=review_match(self.f)
         self.assertEqual((r["inventory_reason"],r["inventory_delta"],r["purchase_liability"]["closing_grni"],
                           r["buyer_cash_payment"]),("POST_CLOSE_TITLE",0,0,26100))
+
+    def test_fully_invoiced_late_receipt_cannot_remain_in_grni(self):
+        p = self.f["purchase"]
+        p["title_passed_at"] = p["physical_receipt_at"] = "2026-02-01T08:30:00+07:00"
+        p["snapshot"].update(ap=0, grni=100)
+        receipt = {
+            "id": "SIM-GRNI-POST-CLOSE", "at": p["physical_receipt_at"], "kind": "RECEIPT_ACCRUAL",
+            "ap_delta": 0, "grni_delta": 100, "support": p["evidence"]["goods_receipt"],
+        }
+        for booking in ("2026-01-31T22:00:00+07:00", "2026-01-31T16:59:59Z"):
+            with self.subTest(invoice_booked_at=booking):
+                p.update(invoice_booked_at=booking, post_close_ledger=[receipt])
+                blocked = review_match(self.f)
+                self.assertEqual((blocked["status"], blocked["nwc_delta"], blocked["buyer_cash_payment"],
+                                  blocked["true_up"]), ("OPEN", None, None, None))
+                self.assertIn("fully invoiced purchase cannot remain in GRNI", blocked["exception"])
+
+        p.update(invoice_status="CONFIRMED_UNBILLED_AT_SNAPSHOT", invoice_booked_at=None, invoice_value=None)
+        p["evidence"]["unbilled_confirmation"] = "SIM-UNBILLED-AT-SNAPSHOT"
+        genuinely_unbilled = review_match(self.f)
+        self.assertEqual((genuinely_unbilled["status"], genuinely_unbilled["purchase_liability"]["observed_grni"],
+                          genuinely_unbilled["buyer_cash_payment"], genuinely_unbilled["true_up"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 100, 26100, -350))
 
     def test_lower_eligible_NRV_does_not_reduce_payable(self):
         self.f["closing"]["lots"][1]["buyer_nrv_per_unit"]=8
