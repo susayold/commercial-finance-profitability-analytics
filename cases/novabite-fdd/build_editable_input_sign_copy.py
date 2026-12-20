@@ -39,7 +39,7 @@ GUARDED_FORMULA_LINE = """ fx(nw,a+'36','=IF(AND(COUNTBLANK('+a+'30:'+a+'34)=0,'
 ARCHIVED_PEG_FORMULA_LINE = """ fx(nw,a+'37','=IF(COUNT($D$25)=1,$D$25,"Input needed")');"""
 GUARDED_PEG_FORMULA_LINE = """ fx(nw,a+'37','=IF(AND(COUNTBLANK($D$25)=0,TYPE($D$25)=1),$D$25,"Input needed")');"""
 ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
-GUARDED_QOE_TEST = """COUNT(E'+r+')=1,OR(TRIM(D'+r+')="SELLER",TRIM(D'+r+')="STANDALONE"),ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
+GUARDED_QOE_TEST = """COUNTBLANK(E'+r+')=0,TYPE(E'+r+')=1,OR(TRIM(D'+r+')="SELLER",TRIM(D'+r+')="STANDALONE"),ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
 ARCHIVED_QOE_EXCLUSION = "D'+r+'=\"BUYER SYNERGY\""
 # Fixed synthetic Q-05 buyer procurement savings never enter standalone EBITDA.
 GUARDED_QOE_EXCLUSION = """OR(ROW()=19,TRIM(B'+r+')="Q-05",TRIM(F'+r+')="SIM-Q05-SYNERGY",TRIM(D'+r+')="BUYER SYNERGY")"""
@@ -122,15 +122,17 @@ def guarded_nwc(a):
 
 def qoe_formula(a, guard):
     row = a[1:]
+    amount = f'COUNT(E{row})=1'
     proof = f'LEN(F{row})>0'
     excluded = f'D{row}="BUYER SYNERGY"'
     if guard:
+        amount = f'COUNTBLANK(E{row})=0,TYPE(E{row})=1'
         proof = (f'OR(TRIM(D{row})="SELLER",TRIM(D{row})="STANDALONE"),ISTEXT(F{row}),'
                  f'LEFT(UPPER(TRIM(F{row})),4)="SIM-",LEN(TRIM(F{row}))>4')
         excluded = (f'OR(ROW()=19,TRIM(B{row})="Q-05",TRIM(F{row})="SIM-Q05-SYNERGY",'
                     f'TRIM(D{row})="BUYER SYNERGY")')
     return (f'IF({excluded},0,IF(G{row}="ACCEPTED",'
-            f'IF(AND(COUNT(E{row})=1,{proof}),E{row},"Input needed"),'
+            f'IF(AND({amount},{proof}),E{row},"Input needed"),'
             f'IF(OR(G{row}="OPEN",G{row}="EXCLUDED"),0,"Input needed")))')
 
 
