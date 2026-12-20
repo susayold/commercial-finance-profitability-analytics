@@ -361,7 +361,7 @@ function loadSheet(i, target, focusTarget = true) {
 }
 el("grid-wrap").addEventListener("click", e => {
   const node = e.target.closest("td[data-cell]");
-  if(node) choose(node.dataset.cell,false,true);
+  if(node) choose(node.dataset.cell,true,true);
 });
 el("grid-wrap").addEventListener("keydown", e => {
   const node = e.target.closest("td[data-cell]");
