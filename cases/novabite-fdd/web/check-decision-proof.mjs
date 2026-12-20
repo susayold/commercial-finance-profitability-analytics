@@ -91,6 +91,30 @@ function verifyProof(cfg) {
   assert.equal(archived.original['01_Tracker'].C18[0],3,'original request count');
   assert.equal(archived.scenario['Cutoff scenario'].C5[0],'HOLD: RQ-05 OPEN','companion certificate state');
 
+  const bridgeRows = cfg.html.match(/<table class="bridge-table">([\s\S]*?)<\/table>/)?.[1] ?? '';
+  const impacts = [['E19',-300],['E18',50],['E17',-50],['E20',-50],['E23',-350]];
+  const closing = archived.original['06_Closing'];
+  assert.equal(anchors(bridgeRows).length,impacts.length,'bridge must offer all five workbook proofs');
+  const actualRows = [...bridgeRows.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(m=>m[1]).filter(row=>row.includes('class="number"')&&row.includes('scope="row"'));
+  const displayAmount = (value) => value < 0 ? '−'+(-value) : '+'+value;
+  for (const [i,[cell,vndM]] of impacts.entries()) {
+    const row=actualRows[i] ?? '';
+    const [link]=anchors(row);
+    const href=link?.get('href')?.replaceAll('&amp;','&') ?? '';
+    const target=new URL(href,localPage);
+    const expected=new URL('?' + new URLSearchParams({workbook:'original',sheet:'06_Closing',cell,snapshot:books.original.workbookSha}) + '#workbook', localPage);
+    assert.equal(link?.get('data-bridge-cell'),cell,'bridge exact cell order');
+    assert.equal(target.href,expected.href,'bridge exact pinned workbook link');
+    assert.equal(link.get('target'),'_blank','bridge proof must not reset live what-if on the current page');
+    assert.ok(link.get('rel')?.split(/\s+/).includes('noopener'),'bridge proof must use a separate tab');
+    assert.ok(row.includes('>'+displayAmount(vndM)+'</a>'),'bridge display sign and VND million must match the source');
+    const [raw, formula]=closing[cell];
+    assert.equal(Math.round(raw*1000),vndM,'bridge workbook cached VND bn must convert to displayed VND million');
+    const excelRow=cell.slice(1);
+    assert.ok(formula.includes('D'+excelRow+'-C'+excelRow),'bridge workbook must subtract the same seller row from the buyer row');
+  }
+  assert.deepEqual([closing.C31[0],closing.D31[0]],[4,4],'bridge eligible cash and CapEx changes offset in net debt');
+  assert.equal(impacts.slice(0,-1).reduce((sum,[,impact])=>sum+impact,0),impacts.at(-1)[1],'bridge components must tie to total');
   const links = anchors(cfg.html);
   assert.ok(links.some(a => a.get('href')==='#manager-review'),'decision entry must reach proof panel');
   const editable = links.filter(a => a.get('id')==='editable-copy-download');
@@ -168,6 +192,9 @@ function verifyProof(cfg) {
 
 function selfTest(cfg){
   const failures=[
+    [{...cfg,html:cfg.html.replace('cell=E19&amp;snapshot=','cell=E29&amp;snapshot=')},/bridge exact pinned workbook link/],
+    [{...cfg,html:cfg.html.replace('cell=E18&amp;snapshot=0e8','cell=E18&amp;snapshot=1e8')},/bridge exact pinned workbook link/],
+    [{...cfg,html:cfg.html.replace('>+50</a>','>−50</a>')},/bridge display sign/],
     [{...cfg,html:cfg.html.replace('cell=D23#workbook','cell=D24#workbook')},/wrong proof worksheet cell/],
     [{...cfg,html:cfg.html.replace('id="formula-selection" tabindex="-1"','id="formula-selection"')},/keyboard focus/],
     [{...cfg,controller:cfg.controller.replace("$('formula-selection').scrollIntoView(","$('workbook').scrollIntoView(")},/reveal the proof inspector itself/],
