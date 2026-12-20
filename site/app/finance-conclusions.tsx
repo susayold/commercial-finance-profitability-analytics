@@ -318,8 +318,8 @@ const reports = {
       ],
       [
         "Supplier funding",
-        "VND 0.931bn overdue AP (15%)",
-        "DPO is 30 days, with overdue AP below the 20% escalation trigger. Preserve supplier relationships and optimize agreed terms rather than simply delaying payment."
+        "VND 0.931bn modeled overdue AP (15%)",
+        "DPO is 30 days, but the fixed 15% assumption cannot clear the 20% escalation threshold. Verify supplier invoice due dates and cleared payments before deciding whether to escalate or change payment timing."
       ],
       [
         "Stress outcome",
