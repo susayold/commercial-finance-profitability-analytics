@@ -171,8 +171,8 @@ const reports = {
       ],
       [
         "Concentration",
-        "28.6% top-five sales share · 30.9% top-five value share",
-        "The two rankings are not interchangeable. Monitor exposure to large customers separately from dependence on accounts creating the highest after-WC value."
+        "28.6% top-five gross sales share · 30.9% top-five after-WC contribution share",
+        "Track gross-sales concentration separately from after-WC contribution in these 24 modeled accounts. Neither ranking measures credit exposure; use a separate receivables ranking for credit and collection reviews."
       ],
       [
         "Strategic accounts",
