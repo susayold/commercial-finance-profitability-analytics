@@ -192,6 +192,9 @@ def reconcile(request):
         seen_liabilities.add(liability)
         if stamp(g,"as_of") != cutoff:
             raise InvalidEvidence(f"GL line {line_id} uses a different cutoff")
+        # Undated expected rows already inherit the checked population manifest date.
+        if "as_of" in e and stamp(e,"as_of") != cutoff:
+            raise InvalidEvidence(f"independent GL line {line_id} uses a different cutoff")
         bucket = record_key(g,"bucket")
         if bucket not in BUCKETS:
             raise InvalidEvidence(f"unclassified GL balance {line_id}: {bucket}")
@@ -699,6 +702,20 @@ class Regression(unittest.TestCase):
     def test_cross_cutoff_open(self):
         self.f["closing_gl"][0]["as_of"]="2026-02-01T08:00:00+07:00"
         self.assert_open("different cutoff")
+
+    def test_independent_gl_row_date_cannot_conflict_with_manifest_cutoff(self):
+        legacy = review(self.f)
+        expected = self.f["population_manifest"]["expected_gl_lines"][0]
+        expected["as_of"] = "2026-01-31T16:59:59Z"
+        self.assertEqual(review(self.f), legacy)
+        for date, diagnostic in (
+            ("2026-02-01T23:59:59+07:00", "independent GL line"),
+            ("2026-01-31T16:59:58Z", "independent GL line"),
+            (None, "as_of"),
+        ):
+            with self.subTest(as_of=date):
+                expected["as_of"] = date
+                self.assert_open(diagnostic)
 
     def test_missing_supported_GRN_withholds_price_for_batch(self):
         del self.f["matched_purchases"][0]["evidence"]["goods_receipt"]
