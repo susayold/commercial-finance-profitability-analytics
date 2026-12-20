@@ -18,7 +18,7 @@ export const page1Data = {
     body: 'Maintain the Base case while profitability and cash-conversion guardrails remain intact; escalate to downside actions when operating thresholds are breached.',
   },
   actions: [
-    { id: 'REC-01', title: 'Reallocate promotion budget', icon: 'tag', owner: 'Commercial Finance', anchor: 'VND 4.35bn fixed budget envelope; VND 55m modeled incremental contribution', guardrail: 'ROI ≥ 25%; CM% ≥ 25%', review: 'Next monthly close', evidence: 'SIMULATED_DERIVED' },
+    { id: 'REC-01', title: 'Review proposed promotion reallocation', icon: 'tag', owner: 'Commercial Finance', anchor: 'VND 4.35bn fixed envelope; VND 55m modeled for the full proposal', guardrail: 'Hold the proposed VND 100m Modern Trade increase (24.71% channel CM). Require promotion ROI ≥ 25% and channel CM ≥ 25% before releasing increases.', review: 'Next monthly close', evidence: 'SIMULATED_DERIVED' },
     { id: 'REC-02', title: 'Stop negative promotions', icon: 'stop', owner: 'Revenue Growth Manager', anchor: '4 negative-contribution cases', guardrail: 'ROI ≥ 25%', review: 'Post-promotion review', evidence: 'SIMULATED_DERIVED' },
     { id: 'REC-04', title: 'Collect overdue accounts', icon: 'user', owner: 'AR Lead', anchor: 'CCC Base 54d vs Downside 68d', guardrail: 'DSO ≤ Base + 5 days', review: 'Weekly cash call', evidence: 'PROXY_DERIVED' },
     { id: 'REC-05', title: 'Reduce slow-SKU inventory', icon: 'box', owner: 'Supply-chain Finance', anchor: 'Downside CCC deterioration = +14 days', guardrail: 'Service level ≥ 95%', review: 'Weekly S&OP', evidence: 'PROXY_DERIVED' },

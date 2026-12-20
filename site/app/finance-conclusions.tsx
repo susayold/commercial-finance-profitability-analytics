@@ -30,7 +30,7 @@ const reports = {
       [
         "Capital allocation",
         "VND 4.35bn fixed promotion budget",
-        "Reallocation is modeled to produce VND 55m incremental contribution without raising the total budget. This is a targeted improvement hypothesis; realized value must be checked after execution."
+        "The VND 55m modeled incremental contribution assumes the full fixed-budget proposal, including the VND 100m Modern Trade increase. Modern Trade’s 24.71% channel CM misses the 25% hurdle; VND 55m is not an estimate for a revised allocation that withholds the increase."
       ]
     ],
     "actions": [
@@ -41,8 +41,8 @@ const reports = {
       ],
       [
         "Commercial Finance",
-        "Reallocate promotion spend and stop value-destructive campaigns.",
-        "ROI and contribution margin ≥25%; review at monthly close."
+        "Review the proposed allocation. Hold the Modern Trade increase and stop negative-contribution campaigns.",
+        "Release increases only after promotion ROI and channel CM both reach 25%; review at monthly close."
       ],
       [
         "AR / Supply-chain Finance",
