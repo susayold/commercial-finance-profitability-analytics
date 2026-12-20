@@ -61,14 +61,17 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .inspect dd {min-height:20px; user-select:text; white-space:pre-wrap; overflow-wrap:anywhere;}
 .inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
 .inspect .formula {background:#edf3f4; padding:7px; border-radius:5px; max-height:181px; overflow:auto;}
+.formula-label {display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;}
+.formula-label button:disabled {opacity:.6;}
+.inspect .formula-status {min-height:0; margin-top:5px; color:var(--muted); font-size:11px;}
 .tip,.about {color:var(--muted); margin-top:9px; font-size:12px;}
 .reference {margin-top:10px; padding-top:9px; border-top:1px solid var(--line);}
 .reference label {display:block; margin-bottom:5px; color:var(--navy); font-size:11px; font-weight:800;}
 .reference-row {display:flex; gap:6px; align-items:center;}
 .reference input {min-width:0; width:100%; padding:6px; border:1px solid #b7c8cf; border-radius:5px; color:var(--ink); background:#f8faf9; font:12px/1.3 ui-monospace,Consolas,monospace;}
-.reference button {flex:none; padding:6px 8px; border:1px solid #9eb2b9; border-radius:5px; background:#fff; color:var(--navy); font-size:12px; font-weight:700;}
-.reference button:hover:not([aria-disabled=true]) {background:var(--mint);}
-.reference button[aria-disabled=true] {cursor:wait;}
+.reference button,.formula-label button {flex:none; padding:6px 8px; border:1px solid #9eb2b9; border-radius:5px; background:#fff; color:var(--navy); font-size:12px; font-weight:700;}
+.reference button:hover:not([aria-disabled=true]),.formula-label button:enabled:hover:not([aria-disabled=true]) {background:var(--mint);}
+.reference button[aria-disabled=true],.formula-label button[aria-disabled=true] {cursor:wait;}
 .reference-help,.reference-status {margin-top:5px; color:var(--muted); font-size:11px;}
 .reference-status:empty {margin-top:0;}
 .about {padding-bottom:18px;}
@@ -113,7 +116,8 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <dl>
 <dt>Formatted view</dt><dd id="shown"></dd>
 <dt>Raw saved value</dt><dd id="raw" class="mono"></dd>
-<dt>Formula (from Excel)</dt><dd id="formula" class="mono formula"></dd>
+<dt class="formula-label"><span>Formula (from Excel)</span><button type="button" id="copy-formula" aria-controls="formula" disabled>Copy formula</button></dt><dd id="formula" class="mono formula" tabindex="-1"></dd>
+<dd class="formula-status" id="formula-status" role="status"></dd>
 <dt>Number format</dt><dd id="mask" class="mono"></dd>
 </dl>
 <div class="reference">
@@ -229,6 +233,40 @@ el("copy-reference").addEventListener("click", async () => {
     button.removeAttribute("aria-disabled");
   }
 });
+el("copy-formula").addEventListener("click", async () => {
+  const button = el("copy-formula");
+  if (button.disabled || copyPending) return;
+  const box = el("formula");
+  const status = el("formula-status");
+  const value = box.textContent;
+  const ref = el("cell-reference").value;
+  const revision = referenceRevision;
+  copyPending = true;
+  button.setAttribute("aria-disabled","true");
+  status.textContent = "";
+  try {
+    if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(value);
+    if (revision === referenceRevision) status.textContent = "Formula copied for "+ref+".";
+  } catch {
+    if (revision === referenceRevision) {
+      const selectedText = window.getSelection();
+      if (!selectedText) {
+        status.textContent = "Clipboard unavailable. Select and copy the formula manually.";
+      } else {
+        box.focus({preventScroll:true});
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        selectedText.removeAllRanges();
+        selectedText.addRange(range);
+        status.textContent = "Formula selected. Press Ctrl+C or Command+C to copy.";
+      }
+    }
+  } finally {
+    copyPending = false;
+    button.removeAttribute("aria-disabled");
+  }
+});
 // Use saved worksheet labels for the B / Marketplace monthly money block only.
 // Units, per-unit prices and rates in the surrounding input rows are not VND millions.
 function commercialEvidence(a) {
@@ -280,6 +318,8 @@ function inspect(a) {
     const formulaBox = el("formula");
     formulaBox.textContent = formula === null ? "(no formula)" : "="+formula;
     formulaBox.scrollTop = 0;
+    el("copy-formula").disabled = formula === null;
+    el("formula-status").textContent = "";
   }
   el("mask").textContent = snapshot.formats[format] || "General";
 }
