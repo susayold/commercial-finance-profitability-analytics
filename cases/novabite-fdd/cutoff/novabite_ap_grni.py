@@ -205,8 +205,18 @@ def _calculate_match(request):
     qoe_proposals = request.get("qoe_close_adjustments")
     if not isinstance(qoe_proposals, list) or any(not isinstance(item,dict) for item in qoe_proposals):
         raise InvalidEvidence("separate QoE workstream is not identified")
-    if any(a.get("po_line_id") == po_line and a.get("status") == "ACCEPTED" for a in qoe_proposals):
-        raise InvalidEvidence("this same closing inventory/payable issue cannot be an accepted QoE adjustment without a separate historical expense bridge")
+    for proposal in qoe_proposals:
+        proposed_po = proposal.get("po_line_id")
+        if not isinstance(proposed_po, str) or proposed_po.strip() != po_line.strip():
+            continue
+        # Identify a possible match without silently repairing the supporting join.
+        if proposed_po != po_line or proposed_po != proposed_po.strip():
+            raise InvalidEvidence("same-PO QoE evidence requires the exact PO line ID without outer whitespace")
+        status = proposal.get("status")
+        if status not in ("ACCEPTED", "OPEN", "EXCLUDED"):
+            raise InvalidEvidence("same-PO QoE evidence requires an explicit ACCEPTED, OPEN or EXCLUDED decision")
+        if status == "ACCEPTED":
+            raise InvalidEvidence("this same closing inventory/payable issue cannot be an accepted QoE adjustment without a separate historical expense bridge")
 
     cutoff = stamp(closing,"cutoff")
     title = stamp(p,"title_passed_at")
@@ -491,6 +501,27 @@ class Regression(unittest.TestCase):
                 change(f)
                 r=review_match(f)
                 self.assertEqual((r["status"],r["buyer_cash_payment"]),("OPEN",None))
+
+    def test_malformed_same_po_qoe_evidence_cannot_restore_price(self):
+        po = self.f["purchase"]["po_line_id"]
+        for identity, status, reason in (
+            (" " + po + " ", "ACCEPTED", "exact PO line ID"),
+            (po, " ACCEPTED ", "explicit ACCEPTED, OPEN or EXCLUDED"),
+            (po, "accepted", "explicit ACCEPTED, OPEN or EXCLUDED"),
+            (po, None, "explicit ACCEPTED, OPEN or EXCLUDED"),
+        ):
+            with self.subTest(identity=identity, status=status):
+                self.f["qoe_close_adjustments"] = [{"po_line_id":identity, "status":status}]
+                r = review_match(self.f)
+                self.assertEqual((r["status"],r["buyer_cash_payment"],r["true_up"]),("OPEN",None,None))
+                self.assertIn(reason,r["exception"])
+        for identity, status in ((po,"OPEN"),(po,"EXCLUDED"),("SIM-SEPARATE-HISTORICAL-PO","ACCEPTED")):
+            with self.subTest(identity=identity, status=status):
+                self.f["qoe_close_adjustments"] = [{"po_line_id":identity, "status":status}]
+                r = review_match(self.f)
+                self.assertEqual((r["status"],r["buyer_cash_payment"],r["true_up"],
+                                  r["historical_buyer_ebitda_unchanged"]),
+                                 ("RECONCILED_IN_TRAINING_ONLY",26100,-350,3650))
 
     def test_no_automatic_qoe_double_count(self):
         self.f["qoe_close_adjustments"].append({
