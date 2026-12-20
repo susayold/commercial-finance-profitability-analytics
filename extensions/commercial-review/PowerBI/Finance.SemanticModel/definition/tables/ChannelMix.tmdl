@@ -1,0 +1,59 @@
+table ChannelMix
+
+	measure 'Channel sales' = SUM('ChannelMix'[Value1])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Channel cost' = SUM('ChannelMix'[Value2])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Cost to serve' = SUM('ChannelMix'[Value3])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Trade spend' = SUM('ChannelMix'[Value4])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Channel CM' = SUM('ChannelMix'[Value5])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Gap to target' = SUM('ChannelMix'[Value6])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	column Axis
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Axis
+
+	column Value1
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value1
+
+	column Value2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value2
+
+	column Value3
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value3
+
+	column Value4
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value4
+
+	column Value5
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value5
+
+	column Value6
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value6
+
+	partition ChannelMix = m
+		mode: import
+		source =
+				#table(type table [Axis = text, Value1 = number, Value2 = number, Value3 = number, Value4 = number, Value5 = number, Value6 = number], {{"Marketplace", 15996.065, 11683.31969664, 2291.7672949899998, 505.07768194, 1515.9003264300002, -2483.11592357}, {"D2C", 7903.68, 5094.769152, 756.19577998, 237.33388799000002, 1815.38118003, -160.53881997000002}, {"Modern Trade", 20367.27, 13246.3997952, 1215.57600723, 873.45004026, 5031.844157310001, -59.97334268999958}, {"General Trade", 26634.09, 17322.2151168, 1310.23485837, 806.93521923, 7194.7048056, 536.1823056000004}, {"Wholesale", 9209.376, 6113.7229824, 312.16548244, 284.8006656, 2498.68686956, 196.34286955999997}})

@@ -1,5 +1,7 @@
 # Commercial Finance & FP&A Portfolio
 
+**[FP&A • VietNova — Excel, Power BI & analysis](extensions/commercial-review/README.md)**
+
 Recruiter-ready Commercial Finance / Financial Planning & Analysis (FP&A) case built around a fictional Vietnam FMCG company, **VietNova Consumer JSC**.
 
 The project demonstrates how a Finance Analyst can move from controlled operating data to reconciled financial outputs, explain performance drivers, test forecast/scenario assumptions, convert findings into management decisions, and preserve an auditable evidence boundary.

@@ -1,0 +1,9 @@
+# VietNova • FY2026 planning extension
+
+[Excel model](VietNova-FPandA.xlsx) · [PDF](dashboard.pdf) · [Planning memo](decision-03.pdf) · [Power BI](PowerBI/Finance.pbip) · [Interactive channel review](index.html)
+
+Open Drivers C5 and change BASE to PROMO. Additional Marketplace demand does not offset the margin loss on existing units. Inspect [the 48 price-volume tests](price-sensitivity.csv) and [channel model](channel-economics.xlsx). Select COMBINED to see the financing gap under late receipts and higher purchases. Four KPI sparklines track monthly trends on Board.
+
+The FY2025 [OPEX bridge](opex-bridge.xlsx) reconciles a VND 496.179349m difference in simulated records. [Earlier display differences](exceptions.csv) are retained. [11 scenarios × 12 months × 8 metrics](excel-tieout.csv) were reconciled with the planning engine. Numbers are simulated. This optional extension sits outside the frozen FY2025 release. Gate A remains open.
+
+Download the complete PowerBI directory and refresh in Power BI Desktop. Seven pages use embedded snapshots. Run build.py in this checkout to rebuild the interactive HTML only.

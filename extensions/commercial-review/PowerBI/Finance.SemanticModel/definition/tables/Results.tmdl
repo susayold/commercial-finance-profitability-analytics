@@ -1,0 +1,59 @@
+table Results
+
+	measure 'Net sales' = SUM('Results'[Value1])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Contribution' = SUM('Results'[Value2])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Net income' = SUM('Results'[Value3])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Operating cash' = SUM('Results'[Value4])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Operating costs' = SUM('Results'[Value5])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Interest expense' = SUM('Results'[Value6])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	column Axis
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Axis
+
+	column Value1
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value1
+
+	column Value2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value2
+
+	column Value3
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value3
+
+	column Value4
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value4
+
+	column Value5
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value5
+
+	column Value6
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value6
+
+	partition Results = m
+		mode: import
+		source =
+				#table(type table [Axis = text, Value1 = number, Value2 = number, Value3 = number, Value4 = number, Value5 = number, Value6 = number], {{"01", 6521.28624, 1499.9971134489, 160.4659206813, 528.3058804788, 1133.081379264, 46.3333333333}, {"02", 6492.43728, 1519.3619715888, 169.7946056913, 3735.7702061157, 1141.452047808, 45.6666666667}, {"03", 6658.6752, 1430.6153287006, 73.3438991845, 1377.632412433, 1173.93545472, 45.0}, {"04", 6871.16088, 1495.0299236165, 90.0396957146, -190.9972221189, 1218.14697064, 44.3333333333}, {"05", 6845.40288, 1559.9087055775, 169.2704356087, 101.4240431651, 1184.6539944, 43.6666666667}, {"06", 6812.43264, 1526.3770562738, 145.8988655758, 386.2197174456, 1181.003474304, 43.0}, {"07", 6812.43264, 1526.3602040078, 117.6315384297, 236.6099979947, 1216.9874476373, 42.3333333333}, {"08", 7066.55016, 1619.0673236056, 156.0512681566, 223.1262176667, 1262.3365717432, 41.6666666667}, {"09", 7275.66408, 1611.4653658084, 134.5883243267, 47.7209855735, 1282.2299604, 41.0}, {"10", 7700.97132, 1760.0227530615, 195.3156126844, -51.5997444538, 1355.5449038727, 40.3333333333}, {"11", 8263.44396, 1354.4753384845, -258.7959946488, -576.0168094784, 1453.6046664667, 39.6666666667}, {"12", 8938.0805555556, 1963.6914472894, 151.6701010315, -859.0212917693, 1615.103821, 39.0}})

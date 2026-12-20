@@ -1,0 +1,59 @@
+table Benchmarks
+
+	measure 'Average WAPE' = SELECTEDVALUE('Benchmarks'[Value1])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Seasonal WAPE' = SELECTEDVALUE('Benchmarks'[Value2])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Trend WAPE' = SELECTEDVALUE('Benchmarks'[Value3])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Average bias' = SELECTEDVALUE('Benchmarks'[Value4])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Seasonal bias' = SELECTEDVALUE('Benchmarks'[Value5])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	measure 'Trend bias' = SELECTEDVALUE('Benchmarks'[Value6])
+		formatString: #,##0.00;(#,##0.00);0.00
+
+	column Axis
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Axis
+
+	column Value1
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value1
+
+	column Value2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value2
+
+	column Value3
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value3
+
+	column Value4
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value4
+
+	column Value5
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value5
+
+	column Value6
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value6
+
+	partition Benchmarks = m
+		mode: import
+		source =
+				#table(type table [Axis = text, Value1 = number, Value2 = number, Value3 = number, Value4 = number, Value5 = number, Value6 = number], {{"01 tháng", 7.263408289999999, 12.44773557, 9.2394198, -151.4772083333, -784.5204583333, -27.1689760101}, {"03 tháng", 8.74317513, 12.24791323, 11.1068344, -320.9156060606, -783.3584090909, -33.1246680441}, {"06 tháng", 10.688963919999999, 11.98737416, 10.97827218, -498.2952982456, -781.5943157895, 77.693275549}})
