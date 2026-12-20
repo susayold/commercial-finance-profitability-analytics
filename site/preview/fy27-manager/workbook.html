@@ -295,6 +295,33 @@ function commercialEvidence(a) {
   }
   return basis ? [group,month,basis,"VND millions"].join(" · ") : "";
 }
+// Finance Input mixes days, percentage rates, and VND millions under reused formats and row captions.
+const financeInputDrivers = [
+  [16,"DSO từ doanh số bán chịu","Days sales outstanding (DSO)","days"],
+  [20,"DIO từ giá vốn đủ điều kiện","Days inventory outstanding (DIO)","days"],
+  [24,"DPO từ mua hàng chịu","Days payable outstanding (DPO)","days"],
+  [48,"Hạn mức quay vòng cam kết","Committed revolver limit","VND millions"],
+];
+function financeInputEvidence(a,data) {
+  if (sheet.name !== "Finance Input" || data?.[1] !== "n" || data[3] === null || data[3] === "") return "";
+  const coordinate = /^([D-O])([1-9][0-9]?)$/.exec(a);
+  if (!coordinate) return "";
+  const [,column,rowText] = coordinate;
+  const row = Number(rowText);
+  const driver = financeInputDrivers.find(([heading]) => row >= heading && row <= heading + 3);
+  if (!driver) return "";
+  const [heading,source,metric,unit] = driver;
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const month = saved(column+"7");
+  if (!/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) || saved("B"+heading) !== source) return "";
+  const scenario = saved("B"+row);
+  if (row !== heading && scenario !== ["Base","Upside","Downside"][row-heading-1]) return "";
+  if (unit === "VND millions") {
+    const guide = snapshot.sheets.find(s => s.name === "Start Here");
+    if (!cellDisplay(guide?.cells.find(cell => cell[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
+  }
+  return [metric,month,row === heading ? "Selected scenario" : scenario+" input",unit].join(" · ");
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -310,7 +337,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
