@@ -104,7 +104,7 @@ def calculate_lot(row, cutoff, used_event_ids):
         raise InvalidEvidence(f"{name}: provide movement list even when empty")
     net_after = 0
     for event in steps:
-        event_id = require_text(event, "id")
+        event_id = require_text(event, "id").strip()
         if event_id in used_event_ids:
             raise InvalidEvidence(f"duplicate inventory movement: {event_id}")
         used_event_ids.add(event_id)
@@ -293,6 +293,19 @@ class Regression(unittest.TestCase):
         self.f["lots"][1]["post_close"].append(copy.deepcopy(self.f["lots"][1]["post_close"][0]))
         with self.assertRaisesRegex(InvalidEvidence,"duplicate inventory movement"):
             calculate(self.f)
+
+    def test_padding_cannot_hide_a_duplicate_movement_across_lots(self):
+        movement = copy.deepcopy(self.f["lots"][0]["post_close"][0])
+        self.f["lots"][2]["post_close"].append(movement)
+        movement["id"] = " \tCORE-IN "
+        with self.assertRaisesRegex(InvalidEvidence, r"duplicate inventory movement: CORE-IN$"):
+            calculate(self.f)
+
+        # The event ID identifies a movement line, not the shared evidence document.
+        movement["id"] = " CORE-IN-LINE-2 "
+        r = calculate(self.f)
+        self.assertEqual((r["lots"][2]["buyer_value"], r["buyer"]["cash_payment"], r["true_up"]),
+                         (108, 26058, -392))
 
     def test_out_of_window_movement_rejected(self):
         self.f["lots"][1]["post_close"][0]["at"] = CUTOFF
