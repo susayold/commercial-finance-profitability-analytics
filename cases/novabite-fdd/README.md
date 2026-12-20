@@ -23,6 +23,8 @@
 
 [Download the original Excel workpaper](NovaBite_FDD.xlsx) · [Download the separate cutoff scenario XLSX](NovaBite_Cutoff_Scenario.xlsx) · [Review slides](NovaBite_Deal_Review.pptx) · [Request log](request-log.md) · [Public deal benchmark](public-benchmark.md)
 
+**Slide 5 summarizes the workstreams.** Aging and sales alone do not close RQ-05. Before issuing the final NWC certificate, use the [complete RQ-05 checklist](request-log.md): tie counts to the ledger at the same cutoff, roll later counts back using dated events, verify title and any matched supplier liability, and support net realizable value (NRV) and reserves.
+
 The read-only workbook inspector shows saved values, native formulas and the pinned XLSX number and date formats. In the downloaded companion workbook, C7:C9 control PO scope, prior GRNI coverage and receipt support. The signed-case workpaper is unchanged. [Source cells, formulas and checks](cutoff/workbook/README.md).
 
 ### Verify locally (optional)
