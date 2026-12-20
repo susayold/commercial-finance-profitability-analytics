@@ -200,8 +200,8 @@ const reports = {
     "note": "This is a separate 24-customer synthetic rehearsal. Its results must not be aggregated with or forced to reconcile to the core management P&L."
   },
   "costing": {
-    "headline": "Material-price variance is the dominant cost pressure; inventory exposure requires separate remediation.",
-    "verdict": "Prioritize sourcing and standard-cost review before generic cost reductions. The inventory snapshot also warrants a targeted stock-quality action plan rather than an across-the-board inventory cut.",
+    "headline": "The material-price bucket is the largest modeled allocation; inventory exposure requires a separate review.",
+    "verdict": "Verify supplier quotes, invoices and standard costs before attributing the cost variance or deciding on cuts. The inventory snapshot also warrants a targeted stock-quality action plan rather than an across-the-board inventory cut.",
     "findings": [
       [
         "Cost variance",
@@ -211,7 +211,7 @@ const reports = {
       [
         "Driver decomposition",
         "82% material price · 11.23% usage/yield · 6.77% conversion",
-        "Material-price effects contribute approximately VND 204.5m of the unfavorable variance, versus VND 28.0m usage/yield and VND 16.9m conversion. Procurement is the first investigation, followed by process and utilization checks."
+        "The model assigns 82% of the total unit-cost gap to material price: approximately VND 204.5m of variance, versus VND 28.0m usage/yield and VND 16.9m conversion. This split does not establish supplier inflation or the largest measured operational cause."
       ],
       [
         "Time profile",
