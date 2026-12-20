@@ -46,6 +46,43 @@ const p4DsoDisplay = /Portfolio DSO\s*<strong>\s*\{\s*fmtDso\(\s*portfolioDso\s*
   /<tr\b[^>]*\bclassName="total"[^>]*>[^]*?<td>\s*\{\s*fmtDso\(\s*portfolioDso\s*,\s*2\s*\)\s*}\s*<\/td>\s*<\/tr>/.test(p4DsoTable);
 need(p4DsoCalculation && p4DsoDisplay && p4DsoBasis.test(p4DsoScore) && p4DsoBasis.test(p4DsoTable) &&
   !/\bAR[-\s]+weighted\b/i.test(p4DsoScore + p4DsoTable), 'Page 4 aggregate DSO basis or displayed source mismatch');
+// Page 4 uses a fixed synthetic C06 review card; tie its visible evidence to the current source before releasing.
+const [customerHeader, ...customerSource] = read('data/customer_profitability_synthetic.csv').trim().split(/\r?\n/).map(line => line.split(','));
+const c06Fields = ['customer_id','ar_balance_vnd_mn','net_sales_vnd_mn','dso_days','working_capital_cost_vnd_mn','contribution_after_wc_cost_vnd_mn','payment_terms_days'];
+const c06Schema = new Set(customerHeader).size === customerHeader.length && c06Fields.every(field => customerHeader.includes(field));
+const c06Rows = customerSource.filter(row => row[customerHeader.indexOf('customer_id')] === 'C06');
+const c06Sections = p4.split('</Section>').filter(section => section.includes('title="Account Review Case — C06"'));
+const c06Section = c06Sections.length === 1 ? c06Sections[0] : '';
+const c06Metrics = c06Section.match(/<div className="cust4-c06-metrics">([^]*?)<\/div>/)?.[1] ?? '';
+const c06Shown = [...c06Metrics.matchAll(/<span>\s*([^<]+?)\s*<b>\s*([^<]+?)\s*<\/b>\s*<\/span>/g)];
+const c06Numeric = (field) => {
+  const raw = c06Rows[0]?.[customerHeader.indexOf(field)]?.trim();
+  return raw && /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+};
+const c06Ar = c06Numeric('ar_balance_vnd_mn');
+const c06Net = c06Numeric('net_sales_vnd_mn');
+const c06Dso = c06Numeric('dso_days');
+const c06Wc = c06Numeric('working_capital_cost_vnd_mn');
+const c06After = c06Numeric('contribution_after_wc_cost_vnd_mn');
+const c06Terms = c06Numeric('payment_terms_days');
+const c06Valid = c06Schema && c06Rows.length === 1 && c06Rows[0].length === customerHeader.length && [c06Ar,c06Net,c06Dso,c06Wc,c06After,c06Terms].every(Number.isFinite) &&
+  c06Ar >= 0 && c06Wc >= 0 && c06Net > 0 && c06Dso >= 0 && Number.isSafeInteger(c06Terms) && c06Terms >= 0;
+need(c06Valid, 'Page 4 C06: expected the required source columns and one complete valid synthetic row; restore C06 evidence before releasing the review case');
+if (c06Valid) {
+  const expected = [
+    ['AR Balance', `${(c06Ar / 1000).toFixed(1)}bn`],
+    ['DSO', `${c06Dso.toFixed(2)}d`],
+    ['WC Cost', `${(c06Wc / 1000).toFixed(2)}bn`],
+    ['After-WC Contribution', `${(c06After / 1000).toFixed(2)}bn`],
+    ['After-WC Margin', `${(c06After / c06Net * 100).toFixed(2)}%`],
+    ['Payment Terms', `${c06Terms}d`],
+  ];
+  for (const [label, value] of expected) {
+    const cells = c06Shown.filter(([, key]) => key.trim() === label);
+    const actual = cells.length === 1 ? cells[0][2].trim() : null;
+    need(actual === value, `Page 4 C06 ${label}: displayed ${actual ?? 'missing or duplicate'}, source ${value}; refresh the C06 account review case before release`);
+  }
+}
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
 need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovingRows.map((r) => r.sku).sort()) === JSON.stringify(['SKU018','SKU034','SKU035']), 'Page 5 source-driven slow-moving inventory mismatch');
 need(/page5-costing\.json/.test(p5) && !/72\.8 days/.test(p5) && !/SKU033.*SKU033/s.test(p5), 'Page 5 still contains stale inventory snapshot');
