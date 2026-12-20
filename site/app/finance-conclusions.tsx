@@ -482,7 +482,7 @@ const reports = {
       ],
       [
         "Commercial Finance",
-        "Reallocate the fixed promotion budget and remove negative cases.",
+        "Review the fixed-budget proposal. Hold the proposed VND 100m Modern Trade increase until promotion ROI and channel CM both meet the 25% hurdle. Exclude negative-contribution cases.",
         "Monthly close; CM and ROI at least 25%."
       ],
       [
