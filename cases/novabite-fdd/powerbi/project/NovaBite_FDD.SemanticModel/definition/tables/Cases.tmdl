@@ -38,13 +38,13 @@ table Cases
 		summarizeBy: none
 		sourceColumn: Issue
 
-	measure 'NWC impact' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled delta VND m] ), Cases[Scope] = "A | Supported two-PO fixture" )
+	measure 'NWC impact' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled delta VND m] ), KEEPFILTERS ( Cases[Scope] = "A | Supported two-PO fixture" ) )
 		formatString: #,0;(#,0);0
 
-	measure 'Buyer modeled payment' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled payment VND m] ), Cases[Scope] = "A | Supported two-PO fixture" )
+	measure 'Buyer modeled payment' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled payment VND m] ), KEEPFILTERS ( Cases[Scope] = "A | Supported two-PO fixture" ) )
 		formatString: #,0;(#,0);0
 
-	measure 'Modeled true-up' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled true-up VND m] ), Cases[Scope] = "A | Supported two-PO fixture" )
+	measure 'Modeled true-up' = CALCULATE ( SELECTEDVALUE ( Cases[Modeled true-up VND m] ), KEEPFILTERS ( Cases[Scope] = "A | Supported two-PO fixture" ) )
 		formatString: #,0;(#,0);0
 
 	partition Cases = m

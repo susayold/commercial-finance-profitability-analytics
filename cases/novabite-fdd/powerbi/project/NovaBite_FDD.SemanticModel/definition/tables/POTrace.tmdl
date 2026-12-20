@@ -45,7 +45,7 @@ table POTrace
 		summarizeBy: none
 		sourceColumn: Net NWC VND m
 
-	measure 'Supported NWC' = CALCULATE ( SUM ( POTrace[Net NWC VND m] ), Cases[Scope] = "A | Supported two-PO fixture" )
+	measure 'Supported NWC' = CALCULATE ( SUM ( POTrace[Net NWC VND m] ), KEEPFILTERS ( Cases[Scope] = "A | Supported two-PO fixture" ) )
 		formatString: #,0;(#,0);0
 
 	partition POTrace = m
