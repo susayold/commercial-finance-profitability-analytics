@@ -71,5 +71,47 @@ if (![openingRevenue, openingGrossProfit, openingEbitda].every(Number.isFinite) 
     }
   }
 }
+// The independently published annual working-capital table must agree with all nine plan rows.
+const daysFields = [
+  ["DSO (days)", "dso_days"], ["DIO (days)", "dio_days"],
+  ["DPO (days)", "dpo_days"], ["Implied CCC (days)", "ccc_days"],
+];
+function wholeDays(raw, signed) {
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && (signed || raw >= 0) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const value = raw.replace("−", "-");
+  const pattern = signed ? /^-?\d+$/ : /^\d+$/;
+  return pattern.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+}
+const driversByMetric = daysFields.map(([label]) => {
+  const rows = (data.longRangeDrivers ?? []).filter(row => row.metric === label);
+  if (rows.length !== 1) fails.push(`Page 8: expected exactly one ${label} assumption row`);
+  return rows.length === 1 ? rows[0] : null;
+});
+for (const scenario of ["base", "upside", "downside"]) {
+  const name = scenario.toUpperCase();
+  const shown = daysFields.map(([label, key], index) => {
+    const days = wholeDays(driversByMetric[index]?.[scenario], key === "ccc_days");
+    if (days === null) fails.push(`Page 8/${name}: invalid published ${label} assumption`);
+    return days;
+  });
+  const validIdentity = ([dso, dio, dpo, ccc]) => dso + dio - dpo === ccc;
+  if (!shown.includes(null) && !validIdentity(shown)) fails.push(`Page 8/${name}: implied CCC must equal DSO + DIO − DPO`);
+  for (const year of [2026, 2027, 2028]) {
+    const key = `FY${year}/${name}`;
+    const rows = plan.filter(row => row.fiscal_year === `FY${year}` && row.scenario === name);
+    if (rows.length !== 1) { fails.push(`${key}: expected one governed working-capital plan row`); continue; }
+    const source = daysFields.map(([label, field], index) => {
+      const days = wholeDays(rows[0][field], field === "ccc_days");
+      if (days === null) fails.push(`${key}: invalid governed ${label} days`);
+      else if (shown[index] !== null && shown[index] !== days) {
+        fails.push(`${key}: Page 8 ${label} ${shown[index]} does not match governed ${days}`);
+      }
+      return days;
+    });
+    if (!source.includes(null) && !validIdentity(source)) fails.push(`${key}: governed CCC must equal DSO + DIO − DPO`);
+  }
+}
 if (fails.length) { console.error(fails.join("\n")); process.exit(1); }
 console.log("PASS: Page 8 scenarios, OOS backtest, live Gate A and liquidity boundary");
+console.log("PASS: Page 8 annual working-capital assumptions (36 governed values and CCC identities)");
