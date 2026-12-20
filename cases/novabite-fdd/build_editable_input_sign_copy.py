@@ -2,7 +2,7 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign, funded payoff, QoE, closing and valuation checks.
+authors the NWC, cash/debt, QoE, closing and valuation checks.
 The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
@@ -24,7 +24,7 @@ CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 DEBT_PART = 'xl/worksheets/sheet6.xml'
-FUNDING_CELLS = ('D17', 'E17')
+DEBT_CELLS = tuple(f'{col}{row}' for row in (16, 17, 18, 20) for col in ('D', 'E'))
 CLOSING_PART = 'xl/worksheets/sheet7.xml'
 # The C15 declaration in the builder also authors D15.
 CLOSING_DECLARATIONS = ('F6', 'F7', 'C11', 'D25', 'C15')
@@ -80,15 +80,22 @@ def replace_formula(payload, address, new):
 
 
 ARCHIVED_FUNDING_LINE = """ for(const [rr,ss] of [[17,11],[18,12],[20,13]])fx(nd,a+rr,'=IF(AND(COUNT('+a+ss+')=1,'+a+ss+'>=0),'+a+ss+',"Input needed")');"""
-GUARDED_FUNDING_LINE = """ for(const [rr,ss] of [[17,11],[18,12],[20,13]]){
-  if(rr===17)fx(nd,a+rr,'=IF(ISNUMBER('+a+ss+'),IF('+a+ss+'>=0,'+a+ss+',"Input needed"),"Input needed")');
-  else fx(nd,a+rr,'=IF(AND(COUNT('+a+ss+')=1,'+a+ss+'>=0),'+a+ss+',"Input needed")');
- }"""
+GUARDED_FUNDING_LINE = """ for(const [rr,ss] of [[17,11],[18,12],[20,13]])fx(nd,a+rr,'=IF(ISNUMBER('+a+ss+'),IF('+a+ss+'>=0,'+a+ss+',"Input needed"),"Input needed")');"""
+ARCHIVED_CASH_LINE = """ fx(nd,a+'16','=IF(AND(COUNT('+a+'9:'+a+'10)=2,'+a+'10>=0,'+a+'9>='+a+'10),'+a+'9-'+a+'10,"Input needed")');"""
+GUARDED_CASH_LINE = """ fx(nd,a+'16','=IF(AND(ISNUMBER('+a+'9),ISNUMBER('+a+'10)),IF(AND('+a+'10>=0,'+a+'9>='+a+'10),'+a+'9-'+a+'10,"Input needed"),"Input needed")');"""
 
 
-def funded_formula(address, guard):
-    assert address in FUNDING_CELLS
-    source = address[0] + '11'
+def close_debt_formula(address, guard):
+    assert address in DEBT_CELLS
+    col, row = address[0], int(address[1:])
+    if row == 16:
+        gross, restricted = f'{col}9', f'{col}10'
+        within = f'{restricted}>=0,{gross}>={restricted}'
+        if guard:
+            return (f'IF(AND(ISNUMBER({gross}),ISNUMBER({restricted})),'
+                    f'IF(AND({within}),{gross}-{restricted},"Input needed"),"Input needed")')
+        return f'IF(AND(COUNT({gross}:{restricted})=2,{within}),{gross}-{restricted},"Input needed")'
+    source = col + str({17: 11, 18: 12, 20: 13}[row])
     if not guard:
         return f'IF(AND(COUNT({source})=1,{source}>=0),{source},"Input needed")'
     return f'IF(ISNUMBER({source}),IF({source}>=0,{source},"Input needed"),"Input needed")'
@@ -155,8 +162,8 @@ def package(native_template, authored_xlsx, new_version):
     specs = [
         (PART, '04_NWC', CELLS, historical_nwc, guarded_nwc),
         (QOE_PART, '03_QoE', QOE_CELLS, lambda a: qoe_formula(a, False), lambda a: qoe_formula(a, True)),
-        (DEBT_PART, '05_NetDebt', FUNDING_CELLS, lambda a: funded_formula(a, False),
-         lambda a: funded_formula(a, True)),
+        (DEBT_PART, '05_NetDebt', DEBT_CELLS, lambda a: close_debt_formula(a, False),
+         lambda a: close_debt_formula(a, True)),
         (CLOSING_PART, '06_Closing', CLOSING_CELLS, lambda a: closing_formula(a, False),
          lambda a: closing_formula(a, True)),
     ]
@@ -210,10 +217,11 @@ def main():
         p.error('the two-column historical NWC formula declaration did not match')
     if text.count(ARCHIVED_QOE_TEST) != 1 or text.count(ARCHIVED_QOE_EXCLUSION) != 1:
         p.error('the historical QoE declaration did not match')
-    if text.count(ARCHIVED_FUNDING_LINE) != 1:
-        p.error('the historical funded payoff declaration did not match')
+    if text.count(ARCHIVED_FUNDING_LINE) != 1 or text.count(ARCHIVED_CASH_LINE) != 1:
+        p.error('the historical cash/debt declarations did not match')
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
                 .replace(ARCHIVED_FUNDING_LINE, GUARDED_FUNDING_LINE)
+                .replace(ARCHIVED_CASH_LINE, GUARDED_CASH_LINE)
                 .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
                 .replace(ARCHIVED_QOE_EXCLUSION, GUARDED_QOE_EXCLUSION))
     for address in CLOSING_DECLARATIONS:
