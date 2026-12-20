@@ -1,5 +1,7 @@
 # Commercial Finance & FP&A Portfolio
 
+**[VietNova | Integrated FP&A model - 15 modules, linked financial statements and 13-week liquidity](extensions/integrated-planning/README.md)**
+
 **[FP&A • VietNova — Excel, Power BI & analysis](extensions/commercial-review/README.md)**
 
 Recruiter-ready Commercial Finance / Financial Planning & Analysis (FP&A) case built around a fictional Vietnam FMCG company, **VietNova Consumer JSC**.
