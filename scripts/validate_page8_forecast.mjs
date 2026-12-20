@@ -25,7 +25,7 @@ if (!/Live Accuracy Gate/.test(src) || !/OPEN/.test(src)) fails.push('Page 8 liv
 if (/Lowest WAPE in demo fixture/i.test(src)) fails.push('Page 8 still presents demo fixture as primary accuracy evidence');
 for (const key of ['vintages','drivers','decisions']) if (new RegExp(`const ${key}\\s*=\\s*\\[`,'m').test(src)) fails.push(`${key} still hard-coded in TSX`);
 if (!data.longRangeOutlook.every(r => r.cash === null)) fails.push('long-range cash is not withheld');
-// Recompute first-year earnings from the governed FY2025 Base and displayed drivers,
+// Recompute FY2026–FY2028 earnings from the governed FY2025 Base and displayed drivers,
 // rather than trusting expected/generated cells written by the annual plan builder.
 const opening = JSON.parse(fs.readFileSync(`${root}/data/governance/recruiter_metric_snapshot.json`, "utf8")).scenarios.BASE;
 const [openingRevenue, openingGrossProfit, openingEbitda] = ["REV_NET", "GROSS_PROFIT", "EBITDA_PROXY"].map(key => opening[key]?.unit === "VND bn" ? opening[key].value : undefined);
@@ -40,7 +40,7 @@ function driverRate(metric, scenario, unit) {
   return pattern.test(value) ? Number.parseFloat(value) / 100 : NaN;
 }
 if (![openingRevenue, openingGrossProfit, openingEbitda].every(Number.isFinite) || openingRevenue <= 0) {
-  fails.push("FY2026 earnings check requires governed FY2025 Base revenue, gross profit and EBITDA proxy in VND bn");
+  fails.push("FY2026–FY2028 earnings check requires governed FY2025 Base revenue, gross profit and EBITDA proxy in VND bn");
 } else {
   for (const scenario of ["base", "upside", "downside"]) {
     const name = scenario.toUpperCase();
@@ -48,22 +48,26 @@ if (![openingRevenue, openingGrossProfit, openingEbitda].every(Number.isFinite) 
     const margin = driverRate("Gross Margin Δ (pp/year)", scenario, "pp");
     const opex = driverRate("OPEX Growth", scenario, "%");
     if (![growth, margin, opex].every(Number.isFinite)) {
-      fails.push(`FY2026/${name}: missing or invalid Page 8 earnings driver`);
+      fails.push(`FY2026–FY2028/${name}: missing or invalid Page 8 earnings driver`);
       continue;
     }
-    const revenue = openingRevenue * (1 + growth);
-    const grossProfit = openingGrossProfit * (1 + growth) + revenue * margin;
-    const operatingExpense = (openingGrossProfit - openingEbitda) * (1 + opex);
-    const ebitda = grossProfit - operatingExpense;
-    const planned = plan.filter(row => row.fiscal_year === "FY2026" && row.scenario === name);
-    const rendered = data.longRangeOutlook.filter(row => row.year === "2026" && row.scenario === name);
-    for (const [key, expected] of Object.entries({ revenue_vnd: revenue, gross_profit_vnd: grossProfit, opex_vnd: operatingExpense, ebitda_proxy_vnd: ebitda })) {
-      if (planned.length !== 1 || !planned[0][key]?.trim() || !matches(Number(planned[0][key]), expected)) {
-        fails.push(`FY2026/${name}: annual plan ${key} does not match the governed Base and Page 8 drivers`);
+    for (const year of [2026, 2027, 2028]) {
+      const yearsSinceBase = year - 2025;
+      const growthFactor = (1 + growth) ** yearsSinceBase;
+      const revenue = openingRevenue * growthFactor;
+      const grossProfit = openingGrossProfit * growthFactor + revenue * margin * yearsSinceBase;
+      const operatingExpense = (openingGrossProfit - openingEbitda) * (1 + opex) ** yearsSinceBase;
+      const ebitda = grossProfit - operatingExpense;
+      const planned = plan.filter(row => row.fiscal_year === `FY${year}` && row.scenario === name);
+      const rendered = data.longRangeOutlook.filter(row => row.year === String(year) && row.scenario === name);
+      for (const [key, expected] of Object.entries({ revenue_vnd: revenue, gross_profit_vnd: grossProfit, opex_vnd: operatingExpense, ebitda_proxy_vnd: ebitda })) {
+        if (planned.length !== 1 || !planned[0][key]?.trim() || !matches(Number(planned[0][key]), expected)) {
+          fails.push(`FY${year}/${name}: annual plan ${key} does not match the governed Base and Page 8 drivers`);
+        }
       }
-    }
-    if (rendered.length !== 1 || !matches(rendered[0].revenue, revenue) || !matches(rendered[0].ebitda, ebitda)) {
-      fails.push(`FY2026/${name}: Page 8 revenue/EBITDA payload does not match recomputed earnings`);
+      if (rendered.length !== 1 || !matches(rendered[0].revenue, revenue) || !matches(rendered[0].ebitda, ebitda)) {
+        fails.push(`FY${year}/${name}: Page 8 revenue/EBITDA payload does not match recomputed earnings`);
+      }
     }
   }
 }
