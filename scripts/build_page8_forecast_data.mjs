@@ -15,7 +15,6 @@ const decisionThresholds = [{metric:"Revenue Growth",base:"> 6.0%",upside:"> 10.
 const out = {
   currentLanding: { period: "FY2025", scenario: "BASE", ...scenario("BASE") },
   scenarioRange: [scenario("DOWNSIDE"), scenario("BASE"), scenario("UPSIDE")],
-  sensitivity: [{label:"Revenue −10%", value:-9},{label:"Revenue +10%",value:6.8},{label:"Gross Margin −1pp",value:-4.1},{label:"Gross Margin +1pp",value:4.3},{label:"OPEX +10%",value:-3.6},{label:"OPEX −10%",value:3.6},{label:"DIO +10 days",value:-0.8},{label:"DSO +10 days",value:-0.6},{label:"DPO +10 days",value:0.4}],
   forecastVersions: [{id:"ACT-2024",type:"Historical ledger",period:"2024",status:"Final",notes:"Synthetic historical operating ledger"},{id:"BUD-2025",type:"Budget",period:"2025",status:"Final",notes:"Synthetic planning baseline"},{id:"LE-2025-09",type:"Latest Est.",period:"2025",status:"Current",notes:"Synthetic current-landing rehearsal"},{id:"PLAN-3Y",type:"3Y Plan",period:"2026–2028",status:"Draft",notes:"Driver-based planning rehearsal"}],
   accuracyRehearsal,
   historicalBacktest: {
