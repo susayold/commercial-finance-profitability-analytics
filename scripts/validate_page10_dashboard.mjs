@@ -38,7 +38,12 @@ eq(d.commercial.approve, p3.promotions.filter((x) => x.decision.startsWith('APPR
 eq(d.commercial.reject, p3.promotions.filter((x) => x.decision === 'REJECT').length, 'P10-COM-03 reject');
 eq(d.commercial.negativeContributionCases, p3.promotions.filter((x) => x.incrementalContribution < 0).length, 'P10-COM-04 negative contribution cases');
 eq(d.commercial.positivePromotionsBelowRoiHurdle, p3.promotions.filter((x) => x.incrementalContribution > 0 && x.roi > 0 && x.roi < p3.canonical.hurdle).length, 'P10-COM-05 positive promotions below ROI hurdle');
-eq(d.commercial.channelsBelowCmHurdle, p3.channels.filter((x) => x.cm < p3.canonical.hurdle).length, 'P10-COM-06 channels below CM hurdle');
+if (!Array.isArray(p3.channels) || p3.channels.length === 0) fail('P10-COM-06 channel CM count requires a nonempty Page 3 channel ledger');
+for (const row of p3.channels) {
+  if (!Number.isFinite(row?.cm) || !Number.isFinite(row?.hurdle)) fail(`P10-COM-06 channel ${row?.channelKey ?? '?'}: expected finite numeric CM and own hurdle from Page 3`);
+}
+const channelsBelowOwnHurdle = p3.channels.filter(({ cm, hurdle }) => cm < hurdle).length;
+if (d.commercial.channelsBelowCmHurdle !== channelsBelowOwnHurdle) fail(`P10-COM-06 channels below their CM hurdles: ${d.commercial.channelsBelowCmHurdle} != ${channelsBelowOwnHurdle}`);
 if (d.commercial.positivePromotionsBelowRoiHurdle !== 1 || !p3.promotions.some((x) => x.event === 'E07' && x.incrementalContribution > 0 && x.roi < p3.canonical.hurdle)) fail('P10-COM-07 E07 must be the positive ROI-below-hurdle case');
 eq(d.commercial.budget, p3.canonical.budgetEnvelope, 'P10-04 commercial budget');
 eq(d.commercial.incrementalContribution, p3.budget.reduce((s, x) => s + x.incrementalContribution, 0) * 1000, 'P10-04 contribution');

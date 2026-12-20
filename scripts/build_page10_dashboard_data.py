@@ -1,6 +1,7 @@
 """Build the executive dashboard contract from owner contracts only."""
 import csv
 import json
+import math
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -8,6 +9,18 @@ root = Path(__file__).resolve().parents[1]
 
 def read_json(relative: str):
     return json.loads((root / relative).read_text(encoding="utf-8"))
+
+
+def count_channels_below_cm_hurdle(rows):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Page 10 channel CM count requires a nonempty Page 3 channel ledger")
+    count = 0
+    for row in rows:
+        cm, hurdle = row.get("cm"), row.get("hurdle")
+        if not all(type(value) in (int, float) and math.isfinite(value) for value in (cm, hurdle)):
+            raise ValueError(f"Page 10 channel {row.get('channelKey', '?')}: expected finite numeric CM and own hurdle from Page 3")
+        count += cm < hurdle
+    return count
 
 
 snapshot = read_json("data/governance/recruiter_metric_snapshot.json")
@@ -40,7 +53,7 @@ commercial = {
     "approve": sum(1 for row in promotions if row["decision"].startswith("APPROVE")),
     "reject": sum(1 for row in promotions if row["decision"] == "REJECT"),
     "negativeContributionCases": sum(1 for row in promotions if row["incrementalContribution"] < 0),
-    "channelsBelowCmHurdle": sum(1 for row in page3["channels"] if row["cm"] < page3["canonical"]["hurdle"]),
+    "channelsBelowCmHurdle": count_channels_below_cm_hurdle(page3["channels"]),
     "positivePromotionsBelowRoiHurdle": sum(1 for row in promotions if row["incrementalContribution"] > 0 and 0 < row["roi"] < page3["canonical"]["hurdle"]),
     "hurdle": page3["canonical"]["hurdle"],
     "portfolioRoi": round(sum(row["incrementalContribution"] for row in promotions) / sum(row["spend"] for row in promotions) * 100, 3),
