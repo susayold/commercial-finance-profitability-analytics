@@ -20,6 +20,7 @@ const originals = new Map([
   'data/operating_inputs/debt.csv',
   'data/operating_inputs/receivables.csv',
   'data/operating_inputs/payables.csv',
+  'data/operating_inputs/inventory.csv',
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
 function change(source, period, updates, account) {
@@ -125,5 +126,22 @@ sourceLines[movedIndex] = movedRow.join(',');
 check('December source row moved to November is duplicate there and missing in December',
   [[arSource, sourceLines.join('\n')]], 1,
   /FAIL cash_ar_movement_source [^\n]*2025-11-01[^\n]*duplicate[^\n]*2025-12 \(missing or unexpected source key\)/);
+check('December PAT and inventory both +1m keep CFO unchanged but fail the inventory source tie', [
+  december(cf, { pat_proxy_vnd: add(1_000_000), change_inventory_vnd: add(1_000_000) }),
+], 1, /FAIL cash_inventory_movement_source .*2025-12/);
+const inventory = 'data/operating_inputs/inventory.csv';
+const inventoryLines = originals.get(inventory).split(/\r?\n/);
+const inventoryHeader = inventoryLines[0].split(',');
+const stockCols = ['month', 'opening_units', 'inventory_value'].map(field => inventoryHeader.indexOf(field));
+assert.ok(stockCols.every(i => i >= 0));
+const zeroStockIndex = inventoryLines.findIndex(line => {
+  const [month, openingUnits, closingValue] = stockCols.map(column => line.split(',')[column]);
+  return month === '2025-12-01' && openingUnits === '0' && closingValue === '0';
+});
+assert.ok(zeroStockIndex > 0);
+inventoryLines.splice(zeroStockIndex, 1);
+check('December missing zero-stock warehouse/SKU fails coverage despite unchanged stock sums',
+  [[inventory, inventoryLines.join('\n')]], 1,
+  /FAIL cash_inventory_movement_source .*2025-12 \(missing or unexpected source key\)/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

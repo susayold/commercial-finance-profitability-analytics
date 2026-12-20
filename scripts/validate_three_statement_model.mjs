@@ -76,11 +76,13 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
-/* Test the two reported working-capital legs separately: compensating AR/AP
- * changes can leave reported CFO and cash unchanged. Use the same-month source
- * closing less opening, not net cash receipts/payments or the separate TB tie. */
-for (const [leg, filename, keyField, expectedCount] of [
-  ['ar', 'receivables.csv', 'customer_id', 24], ['ap', 'payables.csv', 'supplier_id', 4],
+/* Test reported working-capital legs separately: compensating changes can
+ * leave reported CFO and cash unchanged. Use same-month synthetic source
+ * closing less opening, not net receipts/payments or a separate TB tie. */
+for (const [leg, filename, keyFields, expectedCount] of [
+  ['ar', 'receivables.csv', ['customer_id'], 24],
+  ['ap', 'payables.csv', ['supplier_id'], 4],
+  ['inventory', 'inventory.csv', ['warehouse_id', 'sku_id'], 72],
 ]) {
   const file = path.join(ROOT, 'data', 'operating_inputs', filename);
   const source = fs.existsSync(file) ? readCsv(file) : [];
@@ -88,14 +90,27 @@ for (const [leg, filename, keyField, expectedCount] of [
   const issues = new Set();
   if (!fs.existsSync(file)) issues.add(`missing synthetic ${filename}`);
   for (const row of source) {
-    const period = row.month?.slice(0, 7), key = row[keyField];
+    const period = row.month?.slice(0, 7), parts = keyFields.map(field => row[field]);
+    const key = JSON.stringify(parts), displayKey = parts.join('/');
     const bucket = buckets.get(period);
-    if (!bucket || row.month !== `${period}-01` || !key || key.trim() !== key || bucket.has(key)) {
-      issues.add(`${row.month || 'blank month'}/${key || 'blank key'} (invalid or duplicate source key)`);
+    if (!bucket || row.month !== `${period}-01` || parts.some(id => !id || id.trim() !== id) || bucket.has(key)) {
+      issues.add(`${row.month || 'blank month'}/${displayKey || 'blank key'} (invalid or duplicate source key)`);
       continue;
     }
-    const open = cents(row[`opening_${leg}`]), close = cents(row[`closing_${leg}`]);
-    if (open === null || close === null) issues.add(`${period}/${key} (invalid source amount)`);
+    let open, close;
+    if (leg === 'inventory') {
+      // Same-month modeled valuation basis: whole units × VND/unit, then
+      // the source's closing inventory_value. No physical-flow or NRV test.
+      const units = cents(row.opening_units), cost = cents(row.unit_cost);
+      close = cents(row.inventory_value);
+      open = units !== null && units >= 0n && units % 100n === 0n && cost !== null && cost >= 0n
+        ? units / 100n * cost : null;
+      if (close !== null && close < 0n) close = null;
+    } else {
+      open = cents(row[`opening_${leg}`]);
+      close = cents(row[`closing_${leg}`]);
+    }
+    if (open === null || close === null) issues.add(`${period}/${displayKey} (invalid source amount)`);
     bucket.set(key, open === null || close === null ? null : close - open);
   }
   const firstKeys = buckets.get(periods[0]) ?? new Map();
