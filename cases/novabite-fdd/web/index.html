@@ -33,7 +33,7 @@
         </div>
         <div class="decision-card">
           <div class="decision-meta"><span data-vi="QUYẾT TOÁN CƠ SỞ">BASE SETTLEMENT</span><span class="status" data-vi="RQ-05 · CHƯA ĐÓNG">RQ-05 · OPEN</span></div>
-          <dl><div><dt data-vi="Ước tính bên bán">Seller estimate</dt><dd data-vi="26,450">26.450</dd></div><div class="money-main"><dt data-vi="Khoản trả bên mua theo mô hình">Modeled buyer payable</dt><dd data-vi="26,100">26.100</dd></div><div class="true-up"><dt data-vi="Điều chỉnh sau chốt">True-up</dt><dd data-vi="−0,350">−0.350</dd></div></dl>
+          <dl><div><dt data-vi="Ước tính bên bán">Seller estimate</dt><dd data-vi="26,450">26.450</dd></div><div class="money-main"><dt data-vi="Khoản bên mua trả cho bên bán theo mô hình">Modeled buyer payable</dt><dd data-vi="26,100">26.100</dd></div><div class="true-up"><dt data-vi="Điều chỉnh sau chốt">True-up</dt><dd data-vi="−0,350">−0.350</dd></div></dl>
           <p class="amount-label" data-vi="TỶ VND · GIÁ TRỊ MÔ HÌNH">VND BILLION · MODELED</p>
         </div>
       </div>
@@ -105,7 +105,7 @@
           </form>
           <div class="panel sim-output">
             <div class="sim-status"><span data-vi="KẾT QUẢ MÔ PHỎNG">SCENARIO RESULT</span><span id="gate-status" class="status simulation" data-vi="CHƯA TÍNH KẾT QUẢ">NOT CALCULATED</span></div>
-            <div class="sim-kpis" aria-live="polite" aria-atomic="true"><div><p data-vi="Trả bên mua">Buyer payable</p><strong id="payable">—</strong></div><div><p data-vi="Điều chỉnh sau chốt">True-up</p><strong id="settlement">—</strong></div><div><p data-vi="Thay đổi NWC">NWC change</p><strong id="nwc">—</strong></div></div>
+            <div class="sim-kpis" aria-live="polite" aria-atomic="true"><div><p data-vi="Bên mua trả cho bên bán">Buyer payable</p><strong id="payable">—</strong></div><div><p data-vi="Điều chỉnh sau chốt">True-up</p><strong id="settlement">—</strong></div><div><p data-vi="Thay đổi NWC">NWC change</p><strong id="nwc">—</strong></div></div>
             <div class="scroll sim-table">
               <table>
                 <thead><tr><th scope="col" data-vi="Đơn mua">PO</th><th scope="col" data-vi="Tồn kho">Inventory</th><th scope="col" data-vi="GRNI tăng thêm">New GRNI</th><th scope="col" data-vi="Thay đổi NWC">NWC change</th></tr></thead>
@@ -152,7 +152,7 @@
           <p class="workbook-mode" id="workbook-mode" aria-live="polite">In the original workbook, “Final signed cash payment” and “Buyer final” mean a modeled amount under signed terms. RQ-05 is open; neither label authorizes payment or establishes a binding settlement.</p>
           <p class="workbook-mode" id="original-amount-units"><strong data-vi="Ô nhập số tiền trong Excel gốc dùng tỷ VND.">Original Excel amount inputs use VND billions.</strong> <span data-vi="2.950 triệu VND = 2,950 tỷ VND. Ở ô 04_NWC!E31, nhập 2,950 nếu Excel dùng dấu phẩy thập phân hoặc 2.950 nếu dùng dấu chấm; không nhập 2950. Kiểm tra đủ dữ liệu không xác nhận đơn vị. Excel mô phỏng riêng và mô phỏng trên web dùng triệu VND.">VND 2,950 million = VND 2.950 billion. In 04_NWC!E31, enter 2.950 (using your Excel decimal separator), not 2950. The numeric completeness check does not verify units. The separate companion and web simulation use VND millions.</span></p>
           <div class="workbook-shortcuts">
-            <button type="button" data-book="original" data-cell="06_Closing!D23" data-vi="Khoản trả bên mua">Buyer payable</button>
+            <button type="button" data-book="original" data-cell="06_Closing!D23" data-vi="Khoản bên mua trả cho bên bán">Buyer payable</button>
             <button type="button" data-book="original" data-cell="06_Closing!E23" data-vi="Điều chỉnh sau chốt">True-up</button>
             <button type="button" data-book="original" data-cell="04_NWC!E31" data-vi="Tồn kho đủ điều kiện">Eligible inventory</button>
             <button type="button" data-book="original" data-cell="01_Tracker!E12">RQ-05</button>
