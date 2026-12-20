@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "data" / "finance_model" / "final_v1"
+LIQUIDITY_TOLERANCE_VND_MN = 0.01
 
 
 def rows(path: Path):
@@ -42,7 +43,7 @@ def governed_liquidity(schedule):
     if missing := expected - by_key.keys():
         raise ValueError(f"Missing FY2026 liquidity scenario/month: {sorted(missing)}")
 
-    tolerance = 0.01  # VND million
+    tolerance = LIQUIDITY_TOLERANCE_VND_MN
     prior = {}
     for key in keys:
         row = by_key[key]
@@ -85,6 +86,30 @@ def governed_liquidity(schedule):
         tie(amount("liquidity_headroom"), closing_cash + revolver_limit - closing_debt - cash_floor, "liquidity headroom")
         prior[key[0]] = (closing_cash, closing_debt)
     return [by_key[key] for key in keys]
+
+
+def check_gross_revolver_guard(schedule):
+    """Ensure the active release gate rejects a balanced but unsupported gross cycle."""
+    def cycle_room(row):
+        opening, limit, draw, repayment = (num(row[f"{field}_vnd_mn"]) for field in (
+            "opening_revolver", "revolver_limit", "revolver_draw", "revolver_repayment",
+        ))
+        return min(limit - opening - draw, opening - repayment)
+
+    probe = max((row for row in schedule if row["scenario"] == "DOWNSIDE"), key=cycle_room)
+    extra = min(100.0, cycle_room(probe))
+    if extra <= 2 * LIQUIDITY_TOLERANCE_VND_MN:
+        raise ValueError("Page 7 gross revolver regression needs a Downside month with room for both legs")
+    draw, repayment = (num(probe[f"revolver_{leg}_vnd_mn"]) + extra for leg in ("draw", "repayment"))
+    mutated = {**probe, "revolver_draw_vnd_mn": str(draw), "revolver_repayment_vnd_mn": str(repayment)}
+    key = (probe["scenario"], probe["month"])
+    try:
+        governed_liquidity([mutated if row is probe else row for row in schedule])
+    except ValueError as error:
+        if str(error) != f"{key}: revolver draw vs cash-floor policy does not reconcile":
+            raise ValueError("Page 7 gross revolver regression failed for an unrelated reason") from error
+    else:
+        raise ValueError("Page 7 gross revolver regression accepted a balanced unsupported draw/repayment")
 
 
 def build_cash_bridge(schedule):
@@ -168,6 +193,7 @@ if sys.argv[1:] == ["--check-liquidity"]:
     base_dec = next(row for row in liquidity_rows if (row["scenario"], row["month"]) == ("BASE", "2026-12-01"))
     if num(base_dec["closing_revolver_vnd_mn"]) != 0:
         raise SystemExit("Page 7 Base closing revolver is no longer zero; publish the updated ending balance before release")
+    check_gross_revolver_guard(liquidity_rows)
     print("PASS: Page 7 synthetic FY2026 scenario/month, roll-forward and published liquidity")
     raise SystemExit(0)
 
