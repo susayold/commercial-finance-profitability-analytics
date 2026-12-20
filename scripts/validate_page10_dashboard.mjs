@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 const root = process.cwd();
 const read = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const d = read('site/data/generated/page10-dashboard.json');
@@ -70,9 +71,25 @@ for (const action of d.actions) {
   const line = csv.split(/\r?\n/).find((x) => x.startsWith(`${action.id},`));
   if (!line || !line.includes(`,${action.decision},`) || !line.includes(`,${action.owner},`) || !line.includes(`,${action.guardrail},`)) fail(`P10-13 action wording mismatch ${action.id}`);
 }
-if (qa.overall_status !== 'PASS' || d.controls.find((x) => x.label === 'Links')?.status === 'HISTORICAL') fail('P10-14/P10-15 link control is not fresh PASS');
+if (qa?.overall_status !== 'PASS' || d.controls.find((x) => x.label === 'Links')?.status !== 'PASS') fail('P10-14/P10-15 recorded link QA input must PASS');
+const webQa = read('site/data/generated/recruiter-link-qa.json');
+if (JSON.stringify(webQa) !== JSON.stringify(qa)) fail('P10-15 browser link snapshot differs from the recorded report');
+const linkCardBody = dashboardView.match(/^function recordedDashboardLinks\(qa: Record<string, unknown> \| null\)\s*(\{[\s\S]*?^\})/m)?.[1];
+if (!linkCardBody || !dashboardView.includes("import linkQa from '../data/generated/recruiter-link-qa.json'") ||
+    !dashboardView.includes("control.label === 'Links' ? recordedDashboardLinks(linkQa)") || !dashboardView.includes('{x.detail && <small>{x.detail}</small>}'))
+  fail('P10-15B render dated link QA snapshot, not a current link verification badge');
+const classifyLinks = runInNewContext('(qa) => ' + linkCardBody, {}, { timeout: 500 });
+const card = classifyLinks(webQa);
+if (card.status !== 'HISTORICAL' || card.value !== 'PASS' || !card.detail.includes(webQa.generated_on.slice(0, 10)) ||
+    !card.detail.includes(webQa.source_sha.slice(0, 8)) || !card.detail.includes('Current links not verified.'))
+  fail('P10-15B recorded link provenance/date/revision missing');
+for (const malformed of [null, { overall_status: 'PASS' }, { ...webQa, generated_on: '2026-09-31T00:00:00.000Z' }, { ...webQa, source_sha: 'deadbeef' }]) {
+  const unknown = classifyLinks(malformed);
+  if (unknown.status !== 'UNVERIFIED' || unknown.value !== 'UNKNOWN') fail('P10-15B PASS without date and revision must not be shown as verified');
+}
+if (classifyLinks({ ...webQa, overall_status: 'FAIL' }).value !== 'FAIL') fail('P10-15B recorded FAIL must not be presented as PASS');
 if (d.cashRoute !== '#cash') fail('P10-16 cashRoute');
 if (p9.gateA !== 'OPEN' || d.controls.find((x) => x.label === 'Live Gate A')?.status !== 'OPEN') fail('P10-17 live Gate A must remain OPEN');
 if (d.forecastBacktest?.status !== 'PASS' || d.forecastBacktest?.evidenceClass !== 'SIMULATED_HISTORICAL_BACKTEST' || d.forecastBacktest?.liveAccuracyClaimAllowed !== false) fail('P10-18 historical OOS evidence boundary');
 if (d.controls.find((x) => x.label === 'Historical OOS')?.status !== 'PASS') fail('P10-19 historical OOS control must PASS');
-console.log('PASS: Page 10 synthesis contract (20 checks)');
+console.log('PASS: Page 10 synthesis contract (21 checks)');
