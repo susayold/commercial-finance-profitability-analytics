@@ -2,8 +2,8 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign and QoE evidence-reference formulas; the packager
-preserves all other native content and canonical cached values.
+authors the NWC sign, QoE evidence-reference and closing row-ID formulas.
+The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
 from copy import copy
@@ -23,11 +23,19 @@ NS = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
+CLOSING_PART = 'xl/worksheets/sheet7.xml'
+CLOSING_CELLS = ('F7',)
 BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
 GUARDED_QOE_TEST = """COUNT(E'+r+')=1,ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
+CLOSING_ID_COUNT = ("AND(MIN('04_NWC'!H30:H34,'05_NetDebt'!H9:H13)=1,"
+                    "MAX('04_NWC'!H30:H34,'05_NetDebt'!H9:H13)=1)")
+CLOSING_ROW_IDS = {
+    '04_NWC': ('B30', ('NWC-AR', 'NWC-INV', 'NWC-PRE', 'NWC-AP', 'NWC-ACR')),
+    '05_NetDebt': ('B9', ('ND-CASH', 'ND-REST', 'ND-DEBT', 'ND-CAPX', 'FEE-SLR')),
+}
 EDITABLE_NAME = 'NovaBite_FDD_Editable_Input_Sign_Checks.xlsx'
 
 
@@ -82,11 +90,24 @@ def qoe_formula(a, guard):
             f'IF(OR(G{row}="OPEN",G{row}="EXCLUDED"),0,"Input needed")))')
 
 
+def closing_formula(address, guard):
+    assert address == 'F7'
+    mapped = ','.join(
+        f"'{sheet}'!{first[0]}{int(first[1:])+i}" + f'="{key}"'
+        for sheet, (first, keys) in CLOSING_ROW_IDS.items()
+        for i, key in enumerate(keys)
+    )
+    success = f'IF(AND({mapped}),"Unique IDs","ROW MISMATCH")' if guard else '"Unique IDs"'
+    return f'IF({CLOSING_ID_COUNT},{success},"MISMATCH")'
+
+
 def package(native_template, authored_xlsx, new_version):
     assert sha256(native_template.read_bytes()).hexdigest() == SOURCE_SHA
     specs = [
         (PART, '04_NWC', CELLS, historical_nwc, guarded_nwc),
         (QOE_PART, '03_QoE', QOE_CELLS, lambda a: qoe_formula(a, False), lambda a: qoe_formula(a, True)),
+        (CLOSING_PART, '06_Closing', CLOSING_CELLS, lambda a: closing_formula(a, False),
+         lambda a: closing_formula(a, True)),
     ]
     changed_parts = {}
     with ZipFile(native_template) as native, ZipFile(authored_xlsx) as generated:
@@ -138,7 +159,12 @@ def main():
         p.error('the two-column historical NWC formula declaration did not match')
     if text.count(ARCHIVED_QOE_TEST) != 1:
         p.error('the historical QoE evidence test did not match')
-    text = text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE).replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
+    legacy = closing_formula('F7', False).replace("'", "\\'")
+    guarded = closing_formula('F7', True).replace("'", "\\'")
+    if text.count(legacy) != 1:
+        p.error('the historical closing ID test did not match')
+    text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
+                .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST).replace(legacy, guarded))
     node = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE')
     modules = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE_MODULES')
     if not node or not modules:
