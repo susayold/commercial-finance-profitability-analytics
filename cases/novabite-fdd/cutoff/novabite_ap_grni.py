@@ -65,6 +65,12 @@ def matched_fixture():
         },
     }
 
+def require_confirmed_reference(record, key, context):
+    reference = require_text(record, key)
+    if reference.strip().casefold() == "open":
+        raise InvalidEvidence(f"{context}: {key} evidence is OPEN")
+    return reference
+
 def verify_evidence(purchase):
     po_line = require_text(purchase, "po_line_id")
     if purchase.get("required_match") != "VERIFIED_FOR_TRAINING":
@@ -73,13 +79,11 @@ def verify_evidence(purchase):
     if not isinstance(evidence, dict):
         raise InvalidEvidence(f"{po_line}: evidence register missing")
     for key in ("po", "goods_receipt", "title", "settlement_history", "ledger_snapshot", "baseline_overlap", "liability_classification"):
-        require_text(evidence, key)
-    if evidence["settlement_history"].strip().casefold() == "open":
-        raise InvalidEvidence(f"{po_line}: settlement_history evidence is OPEN")
+        require_confirmed_reference(evidence, key, po_line)
     if purchase.get("invoice_status") == "POSTED_BY_SNAPSHOT":
-        require_text(evidence, "invoice")
+        require_confirmed_reference(evidence, "invoice", po_line)
     elif purchase.get("invoice_status") == "CONFIRMED_UNBILLED_AT_SNAPSHOT":
-        require_text(evidence, "unbilled_confirmation")
+        require_confirmed_reference(evidence, "unbilled_confirmation", po_line)
         if purchase.get("invoice_booked_at") is not None or purchase.get("invoice_value") is not None:
             raise InvalidEvidence("unbilled status conflicts with populated invoice fields")
     else:
@@ -117,7 +121,7 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
         at = stamp(row, "at")
         if not cutoff < at <= snapshot_at:
             raise InvalidEvidence(f"AP/GRNI posting outside (cutoff, snapshot]: {movement_id}")
-        key = require_text(row, "support")
+        key = require_confirmed_reference(row, "support", movement_id)
         ap = require_int(row, "ap_delta", signed=True)
         grni = require_int(row, "grni_delta", signed=True)
         kind = require_text(row, "kind")
@@ -205,7 +209,7 @@ def _calculate_match(request):
     if entitled and receipt > cutoff:
         if p.get("allow_owned_goods_in_transit") is not True:
             raise InvalidEvidence("owned-in-transit stock requires explicit policy and shipping/title evidence")
-        require_text(p["evidence"], "owned_in_transit")
+        require_confirmed_reference(p["evidence"], "owned_in_transit", po_line)
     units = require_int(p,"units")
     unit_cost = require_int(p,"po_unit_cost")
     gross = units * unit_cost
@@ -297,6 +301,26 @@ class Regression(unittest.TestCase):
         evidence["settlement_history"] = "OPEN-001"
         self.assertEqual(review_match(self.f), baseline)
 
+    def test_required_purchase_and_posting_references_cannot_be_open(self):
+        baseline = review_match(self.f)
+        for field in ("po", "goods_receipt", "title", "ledger_snapshot", "baseline_overlap",
+                      "liability_classification", "invoice", "payment_support"):
+            with self.subTest(field=field):
+                f = deepcopy(self.f)
+                purchase = f["purchase"]
+                if field == "payment_support":
+                    purchase["post_close_ledger"][-1]["support"] = "  oPeN "
+                    label = "support"
+                else:
+                    purchase["evidence"][field] = "  oPeN "
+                    label = field
+                result = review_match(f)
+                self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                  result["true_up"]), ("OPEN", None, None, None))
+                self.assertIn(f"{label} evidence is OPEN", result["exception"])
+        self.f["purchase"]["evidence"]["title"] = "SIM-OPEN-TERM07"
+        self.assertEqual(review_match(self.f), baseline)
+
     def test_missing_matching_documents_never_autoselect_inventory_only(self):
         for evidence in ("po","goods_receipt","title","baseline_overlap","ledger_snapshot"):
             with self.subTest(evidence=evidence):
@@ -317,6 +341,11 @@ class Regression(unittest.TestCase):
         r=review_match(self.f)
         self.assertEqual((r["purchase_liability"]["closing_grni"],r["purchase_liability"]["closing_ap"],
                           r["buyer_cash_payment"],r["true_up"]),(100,0,26100,-350))
+        p["evidence"]["unbilled_confirmation"] = " OPEN "
+        result=review_match(self.f)
+        self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                          result["true_up"]), ("OPEN", None, None, None))
+        self.assertIn("unbilled_confirmation evidence is OPEN", result["exception"])
         del p["evidence"]["unbilled_confirmation"]
         r=review_match(self.f)
         self.assertEqual(r["status"],"OPEN")
@@ -394,7 +423,7 @@ class Regression(unittest.TestCase):
         p=self.f["purchase"]
         p["physical_receipt_at"] = "2026-02-01T08:30:00+07:00"
         self.assertEqual(review_match(self.f)["status"],"OPEN")
-        for raw in (0, 1, False, True, "   ", ["SIM-BOL2026-0131"]):
+        for raw in (0, 1, False, True, "   ", " oPeN ", ["SIM-BOL2026-0131"]):
             with self.subTest(non_reference=raw):
                 p["evidence"]["owned_in_transit"] = raw
                 result = review_match(self.f)

@@ -102,7 +102,7 @@ def calculate_lot(row, cutoff, used_event_ids):
     steps = row.get("post_close")
     if not isinstance(steps, list):
         raise InvalidEvidence(f"{name}: provide movement list even when empty")
-    net_after = 0
+    movements_by_instant = {}
     for event in steps:
         event_id = require_text(event, "id").strip()
         if event_id in used_event_ids:
@@ -113,10 +113,19 @@ def calculate_lot(row, cutoff, used_event_ids):
             raise InvalidEvidence(f"{event_id}: movement outside (cutoff, count]")
         if require_text(event, "evidence").strip().casefold() == "open":
             raise InvalidEvidence(f"{event_id}: inventory movement evidence OPEN")
-        net_after += require_int(event, "units_delta", signed=True)
+        delta = require_int(event, "units_delta", signed=True)
+        movements_by_instant[effective] = movements_by_instant.get(effective, 0) + delta
+    net_after = sum(movements_by_instant.values())
     as_of_units = counted - net_after
     if as_of_units < 0 or no_title > as_of_units:
         raise InvalidEvidence(f"{name}: negative rollback stock or unowned units exceed quantity at cutoff")
+    # Physical inventory cannot go negative between the cutoff and the count.
+    # Equal instants are grouped because the records do not establish their order.
+    remaining = as_of_units
+    for effective, delta in sorted(movements_by_instant.items()):
+        remaining += delta
+        if remaining < 0:
+            raise InvalidEvidence(f"{name}: negative physical stock after movement at {effective.isoformat()}")
     owned_units = as_of_units - no_title
     if sr > sq * sc:
         raise InvalidEvidence(f"{name}: seller reserve exceeds seller gross carrying value")
@@ -315,6 +324,24 @@ class Regression(unittest.TestCase):
     def test_at_count_timestamp_is_included(self):
         self.f["lots"][1]["post_close"][0]["at"] = COUNT_AT
         self.assertEqual(calculate(self.f)["lots"][1]["units_at_cutoff"],0)
+
+    def test_event_order_must_support_physical_stock_between_cutoff_and_count(self):
+        lot = self.f["lots"][2]
+        issue = event("NRV-ISSUE", "07:30", -30)
+        receipt = event("NRV-RECEIPT", "09:30", 35)
+        lot["post_close"] = [receipt, issue]  # File row order is not movement order.
+        with self.assertRaisesRegex(InvalidEvidence, "negative physical stock after movement"):
+            calculate(self.f)
+
+        # Receipt before issue is feasible; the same endpoint arithmetic still prices.
+        issue["at"], receipt["at"] = receipt["at"], issue["at"]
+        r = calculate(self.f)
+        self.assertEqual((r["lots"][2]["units_at_cutoff"], r["lots"][2]["buyer_value"],
+                          r["buyer"]["cash_payment"], r["true_up"]), (20, 120, 26070, -380))
+
+        # Equivalent timestamps are one instant even with different UTC offsets.
+        issue["at"] = "2026-02-01T00:30:00Z"
+        self.assertEqual(calculate(self.f)["buyer"]["cash_payment"], 26070)
 
     def test_close_cutoffs_must_match(self):
         self.f["buyer_cutoff"] = COUNT_AT
