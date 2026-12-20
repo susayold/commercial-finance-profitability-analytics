@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CheckCircle2, CircleDollarSign, Clock3, Database, ExternalLink, FileCheck2, Gauge, GitBranch, Layers3, ShieldCheck, Target, Users, WalletCards, XCircle } from 'lucide-react';
 import recruiterSnapshot from '../data/recruiter_metric_snapshot.json';
 import dashboardSnapshot from '../data/dashboard_snapshot.json';
@@ -33,6 +33,7 @@ const pages: Array<{ id: PageId; label: string }> = [
   { id: 'profitability', label: 'Profitability' }, { id: 'costing', label: 'Costing' }, { id: 'resources', label: 'Resources' },
   { id: 'cash', label: 'Cash & WC' }, { id: 'forecast', label: 'Forecast' }, { id: 'evidence', label: 'Controls' },
 ];
+const pageFromHash = (hash: string): PageId => pages.find(({ id }) => `#${id}` === hash)?.id ?? 'executive';
 const fmt = (value: number, digits = 1) => Number(value).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const baseScenario = dashboardSnapshot.scenarios.find((row) => row.scenario === 'Base') ?? dashboardSnapshot.scenarios[0];
 const scenarioRows = dashboardSnapshot.scenarios;
@@ -97,9 +98,8 @@ function EvidencePage() {
 }
 
 export default function ReportPage() {
-  const initial = useMemo<PageId>(() => { const hash = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : ''; return pages.some((page) => page.id === hash) ? hash as PageId : 'executive'; }, []);
-  const [activePage, setActivePage] = useState<PageId>(initial); const [scenarioName, setScenarioName] = useState<ScenarioName>('Base'); const [trendIndex, setTrendIndex] = useState(monthly.length - 1); const [cashIndex, setCashIndex] = useState(monthly.length - 1); const [selectedChannel, setSelectedChannel] = useState(dashboardSnapshot.channels[0].channel); const [selectedCustomerId, setSelectedCustomerId] = useState('C06');
-  useEffect(() => { const onHash = () => { const hash = window.location.hash.replace('#', '') as PageId; if (pages.some((page) => page.id === hash)) setActivePage(hash); }; window.addEventListener('hashchange', onHash); return () => window.removeEventListener('hashchange', onHash); }, []);
+  const [activePage, setActivePage] = useState<PageId>(() => pageFromHash(typeof window === 'undefined' ? '' : window.location.hash)); const [scenarioName, setScenarioName] = useState<ScenarioName>('Base'); const [trendIndex, setTrendIndex] = useState(monthly.length - 1); const [cashIndex, setCashIndex] = useState(monthly.length - 1); const [selectedChannel, setSelectedChannel] = useState(dashboardSnapshot.channels[0].channel); const [selectedCustomerId, setSelectedCustomerId] = useState('C06');
+  useEffect(() => { const onHash = () => setActivePage(pageFromHash(window.location.hash)); window.addEventListener('hashchange', onHash); return () => window.removeEventListener('hashchange', onHash); }, []);
   const setPage = (page: PageId) => { setActivePage(page); if (typeof window !== 'undefined' && window.location.hash !== `#${page}`) window.history.pushState({}, '', `#${page}`); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   return <div className="report-shell"><ReportNav active={activePage} onChange={setPage} />{activePage === 'executive' && <ExecutivePageOne />}{activePage === 'performance' && <PerformancePageTwo />}{activePage === 'commercial' && <CommercialPageThree />}{activePage === 'profitability' && <ProfitabilityPageFour />}{activePage === 'costing' && <CostingPageFive />}{activePage === 'resources' && <ResourcesPageSix />}{activePage === 'cash' && <CashPageSeven />}{activePage === 'forecast' && <ForecastPageEight />}{activePage === 'evidence' && <EvidencePageNine />}<footer className="report-footer"><span>VN/FINANCE · Commercial Finance &amp; FP&amp;A</span><span>VietNova Consumer JSC · FY2025 · recruiter review release</span><span>Source: governed project data · all values labelled</span></footer></div>;
 }
