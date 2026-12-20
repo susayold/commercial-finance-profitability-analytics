@@ -166,8 +166,8 @@ const reports = {
       ],
       [
         "Channel contrast",
-        "D2C: short payment cycle; Modern Trade: higher cash use",
-        "The rehearsal shows D2C accounts with approximately seven-day DSO, while many Modern Trade accounts have approximately 75-day DSO. The difference makes payment terms, service cost and trade-spend discipline central to customer selection."
+        "D2C: lower modeled DSO; Modern Trade: higher modeled DSO",
+        "D2C’s five accounts have modeled seven-day terms and group DSO of about seven days. Modern Trade’s group DSO is about 78 days. Both use synthetic AR and annual net sales, not observed time to collect."
       ],
       [
         "Concentration",
@@ -193,8 +193,8 @@ const reports = {
       ],
       [
         "Sales / Credit Control",
-        "Protect profitable short-cycle accounts and review high-DSO contracts.",
-        "Track renewal economics, payment behavior and concentration."
+        "Review high-value accounts with low modeled DSO and investigate higher-DSO contracts.",
+        "Verify invoice aging and actual receipts before committing incremental volume or changing credit terms."
       ]
     ],
     "note": "This is a separate 24-customer synthetic rehearsal. Its results must not be aggregated with or forced to reconcile to the core management P&L."
