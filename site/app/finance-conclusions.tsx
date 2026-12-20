@@ -260,7 +260,7 @@ const reports = {
       [
         "Growth in spending",
         "Q4 OPEX +26.3% vs Q1",
-        "Approximately 75.6% of the Q4-versus-Q1 increase is attributed to non-payroll spending in this model. A contract-level review of marketing, consulting and IT services is more targeted than blanket hiring cuts."
+        "Non-payroll explains 75.6% of the FY2025 modeled Q4-versus-Q1 OPEX increase. Start with the two largest cost-center increases: Sales (+VND 214.5m) and Operations (+VND 170.8m). The source does not identify vendors or services; verify invoices, contracts and timing before attributing the increase or changing budgets."
       ],
       [
         "Headcount",
