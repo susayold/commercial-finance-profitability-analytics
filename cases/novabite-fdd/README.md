@@ -116,7 +116,9 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 
 **Closing input signs in the historical original:** Enter trade payables and operating accruals in `04_NWC!D33:E34` as nonnegative amounts, including supported zero. Reconcile and normalize credit-negative GL balances before pasting: the workbook subtracts these inputs and checks that they are numeric, not that their signs are valid. The resulting net NWC can legitimately be negative.
 
-[Download the separate editable copy with input-sign checks](NovaBite_FDD_Editable_Input_Sign_Checks.xlsx). A negative input in `04_NWC!D33:E34` blocks the affected side and withholds the true-up; the other side can still display. The historical web viewer and original download are unchanged. Neither workbook authorizes payment while RQ-05 remains OPEN. To rebuild the editable copy, use `build_editable_input_sign_copy.py`.
+[Download the separate editable copy with input-sign and QoE evidence checks](NovaBite_FDD_Editable_Input_Sign_Checks.xlsx). A negative input in `04_NWC!D33:E34` blocks the affected side and withholds the true-up; the other side can still display. The historical web viewer and original download are unchanged. Neither workbook authorizes payment while RQ-05 remains OPEN. To rebuild the editable copy, use `build_editable_input_sign_copy.py`.
+
+**QoE evidence in `03_QoE`.** The historical original checks only that the evidence cell is nonempty, so an `OPEN` placeholder can incorrectly enter the hypothetical valuation if you also mark its row `ACCEPTED`. The editable copy requires a text training ID beginning with `SIM-` and a nonblank suffix. Check the underlying evidence separately: an ID does not prove the add-back, and a proposal still marked `OPEN` contributes zero without resolving the dispute. This check never changes the signed EV or signed-mechanism payment.
 
 ## 03 Decision and evidence
 

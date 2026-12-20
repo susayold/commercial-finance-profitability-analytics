@@ -2,7 +2,8 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the two new formulas; the packager preserves every other native part.
+authors the NWC sign and QoE evidence-reference formulas; the packager
+preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
 from copy import copy
@@ -20,9 +21,13 @@ SOURCE_SHA = '0e8d84ba2086aae1d021fd0cef9356a2338e28a6dac8b54866aaddfedd2a36a1'
 PART = 'xl/worksheets/sheet5.xml'
 NS = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 CELLS = ('D36', 'E36')
+QOE_PART = 'xl/worksheets/sheet4.xml'
+QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
+ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
+GUARDED_QOE_TEST = """COUNT(E'+r+')=1,ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
 EDITABLE_NAME = 'NovaBite_FDD_Editable_Input_Sign_Checks.xlsx'
 
 
@@ -33,14 +38,14 @@ def formula_xml(payload, address):
     return node.findtext('x:f', namespaces=NS), node.findtext('x:v', namespaces=NS), node.attrib
 
 
-def source_part(archive):
+def source_part(archive, sheet_name, part):
     names = ET.fromstring(archive.read('xl/workbook.xml')).findall('x:sheets/x:sheet', NS)
-    assert names[4].attrib['name'] == '04_NWC'
-    rid = names[4].attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']
+    name, = (s for s in names if s.attrib['name'] == sheet_name)
+    rid = name.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']
     relationships = ET.fromstring(archive.read('xl/_rels/workbook.xml.rels'))
     target, = (r.attrib['Target'] for r in relationships if r.attrib['Id'] == rid)
-    assert (target.lstrip('/') if target.startswith('/') else 'xl/'+target) == PART
-    return archive.read(PART)
+    assert (target.lstrip('/') if target.startswith('/') else 'xl/'+target) == part
+    return archive.read(part)
 
 
 def replace_formula(payload, address, new):
@@ -55,34 +60,62 @@ def replace_formula(payload, address, new):
     return replaced
 
 
+def historical_nwc(a):
+    col = a[0]
+    return f'IF(COUNT({col}30:{col}34)=5,SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")'
+
+
+def guarded_nwc(a):
+    col = a[0]
+    return (f'IF(AND(COUNT({col}30:{col}34)=5,COUNTIF({col}33:{col}34,"<0")=0),'
+            f'SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")')
+
+
+def qoe_formula(a, guard):
+    row = a[1:]
+    proof = f'LEN(F{row})>0'
+    if guard:
+        proof = (f'ISTEXT(F{row}),LEFT(UPPER(TRIM(F{row})),4)="SIM-",'
+                 f'LEN(TRIM(F{row}))>4')
+    return (f'IF(D{row}="BUYER SYNERGY",0,IF(G{row}="ACCEPTED",'
+            f'IF(AND(COUNT(E{row})=1,{proof}),E{row},"Input needed"),'
+            f'IF(OR(G{row}="OPEN",G{row}="EXCLUDED"),0,"Input needed")))')
+
+
 def package(native_template, authored_xlsx, new_version):
     assert sha256(native_template.read_bytes()).hexdigest() == SOURCE_SHA
-
+    specs = [
+        (PART, '04_NWC', CELLS, historical_nwc, guarded_nwc),
+        (QOE_PART, '03_QoE', QOE_CELLS, lambda a: qoe_formula(a, False), lambda a: qoe_formula(a, True)),
+    ]
+    changed_parts = {}
     with ZipFile(native_template) as native, ZipFile(authored_xlsx) as generated:
-        old_sheet, new_sheet = source_part(native), source_part(generated)
-        packaged = old_sheet
-        for address in CELLS:
-            col = address[0]
-            old, value, attrs = formula_xml(old_sheet, address)
-            authored, saved, srcattrs = formula_xml(new_sheet, address)
-            assert old == f'IF(COUNT({col}30:{col}34)=5,SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")'
-            assert authored == (f'IF(AND(COUNT({col}30:{col}34)=5,COUNTIF({col}33:{col}34,"<0")=0),'
-                                f'SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")')
-            assert (value, attrs) == (saved, srcattrs)
-            packaged = replace_formula(packaged, address, authored)
-            assert formula_xml(packaged, address) == (authored, value, attrs)
+        for part, name, cells, historical, guarded in specs:
+            old_sheet = source_part(native, name, part)
+            new_sheet = source_part(generated, name, part)
+            packaged = old_sheet
+            for address in cells:
+                old, value, attrs = formula_xml(old_sheet, address)
+                authored, saved, srcattrs = formula_xml(new_sheet, address)
+                assert old == historical(address), address
+                assert authored == guarded(address), address
+                assert (value, attrs) == (saved, srcattrs), address
+                packaged = replace_formula(packaged, address, authored)
+                assert formula_xml(packaged, address) == (authored, value, attrs)
+            restored = packaged
+            for address in cells:
+                restored = replace_formula(restored, address, historical(address))
+            assert restored == old_sheet, f'{name}: non-formula content changed'
+            changed_parts[part] = packaged
 
-        restored = packaged
-        for address in CELLS:
-            restored = replace_formula(restored, address, formula_xml(old_sheet, address)[0])
-        assert restored == old_sheet, 'non-formula content changed'
         with ZipFile(new_version,'x') as out:
             out.comment = native.comment
             for info in native.infolist():
-                out.writestr(copy(info), packaged if info.filename == PART else native.read(info))
+                payload = changed_parts[info.filename] if info.filename in changed_parts else native.read(info)
+                out.writestr(copy(info), payload)
         with ZipFile(new_version) as saved:
             assert saved.namelist() == native.namelist()
-            assert [n for n in saved.namelist() if saved.read(n) != native.read(n)] == [PART]
+            assert {n for n in saved.namelist() if saved.read(n) != native.read(n)} == set(changed_parts)
     print(sha256(new_version.read_bytes()).hexdigest(), new_version)
 
 
@@ -103,6 +136,9 @@ def main():
     text = source.decode('utf-8')
     if text.count(ARCHIVED_FORMULA_LINE) != 1:
         p.error('the two-column historical NWC formula declaration did not match')
+    if text.count(ARCHIVED_QOE_TEST) != 1:
+        p.error('the historical QoE evidence test did not match')
+    text = text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE).replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
     node = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE')
     modules = os.environ.get('CODEX_PRIMARY_RUNTIME_NODE_MODULES')
     if not node or not modules:
@@ -111,7 +147,7 @@ def main():
         temp = Path(work)
         (temp/'node_modules').symlink_to(Path(modules).resolve(), target_is_directory=True)
         builder = temp/'build.mjs'
-        builder.write_text(text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE),encoding='utf-8')
+        builder.write_text(text, encoding='utf-8')
         run([node, str(builder), str(temp/'export')],cwd=temp,check=True)
         package(native,temp/'export/NovaBite_FDD.xlsx',destination)
 
