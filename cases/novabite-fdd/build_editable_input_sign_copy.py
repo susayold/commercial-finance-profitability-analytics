@@ -2,7 +2,7 @@
 """Build the separate editable NovaBite workbook using the bundled Artifact Tool.
 
 The archived workbook and its generator remain unchanged. A temporary builder
-authors the NWC sign, QoE evidence-reference, closing date and row-ID formulas.
+authors the NWC sign, QoE eligibility, closing date and row-ID formulas.
 The packager preserves all other native content and canonical cached values.
 """
 from argparse import ArgumentParser
@@ -31,7 +31,10 @@ BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
-GUARDED_QOE_TEST = """COUNT(E'+r+')=1,ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
+GUARDED_QOE_TEST = """COUNT(E'+r+')=1,OR(TRIM(D'+r+')="SELLER",TRIM(D'+r+')="STANDALONE"),ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
+ARCHIVED_QOE_EXCLUSION = "D'+r+'=\"BUYER SYNERGY\""
+# Fixed synthetic Q-05 buyer procurement savings never enter standalone EBITDA.
+GUARDED_QOE_EXCLUSION = """OR(ROW()=19,TRIM(B'+r+')="Q-05",TRIM(F'+r+')="SIM-Q05-SYNERGY",TRIM(D'+r+')="BUYER SYNERGY")"""
 CLOSING_ID_COUNT = ("AND(MIN('04_NWC'!H30:H34,'05_NetDebt'!H9:H13)=1,"
                     "MAX('04_NWC'!H30:H34,'05_NetDebt'!H9:H13)=1)")
 CLOSING_ROW_IDS = {
@@ -84,10 +87,13 @@ def guarded_nwc(a):
 def qoe_formula(a, guard):
     row = a[1:]
     proof = f'LEN(F{row})>0'
+    excluded = f'D{row}="BUYER SYNERGY"'
     if guard:
-        proof = (f'ISTEXT(F{row}),LEFT(UPPER(TRIM(F{row})),4)="SIM-",'
-                 f'LEN(TRIM(F{row}))>4')
-    return (f'IF(D{row}="BUYER SYNERGY",0,IF(G{row}="ACCEPTED",'
+        proof = (f'OR(TRIM(D{row})="SELLER",TRIM(D{row})="STANDALONE"),ISTEXT(F{row}),'
+                 f'LEFT(UPPER(TRIM(F{row})),4)="SIM-",LEN(TRIM(F{row}))>4')
+        excluded = (f'OR(ROW()=19,TRIM(B{row})="Q-05",TRIM(F{row})="SIM-Q05-SYNERGY",'
+                    f'TRIM(D{row})="BUYER SYNERGY")')
+    return (f'IF({excluded},0,IF(G{row}="ACCEPTED",'
             f'IF(AND(COUNT(E{row})=1,{proof}),E{row},"Input needed"),'
             f'IF(OR(G{row}="OPEN",G{row}="EXCLUDED"),0,"Input needed")))')
 
@@ -165,10 +171,11 @@ def main():
     text = source.decode('utf-8')
     if text.count(ARCHIVED_FORMULA_LINE) != 1:
         p.error('the two-column historical NWC formula declaration did not match')
-    if text.count(ARCHIVED_QOE_TEST) != 1:
-        p.error('the historical QoE evidence test did not match')
+    if text.count(ARCHIVED_QOE_TEST) != 1 or text.count(ARCHIVED_QOE_EXCLUSION) != 1:
+        p.error('the historical QoE declaration did not match')
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
-                .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST))
+                .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
+                .replace(ARCHIVED_QOE_EXCLUSION, GUARDED_QOE_EXCLUSION))
     for address in CLOSING_CELLS:
         legacy = closing_formula(address, False).replace("'", "\\'")
         guarded = closing_formula(address, True).replace("'", "\\'")
