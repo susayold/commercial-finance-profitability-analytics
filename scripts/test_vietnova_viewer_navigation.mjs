@@ -123,3 +123,20 @@ assertCell(snapshot.sheets.find(s=>s.name==='Finance'), 'I45');
 assert.equal(preset.value, choices[0], 'Exact address must not apply a pending preset');
 assert.equal(document.activeElement.dataset.cell, 'I45');
 console.log('PASS: '+choices.length+' presets only navigate on explicit submit; blank and exact address stay independent.');
+
+// Manager's payoff trace cites editable assumption cells; the same coordinate
+// on Finance is reported cash, and row 44 on Finance Input is a selector.
+const assertContext = (sheetName, address, expected) => {
+  direct(sheetName+'!'+address);
+  assertCell(snapshot.sheets.find(s=>s.name===sheetName),address);
+  const badge = el('evidence-context');
+  assert.equal(badge.hidden,!expected,sheetName+'!'+address);
+  assert.equal(badge.textContent,expected,sheetName+'!'+address);
+};
+assertContext('Finance Input','G45','Scheduled term-loan principal repayment · Apr-27 · Base input · VND millions');
+assertContext('Finance Input','H45','Scheduled term-loan principal repayment · May-27 · Base input · VND millions');
+assertContext('Finance Input','G44','Scheduled term-loan principal repayment · Apr-27 · Selected scenario · VND millions');
+assertContext('Finance','H45','Tiền cuối kỳ · May-27');
+assertContext('Finance Input','G43','');
+assertContext('Control','C5','');
+console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
