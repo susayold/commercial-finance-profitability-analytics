@@ -10,6 +10,8 @@ export type Page1Scenario = {
   ccc: number;
 };
 
+type ExecutiveQuestionRoute = 'performance' | 'commercial' | 'profitability' | 'cash' | 'forecast';
+
 export const page1Data = {
   ...page1Scenarios,
   company: 'VietNova Consumer JSC',
@@ -24,12 +26,12 @@ export const page1Data = {
     { id: 'REC-05', title: 'Reduce slow-SKU inventory', icon: 'box', owner: 'Supply-chain Finance', anchor: 'Downside CCC deterioration = +14 days', guardrail: 'Service level ≥ 95%', review: 'Weekly S&OP', evidence: 'PROXY_DERIVED' },
   ],
   questions: [
-    ['What is driving the P&L outcome?', 'Performance'],
-    ['Which channels and promotions create economic value?', 'Commercial'],
-    ['Which customers destroy value after working-capital cost?', 'Profitability'],
-    ['Where is cash trapped?', 'Cash & Working Capital'],
-    ['What would move the plan into Upside or Downside?', 'Forecast'],
-  ],
+    ['What is driving the P&L outcome?', 'Performance', 'performance'],
+    ['Which channels and promotions create economic value?', 'Commercial', 'commercial'],
+    ['Which customers destroy value after working-capital cost?', 'Profitability', 'profitability'],
+    ['Where is cash trapped?', 'Cash & Working Capital', 'cash'],
+    ['What would move the plan into Upside or Downside?', 'Forecast', 'forecast'],
+  ] satisfies readonly [question: string, label: string, route: ExecutiveQuestionRoute][],
 } as const;
 
 export const page1Derived = {
