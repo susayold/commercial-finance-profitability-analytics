@@ -72,7 +72,10 @@ def load_fixture_json(stream):
             result[key] = value
         return result
 
-    return json.load(stream, object_pairs_hook=unique_members)
+    fixture = json.load(stream, object_pairs_hook=unique_members)
+    if not isinstance(fixture, dict):
+        raise InvalidEvidence("fixture must be a JSON object at the top level")
+    return fixture
 
 
 def require_text(record, key):
@@ -238,6 +241,14 @@ def calculate(fixture):
 class Regression(unittest.TestCase):
     def setUp(self):
         self.f = training_fixture()
+
+    def test_fixture_json_requires_top_level_object(self):
+        for wrong in ("null", "[]", "[{}]", "true", "0", '"scalar"'):
+            with self.subTest(json_text=wrong):
+                with self.assertRaisesRegex(InvalidEvidence, "JSON object at the top level"):
+                    load_fixture_json(StringIO(wrong))
+        self.assertEqual(load_fixture_json(StringIO("{}")), {})
+        self.assertEqual(load_fixture_json(StringIO('{"evidence": []}')), {"evidence": []})
 
     def test_fixture_json_rejects_duplicate_members_before_arithmetic(self):
         for values in ('1100, "gross_cash": 2100', '2100, "gross_cash": 1100',
