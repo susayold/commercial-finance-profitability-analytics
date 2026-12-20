@@ -1,6 +1,6 @@
 # Commercial Finance & FP&A Portfolio
 
-**[VietNova | Integrated FP&A - 15 Excel modules and 15 Power BI pages with KPI trends](extensions/integrated-planning/README.md)**
+**[VietNova | Integrated FP&A - Excel auto-sync and 15 Power BI pages with KPI trends](extensions/integrated-planning/README.md)**
 
 **[FP&A • VietNova — Excel, Power BI & analysis](extensions/commercial-review/README.md)**
 

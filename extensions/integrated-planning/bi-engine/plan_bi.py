@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 import json,sys,hashlib,shutil,re,math
 inp=json.load(open('snap.json'))
 data=inp['snapshots']
@@ -151,7 +151,7 @@ def build(title,desc,kpis,panels,accent=teal,axis='Plan.Period'):
   x=16+710*(j%2);y=221+311*(j//2)
   box(x,y,698,35,t,15,mint if j%2==0 else ice,ink)
   plot(x,y+35,698,267,key,seq.split('|'),kind)
- footer='Triệu VND   •   Mô phỏng   /   '+('13 tuần + 30/09   •   KPI gồm ngày lẻ' if i==12 else 'KPI theo từng kịch bản   •   Bộ chọn áp dụng cho KPI và độ nhạy' if i==13 else 'Không lọc năm = 24 tháng   •   H1 2026 cố định   •   FY27 dự báo')+'   /   Chọn một kịch bản trên từng trang, mặc định BASE.'
+ footer='Triệu VND   •   Mô phỏng   /   '+('13 tuần + 30/09   •   KPI gồm ngày lẻ' if i==12 else 'KPI theo từng kịch bản   •   Bộ chọn áp dụng cho KPI và độ nhạy' if i==13 else 'Không lọc năm = 24 tháng   •   H1 2026 cố định   •   FY27 dự báo')+'   /   Bỏ lọc Scenario để theo Excel khi bật đồng bộ.'
  box(16,845,1408,39,footer,14,navy,white)
 P='Plan.Period';B='clusteredColumnChart';T='tableEx'
 build('Executive dashboard','Kết quả điều hành    /    Từ doanh thu tới tiền mặt','Sales|EBITDA|CFO|Cash',[

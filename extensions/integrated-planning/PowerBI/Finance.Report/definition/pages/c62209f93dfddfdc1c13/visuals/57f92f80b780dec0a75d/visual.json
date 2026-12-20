@@ -65,7 +65,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "  Triệu VND   •   Mô phỏng   /   KPI theo từng kịch bản   •   Bộ chọn áp dụng cho KPI và độ nhạy   /   Chọn một kịch bản trên từng trang, mặc định BASE.",
+                    "value": "  Triệu VND   •   Mô phỏng   /   KPI theo từng kịch bản   •   Bộ chọn áp dụng cho KPI và độ nhạy   /   Bỏ lọc Scenario để theo Excel khi bật đồng bộ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "14px",

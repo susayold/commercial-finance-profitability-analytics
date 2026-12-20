@@ -65,7 +65,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "  Triệu VND   •   Mô phỏng   /   Không lọc năm = 24 tháng   •   H1 2026 cố định   •   FY27 dự báo   /   Chọn một kịch bản trên từng trang, mặc định BASE.",
+                    "value": "  Triệu VND   •   Mô phỏng   /   Không lọc năm = 24 tháng   •   H1 2026 cố định   •   FY27 dự báo   /   Bỏ lọc Scenario để theo Excel khi bật đồng bộ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "14px",

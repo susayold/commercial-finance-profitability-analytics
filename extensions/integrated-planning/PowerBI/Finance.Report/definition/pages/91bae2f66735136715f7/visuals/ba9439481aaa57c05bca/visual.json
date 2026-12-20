@@ -65,7 +65,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "  Triệu VND   •   Mô phỏng   /   13 tuần + 30/09   •   KPI gồm ngày lẻ   /   Chọn một kịch bản trên từng trang, mặc định BASE.",
+                    "value": "  Triệu VND   •   Mô phỏng   /   13 tuần + 30/09   •   KPI gồm ngày lẻ   /   Bỏ lọc Scenario để theo Excel khi bật đồng bộ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "14px",

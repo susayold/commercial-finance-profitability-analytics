@@ -1,2 +1,5 @@
 !/VietNova.xlsx
 !/VietNova.pdf
+VietNova-sync.log
+.vn-*.xlsx
+PowerBI/**/.pbi/

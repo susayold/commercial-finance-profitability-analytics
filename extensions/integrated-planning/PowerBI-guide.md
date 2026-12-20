@@ -5,11 +5,12 @@
 
 ## Mở báo cáo
 
-Giải nén toàn bộ gói vào một đường dẫn ngắn, ví dụ D:/VietNova. Giữ Finance.pbip, Finance.Report và Finance.SemanticModel cạnh nhau trong PowerBI. Mở **PowerBI/Finance.pbip** bằng Power BI Desktop và chọn **Home → Refresh** để nạp các bảng nhúng. Không cần kết nối đám mây, gateway hay đường dẫn tới máy của tác giả.
+1. Giải nén trọn gói vào thư mục Windows có quyền ghi, chẳng hạn D:/VietNova. Dùng Excel Desktop, Power BI Desktop và Windows PowerShell 5.1. Đóng phiên VietNova cũ trước khi mở bản mới.
+2. Nhấp đúp **Start-VietNova.cmd** mỗi lần dùng. Trình mở khởi động Power BI Desktop và một cửa sổ PowerShell thu nhỏ. Giữ cửa sổ này chạy trong phiên làm việc. Không cần Python, tài khoản đám mây hay tác vụ khởi động cùng máy.
+3. Mở **VietNova.xlsx** trong cùng thư mục. Sửa giả định trên Drivers rồi nhấn **Ctrl+S**. Để dùng giả định cá nhân, chọn CUSTOM tại B4 và nhập trong cột E. Chờ dòng **SYNC OK** trong VietNova-sync.log. Khi bộ lọc Scenario trên trang trống, KPI theo kịch bản đã lưu tại B4. Lựa chọn cụ thể trên Power BI ưu tiên hơn B4. Nếu hình trên trang chưa vẽ lại, đổi trang rồi quay lại hoặc thay đổi bộ lọc.
+4. Chọn Fiscal = 2027 để đối chiếu với cột D của Excel. Nếu bỏ lọc năm, số liệu bao gồm 24 tháng. Biểu đồ nhỏ dùng cùng measure với thẻ số. Trên trang 13, cột nhỏ so sánh bốn kịch bản và thẻ số thể hiện kịch bản đang chọn.
 
-Chọn một **Scenario** trên từng trang. Mặc định là BASE khi không lọc. CUSTOM ban đầu giống BASE. Lựa chọn áp dụng trong phạm vi trang. Trên các trang theo tháng, chọn **Fiscal** bằng 2027 để so với cột D của Excel. Nếu bỏ lọc năm, số liệu bao gồm 24 tháng. Các biểu đồ nhỏ bên cạnh KPI dùng cùng measure với thẻ số. Trên trang 13, cột nhỏ so sánh các kịch bản và thẻ số thể hiện kịch bản đang chọn.
-
-**Bài thử nhanh** · Chọn FY2027, BASE. Sales xấp xỉ 95.278,5 triệu đồng, EBITDA 3.935,7 và tiền cuối kỳ 1.200. Chuyển sang DOWNSIDE ở trang 09. Peak gap lên tới 11.758,9 triệu đồng. Đối chiếu trang 15 để phân biệt thiếu tiền với lỗi mô hình.
+**Kiểm tra nhanh** · Trong CUSTOM, đổi DSO ở Drivers!E19 từ 46 lên 52 và lưu. FY2027, Receivables xấp xỉ 17.758,31 triệu đồng, CFO đạt 1.188,63 và Revolver đạt 7.598,16. Chọn BASE trong Power BI để so với CFO 1.468,68 triệu đồng.
 
 ## Các trang tương ứng Excel
 
@@ -33,21 +34,17 @@ Chọn một **Scenario** trên từng trang. Mặc định là BASE khi không 
 
 Đơn vị tiền là triệu đồng trừ giá đơn vị. Nguồn là mô phỏng. Kỳ tháng gồm H1 2026 thực hiện giả lập cố định và 18 tháng dự báo. FY25 là kỳ neo ở Excel. Power BI dùng chuỗi 2026–2027 và số so sánh cùng kỳ ở Revenue. Dòng phát sinh cộng theo kỳ, số dư lấy tháng đầu hoặc cuối, biên lợi nhuận tính từ tổng theo kỳ, sai lệch kiểm tra lấy trị tuyệt đối lớn nhất. Bảng Selection lọc qua measure, các bảng chi tiết theo tháng, tuần, giả định và cú sốc không nối trực tiếp để tránh nhân đôi quan sát.
 
-## Cập nhật sau khi sửa Excel
+## Cơ chế đồng bộ và giới hạn
 
-Dữ liệu là ảnh chụp từ Excel đã tính lại. Refresh trong Power BI đọc bảng nhúng. Để chuyển thay đổi mới từ Excel, cần Windows, Excel Desktop, Python và pywin32. Giữ cấu trúc sheet và địa chỉ ô của VietNova.xlsx. Lưu và đóng workbook cùng báo cáo, rồi chạy từ thư mục giải nén.
+- Trình mở theo dõi nội dung bản đã lưu mỗi hai giây, tính lại bốn kịch bản bằng Excel ẩn trên bản sao tạm, kiểm tra Checks!D25 và Drivers!B35 rồi cập nhật mô hình đang chạy qua Tabular Object Model của Power BI Desktop. Thay đổi chưa lưu không được đọc. Workbook gốc không bị ghi đè. Khi Excel đang lưu nhiều lần liên tiếp, trình theo dõi ưu tiên bản mới nhất.
+- Nếu kiểm tra thất bại, mô hình giữ dữ liệu hợp lệ gần nhất. Xem VietNova-sync.log, sửa lỗi và lưu lại. Cần giữ nguyên tên tệp, cấu trúc các sheet và thư mục bi-engine. Đóng Power BI để dừng đồng bộ. Trình mở không cài dịch vụ hay thay đổi chính sách bảo mật.
+- Báo cáo sử dụng Import với các bảng nhúng. Mở riêng Finance.pbip không bật theo dõi Excel. Mỗi lần mở bằng Start-VietNova.cmd sẽ đọc lại Excel. Thay đổi mô hình trong phiên có thể khiến Desktop hỏi lưu dự án khi đóng. Không cần lưu dự án chỉ để cập nhật số từ Excel. Nếu tự lưu PBIP, các bảng nhúng có thể chứa số liệu vừa nhập, cần kiểm tra trước khi chia sẻ.
+- Đã thử trên Windows, Excel Desktop và Power BI Desktop Store 2.161.851.0. Cách này phụ thuộc vào thư viện TOM đi kèm Desktop, không triển khai lên Power BI Service. Môi trường chặn tệp CMD hoặc PowerShell tải xuống có thể cần quản trị viên phê duyệt. Không tắt chính sách bảo mật.
+- Tham khảo [Microsoft về giới hạn Import](https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-automatic-page-refresh) và [kết nối công cụ ngoài](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-external-tools).
 
-```powershell
-python -m pip install pywin32
-python bi-engine/sync_plan.py
-```
+## Kiểm thử
 
-Mở lại Finance.pbip và Refresh. Dùng `python bi-engine/sync_plan.py --verify-only` để kiểm tra dữ liệu có thay đổi mà không ghi đè. Có thể truyền đường dẫn workbook khác sau tên script. Tệp đồng bộ đọc workbook ở chế độ chỉ đọc, kiểm tra Checks!D25 và cập nhật các bảng TMDL thay đổi. Không chỉnh trang báo cáo. Nếu sửa cấu trúc Excel hay định nghĩa measure, hãy rà soát lại sơ đồ ánh xạ trước khi chạy.
-
-## Bằng chứng kiểm thử bản phát hành
-
-- Mở bản sao PBIP trong Power BI Desktop trên desktop ẩn, nạp lại toàn bộ mô hình và truy vấn trực tiếp máy chủ Analysis Services của tiến trình này. Excel và Power BI khớp 16.300 phép so sánh trong 39 truy vấn, sai số tuyệt đối lớn nhất dưới 0,000001. Bao gồm tháng, nửa năm, năm, cả 24 tháng, tuần, ngày lẻ, giả định và ma trận 7 × 7.
-- Kiểm tra schema 426 tệp cấu hình, 405 thành phần trên 15 trang, liên kết trường, khung hình, tọa độ và số biểu đồ nhỏ. Không dùng Computer Use, không đánh giá bằng mắt từng trang render.
-- Chạy thử trên bản sao Excel với DSO ở CUSTOM từ 46 lên 61 ngày, xác nhận chỉ Inputs, Plan, Weekly và Outlook thay đổi. Các tệp báo cáo giữ nguyên.
-- SHA-256 của Excel đã kiểm thử là `f0dc2b3a1cda554890008f426aa4295ad9e4f3e4399d4b1fe506efe2cfbfc596`. Kết quả QA đi kèm áp dụng cho phiên bản này.
+- Khởi chạy bản sao bằng Start-VietNova.cmd trên desktop Windows ẩn. Dùng truy vấn DAX trên Analysis Services của tiến trình Desktop. 39 truy vấn đối chiếu 16.300 giá trị tháng, nửa năm, năm, 24 tháng, tuần, ngày lẻ, giả định và ma trận 7 × 7 với Excel. Không điều khiển giao diện hoặc kiểm tra trực quan từng trang.
+- Đã thử lưu CUSTOM khi workbook vẫn mở, kiểm tra riêng BASE, thử DSO vượt giới hạn và xác nhận phục hồi. Xem [kết quả đồng bộ](bi-engine/auto-validation.csv).
+- SHA-256 của workbook gốc là `f0dc2b3a1cda554890008f426aa4295ad9e4f3e4399d4b1fe506efe2cfbfc596`. Kết quả QA áp dụng cho phiên bản phát hành.
 
