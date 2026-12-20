@@ -250,7 +250,7 @@ const reports = {
   },
   "resources": {
     "headline": "Control non-payroll spend, protect productive capacity and resolve the OPEX bridge.",
-    "verdict": "Do not treat an apparent favorable OPEX variance as realized savings until the planning layer is mapped to the core P&L. Prioritize non-payroll commitments and independently review pending capital projects.",
+    "verdict": "Do not infer savings or forecast accuracy from comparators derived from the same simulated Actual. Assess spending against an approved, independently set budget. To assess forecast accuracy, compare closed actuals with a forecast frozen before close. Reconcile resource-planning OPEX to the core P&L separately before reporting performance. Prioritize non-payroll commitments and independently review pending capital projects.",
     "findings": [
       [
         "Cost structure",
