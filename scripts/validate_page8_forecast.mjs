@@ -17,7 +17,24 @@ for (const expected of [{h:1,n:24,b:0.251,w:1.1734},{h:3,n:22,b:0.1558,w:1.1554}
   if (!row || row.eligibleForecasts !== expected.n || Math.abs(row.biasPct-expected.b)>.0002 || Math.abs(row.wapePct-expected.w)>.0002) fails.push(`${expected.h}M OOS metrics mismatch`);
 }
 if (data.historicalBacktest.approvedClaim !== backtest.approved_claim || data.historicalBacktest.prohibitedClaim !== backtest.prohibited_claim) fails.push('historical backtest claim boundary mismatch');
+// The recommendation uses error and bias for separate decisions on a common 1M cohort.
+const oneMonthComparators = ['SEASONAL_NAIVE_12', 'LINEAR_TREND_12'].map(model =>
+  backtest.results.filter(r => r.horizon_months === 1 && r.model_id === model));
+if (oneMonthComparators.some(rows => rows.length !== 1)) {
+  fails.push('1M bias comparison requires one row per model');
+} else {
+  const [seasonal, trend] = oneMonthComparators.map(rows => rows[0]);
+  const sameCohort = seasonal.eligible_forecasts === trend.eligible_forecasts &&
+    seasonal.eligible_forecasts === 24 && seasonal.actual_total_vnd > 0 &&
+    seasonal.actual_total_vnd === trend.actual_total_vnd;
+  const validBias = r => r.evidence_class === 'SIMULATED_HISTORICAL_BACKTEST' &&
+    Number.isFinite(r.wape_pct) && Number.isFinite(r.forecast_total_vnd) &&
+    Math.abs(r.bias_pct - (r.forecast_total_vnd / r.actual_total_vnd - 1) * 100) <= 0.00005;
+  if (!sameCohort || ![seasonal, trend].every(validBias) || seasonal.wape_pct >= trend.wape_pct ||
+      Math.abs(seasonal.bias_pct) <= Math.abs(trend.bias_pct)) fails.push('1M error-versus-bias comparison lacks support in the simulated source');
+}
 const src = fs.readFileSync(`${root}/site/app/forecast-page8.tsx`, "utf8");
+if (!src.includes('data-backtest-bias="1M"') || !src.includes('lowest WAPE at 1M, 3M and 6M')) fails.push('Page 8 must distinguish WAPE ranking from signed bias');
 if (/Board approved/i.test(src)) fails.push("Board approved wording remains");
 if (!/Synthetic planning baseline/i.test(src) && !data.forecastVersions.some((r) => /Synthetic planning baseline/i.test(r.notes))) fails.push("synthetic baseline wording missing");
 if (!/SIMULATED_HISTORICAL_BACKTEST/.test(src)) fails.push('Page 8 does not surface historical evidence class');
