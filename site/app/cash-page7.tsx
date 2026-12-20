@@ -21,7 +21,7 @@ function CccChart(){
   if (!Array.isArray(trend) || trend.length !== months.length) return <p>FY2025 modeled monthly CCC unavailable.</p>;
   const lines = [
     ['dso', '#13765a', 'green', -8],
-    ['dioProxy', '#e29b1e', 'amber', 15],
+    ['dioProxy', '#e29b1e', 'amber', -8],
     ['dpo', '#1670aa', 'blue', 15],
     ['ccc', '#df3e39', 'red', -8],
   ] as const;
