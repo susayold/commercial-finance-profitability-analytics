@@ -42,6 +42,7 @@ def governed_liquidity(schedule):
     if missing := expected - by_key.keys():
         raise ValueError(f"Missing FY2026 liquidity scenario/month: {sorted(missing)}")
 
+    tolerance = 0.01  # VND million
     prior = {}
     for key in keys:
         row = by_key[key]
@@ -56,7 +57,7 @@ def governed_liquidity(schedule):
             return value
 
         def tie(left, right, label):
-            if not math.isclose(left, right, rel_tol=0, abs_tol=0.01):
+            if not math.isclose(left, right, rel_tol=0, abs_tol=tolerance):
                 raise ValueError(f"{key}: {label} does not reconcile")
 
         opening_cash, opening_debt = amount("opening_cash"), amount("opening_revolver")
@@ -69,9 +70,19 @@ def governed_liquidity(schedule):
         cash_before_revolver = opening_cash + amount("operating_cash_flow") - sum(
             amount(field) for field in ("capex", "working_capital_cash_use", "interest", "principal")
         )
+        cash_floor, revolver_limit = amount("min_cash_policy"), amount("revolver_limit")
+        # FY2026 rehearsal only: the documented waterfall determines gross flows,
+        # not merely their net effect on closing cash and revolving debt.
+        remaining_capacity = revolver_limit - opening_debt
+        if opening_debt < -tolerance or remaining_capacity < -tolerance:
+            raise ValueError(f"{key}: opening revolver debt is outside facility bounds")
+        expected_draw = min(max(0, cash_floor - cash_before_revolver), remaining_capacity)
+        expected_repayment = min(opening_debt, max(0, cash_before_revolver - cash_floor))
+        tie(draw, expected_draw, "revolver draw vs cash-floor policy")
+        tie(repayment, expected_repayment, "revolver repayment vs cash-floor policy")
         tie(closing_cash, cash_before_revolver + draw - repayment, "cash roll-forward")
         tie(closing_debt, opening_debt + draw - repayment, "revolver roll-forward")
-        tie(amount("liquidity_headroom"), closing_cash + amount("revolver_limit") - closing_debt - amount("min_cash_policy"), "liquidity headroom")
+        tie(amount("liquidity_headroom"), closing_cash + revolver_limit - closing_debt - cash_floor, "liquidity headroom")
         prior[key[0]] = (closing_cash, closing_debt)
     return [by_key[key] for key in keys]
 
