@@ -125,7 +125,7 @@ def build(repo):
     def obj(**p): return [{"properties":p}]
     def fld(t,key,role="Column"):
         return {"field":{role:{"Expression":{"SourceRef":{"Entity":t}},"Property":key}},"queryRef":f"{t}.{key}","nativeQueryRef":key,"active":True}
-    def visual(page,key,kind,box,order,title=None,query=None,objects=None,white=True):
+    def visual(page,key,kind,box,order,title=None,query=None,objects=None,white=True,alt=None):
         name=hashlib.sha256(key.encode()).hexdigest()[:20]
         x,y,w,h=box
         if min(x,y)<0 or min(w,h)<=0 or x+w>1440 or y+h>900:
@@ -138,6 +138,7 @@ def build(repo):
             vc={"background":obj(show=lit("true"),color=col(WHITE),transparency=lit("0D")),
                 "border":obj(show=lit("true"),color=col(EDGE),radius=lit("6D"),width=lit("1D"))}
         if title: vc["title"]=obj(show=lit("true"),text=lit("'"+title.replace("'","''")+"'"),fontSize=lit("13D"),fontColor=col(FG),fontFamily=lit("'Segoe UI Semibold'"))
+        if alt: vc["general"]=obj(altText=lit("'"+alt.replace("'","''")+"'"))
         if vc: vv["visualContainerObjects"]=vc
         js(f"{DEF}/pages/{page}/visuals/{name}/visual.json",{"$schema":schema("report","definition/visualContainer/2.0.0"),"name":name,"position":dict(x=x,y=y,width=w,height=h,z=order,tabOrder=order),"visual":vv})
     def tx(page,key,value,box,order,font=16,ink=FG,italic=False,white=False):
@@ -167,8 +168,9 @@ def build(repo):
     tx(p1,"foot","Revenue variance uses the simulated operating ledger, not the separate Base scenario or FY27 workbook. No budget contribution was inferred.",(32,845,1376,38),650,14,MUTED)
     tx(p2,"kicker","COMMERCIAL FINANCE / CONTRIBUTION TRACE     •     FY2025     •     VND SOURCE VALUES",(32,18,1376,31),100,15,MUTED)
     tx(p2,"title","VietNova | Trace sales to contribution",(32,56,1376,54),200,35)
-    visual(p2,"month","slicer",(32,124,440,72),300,"Reporting month",{"Values":{"projections":[fld("Months","Month")]}},{"selection":obj(singleSelect=lit("true"))})
-    visual(p2,"channel","slicer",(488,124,440,72),315,"Commercial channel",{"Values":{"projections":[fld("Channel","Channel")]}},{"selection":obj(singleSelect=lit("true"))})
+    slicer_options={"selection":obj(singleSelect=lit("true")),"data":obj(mode=lit("'Dropdown'"))}
+    visual(p2,"month","slicer",(32,124,440,72),300,"Reporting month",{"Values":{"projections":[fld("Months","Month")]}},slicer_options,alt="Choose one FY2025 month to filter the ledger rows and summary cards on this page.")
+    visual(p2,"channel","slicer",(488,124,440,72),315,"Commercial channel",{"Values":{"projections":[fld("Channel","Channel")]}},slicer_options,alt="Choose one commercial channel to filter the ledger rows and summary cards on this page.")
     tx(p2,"gate","LINEAGE: APPROVED SNAPSHOT",(948,127,460,63),350,18,OK,white=True)
     for i,(m,t) in enumerate(zip(("Actual net revenue","Actual contribution","Fee share"),("Actual net revenue | VND bn","Actual contribution | VND bn","Actual fees / net revenue"))):
         card(p2,f"drill{i}",m,t,(32+i*464,218,448,104),400+i)
