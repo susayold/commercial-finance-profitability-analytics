@@ -1,5 +1,12 @@
 # VietNova • FY2026 planning extension
 
+## Rolling forecast · Excel Desktop
+
+[Excel](rolling-forecast.xlsx) · [PDF](rolling-forecast.pdf) · [Phương pháp và tài liệu](forecast-method.md) · [Kiểm thử](rolling-tests.csv)
+
+Đổi ngày chốt tại Review C9 để dịch cửa sổ 13 tuần. Tại Sales và Horizon, so sánh 4 phương pháp dự báo doanh thu trước 1, 3 và 6 tháng. Tại Series, thay điều chỉnh của Sales trong I45:I56. Dữ liệu mô phỏng, nguồn và giới hạn nằm trong tài liệu phương pháp.
+
+
 [Excel model](VietNova-FPandA.xlsx) · [PDF](dashboard.pdf) · [Planning memo](decision-03.pdf) · [Power BI](PowerBI/Finance.pbip) · [Interactive channel review](index.html)
 
 Open Drivers C5 and change BASE to PROMO. Additional Marketplace demand does not offset the margin loss on existing units. Inspect [the 48 price-volume tests](price-sensitivity.csv) and [channel model](channel-economics.xlsx). Select COMBINED to see the financing gap under late receipts and higher purchases. Four KPI sparklines track monthly trends on Board.
