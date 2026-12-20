@@ -7,4 +7,50 @@ const ebitda = Number(actual.actualGrossProfit) - Number(actual.opexActual);
 if (Math.abs(ebitda - 12.13454) > .00001) { console.error(`Actual EBITDA Proxy mismatch: ${ebitda}`); process.exit(1); }
 const source = fs.readFileSync(`${root}/site/app/performance-page2.tsx`, 'utf8');
 if (!source.includes('actual: annualActual.ebitdaProxy') || !source.includes('annualActual.ebitdaProxy / annualActual.revenue')) { console.error('Page 2 comparator is not Actual-derived'); process.exit(1); }
-console.log('PASS: Page 2 Actual EBITDA Proxy semantics');
+// FY2025 uses exactly one governed frozen Base vintage per target month.
+function requireForecast(condition, message) {
+  if (!condition) { console.error(`Page 2 FY2025 forecast: ${message}`); process.exit(1); }
+}
+function csv(relative) {
+  const [header, ...rows] = fs.readFileSync(`${root}/data/finance_model/final_v1/${relative}`, 'utf8').trim().split(/\r?\n/).map(line => line.split(','));
+  return rows.map(row => Object.fromEntries(header.map((field, i) => [field, row[i]])));
+}
+const forecast = csv('fact_forecast.csv').filter(row => row.ScenarioKey === 'BASE' && row.TargetMonth?.startsWith('2025-'));
+const versions = csv('dim_forecast_version.csv');
+const coverage = new Map(Array.from({ length: 12 }, (_, i) => [`2025-${String(i + 1).padStart(2, '0')}-01`, []]));
+for (const row of forecast) {
+  requireForecast(coverage.has(row.TargetMonth), `unexpected target ${row.TargetMonth}`);
+  coverage.get(row.TargetMonth).push(row);
+}
+const isoDay = (date) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+};
+const amount = value => /^-?\d+(?:\.\d+)?$/.test(value ?? '') && Number.isFinite(Number(value));
+const bn = value => Number((value / 1e9).toFixed(6));
+let annualRevenue = 0;
+for (const [target, rows] of coverage) {
+  const keys = new Set(rows.map(row => row.ForecastVersionKey));
+  requireForecast(keys.size === 1, `${target}: expected one Base vintage, found ${keys.size}`);
+  const [key] = keys;
+  const version = versions.filter(row => row.ForecastVersionKey === key);
+  requireForecast(key && version.length === 1 && version[0].TargetMonth === target && version[0].Status === 'FROZEN' && version[0].Eligibility === 'true' && isoDay(version[0].SnapshotDate), `${target}: no matching governed frozen eligible vintage`);
+  let revenue = 0, cogs = 0;
+  const combinations = new Set();
+  for (const row of rows) {
+    const combination = JSON.stringify([row.SKUKey, row.ChannelKey]);
+    requireForecast(row.SKUKey && row.ChannelKey && !combinations.has(combination), `${target}: blank or duplicate SKU/channel ${combination}`);
+    combinations.add(combination);
+    requireForecast(row.SnapshotDate === version[0].SnapshotDate && isoDay(row.ActualAvailabilityDate) && row.SnapshotDate < row.ActualAvailabilityDate && row.Status === 'FROZEN' && row.Approved === 'true' && row.Eligibility === 'true', `${target}/${key}: invalid date, freeze, approval or eligibility`);
+    requireForecast(amount(row.ForecastRevenueVND) && amount(row.ForecastCOGSVND), `${target}/${key}: blank or invalid forecast revenue/COGS for ${combination}`);
+    revenue += Number(row.ForecastRevenueVND);
+    cogs += Number(row.ForecastCOGSVND);
+  }
+  const displayed = d.monthly.filter(row => row.month === target.slice(0, 7));
+  requireForecast(displayed.length === 1 && displayed[0].forecast?.revenue === bn(revenue) && displayed[0].forecast?.cogs === bn(cogs) && displayed[0].forecast?.grossProfit === bn(revenue - cogs), `${target}: published forecast differs from the frozen source totals`);
+  annualRevenue += revenue;
+}
+requireForecast(d.monthly.length === coverage.size && actual.forecastRevenue === bn(annualRevenue), 'published period coverage or annual Base revenue differs from the frozen source');
+
+console.log('PASS: Page 2 Actual EBITDA Proxy and frozen FY2025 Base forecast semantics');
