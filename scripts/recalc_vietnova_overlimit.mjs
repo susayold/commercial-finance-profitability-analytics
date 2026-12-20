@@ -56,5 +56,43 @@ output.push({t:"reject-invalid-scenario-wildcard",display:q("M16"),janStatus:q("
 set("Control","C5","Base");inp("C84",null);recalc();tier(41,"Chưa rõ",10,null);
 inp("C84",januarySaved.open);inp("C76",januarySaved.cash);inp("D49",januarySaved.cap);set("Control","C6",3);
 recalc();pass(12);assert.equal(q("M16"),"Không phát hiện vượt");
+
+// A released booked close supplies the next open month's revolver balance, not the old forecast limit.
+const co="Control", rolloverSaved={cutoff:val(co,"C6"),draw:val(fi,"G68"),paydown:val(fi,"G69"),mayCap:val(fi,"H49")};
+assert.deepEqual(rolloverSaved,{cutoff:3,draw:0,paydown:0,mayCap:22});
+const frozen=()=>JSON.stringify([cell(fin,"D9:F90").values,cell(fin,"D16:O16").values]);
+const cashPath=()=>JSON.stringify([cell(fin,"D45:O45").values,cell("Checks","D17:O17").values]);
+const originalFrozen=frozen(),originalCash=cashPath();
+const rollover=t=>output.push({t,display:q("M16"),firstCashGap:q("G16"),aprilDraw:f("G43"),aprilPaydown:f("G40"),aprilCash:f("G45"),mayOpen:f("H37"),mayCap:q("N45"),mayExcess:q("O45"),mayRaw:f("H44"),mayReleased:f("H45"),juneReleased:f("I45")});
+try {
+  set(co,"C6",4);recalc();pass(12);abs(f("G45"),35.123977);
+  inp("G68",24);recalc();pass(4);
+  assert.equal(f("G43"),24,"closed April booked gross draw must remain 24 VNDm");
+  abs(f("G71"),24);abs(f("G45"),59.123977);abs(f("G52"),f("G45"));abs(f("G20"),.275);
+  tier(44,"Actual",null,null);tier(45,"Vượt",22,2);tier(46,"Chưa rõ",22,null);
+  abs(f("H37"),24);abs(f("H42"),0);abs(f("H43"),0);abs(f("H40"),0);
+  assert(f("H44")>f("H46"),"May provisional cash must be above the floor in this cap-only fixture");
+  assert.equal(f("H85"),false);blank(f("H47"));blank(f("H52"));blank(f("O45"));
+  assert(cell(fin,"H45:O45").values[0].every(x=>x===""||x===null),"May–December cash must be withheld");
+  assert.equal(q("C7"),"OK");assert.equal(q("D16"),"n.a.");assert.match(q("M16"),/^05\/2027: 2[.,]0 triệu$/);
+  assert.match(q("B17"),/hạn mức quay vòng/);rollover("booked-April-draw-over-first-forecast-cap");
+
+  const aprilClose=f("G45"),mayRaw=f("H44");
+  inp("H49",24);recalc();pass(5);
+  abs(f("G45"),aprilClose);abs(f("H37"),24);abs(f("H45"),mayRaw);abs(f("H42"),0);abs(f("H40"),0);
+  tier(45,"Khớp",24,0);tier(46,"Vượt",22,2);blank(f("I45"));
+  assert.match(q("M16"),/^06\/2027: 2[.,]0 triệu$/);rollover("same-booked-carry-exact-May-limit-only");
+
+  inp("H49",22);inp("G69",2);recalc();pass(12);
+  abs(f("G43"),24);abs(f("G40"),2);abs(f("G71"),22);abs(f("G45"),57.123977);
+  abs(f("H37"),22);abs(f("H42"),0);abs(f("H40"),0);abs(f("H45"),75.67227213909123);
+  tier(45,"Khớp",22,0);assert.equal(q("M16"),"Không phát hiện vượt");
+  assert.equal(frozen(),originalFrozen,"January–March and budget remain frozen");
+  rollover("recorded-April-paydown-not-an-automatic-forecast-paydown");
+} finally {
+  inp("G68",rolloverSaved.draw);inp("G69",rolloverSaved.paydown);inp("H49",rolloverSaved.mayCap);
+  set(co,"C6",rolloverSaved.cutoff);recalc();pass(12);assert.equal(q("M16"),"Không phát hiện vượt");
+  assert.equal(frozen(),originalFrozen);assert.equal(cashPath(),originalCash,"exact cash and Checks reset");
+}
 assert.equal(await hash(input),digest);
 console.log(JSON.stringify({status:"PASS",digest,output},null,2));
