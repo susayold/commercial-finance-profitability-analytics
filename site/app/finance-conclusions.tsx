@@ -470,7 +470,7 @@ const reports = {
       [
         "Costs and investment",
         "+VND 249.4m modeled cost variance · +VND 496.1m open OPEX bridge",
-        "Material price contributes 82% of costing variance, and the resource-planning OPEX bridge is unresolved. Review procurement drivers and cost-center mapping before approving additional discretionary spend."
+        "The 36-SKU rehearsal allocates 82% of its cost variance to a material-price bucket by design; this is not measured supplier inflation. Check supplier quotes and matching purchase orders, quantities and product mix before assigning a price cause. Reconcile the separate resource-planning OPEX bridge through cost-center and account mapping."
       ],
       [
         "Planning and controls",
