@@ -21,6 +21,16 @@ SOURCE_SHA = '0e8d84ba2086aae1d021fd0cef9356a2338e28a6dac8b54866aaddfedd2a36a1'
 PART = 'xl/worksheets/sheet5.xml'
 NS = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 CELLS = ('D36', 'E36', 'D37', 'E37')
+LEDGER_PART = 'xl/worksheets/sheet3.xml'
+LEDGER_READINESS_CELLS = ('F63',)
+ARCHIVED_LEDGER_READINESS = ('IF(AND(MIN(F30:Q30)=21,MAX(S9:S29)<=0.000001,'
+                             'MAX(MAX(F31:Q31),-MIN(F31:Q31))<=0.000001),"Ready","Input needed")')
+# Match the existing journal QA tolerance (strictly below VND 1,000 in VND bn).
+# Use the owning ledger check, never the downstream QA tab. Keep errors visible there.
+GUARDED_LEDGER_READINESS = ('IF(IFERROR(AND(MIN(F30:Q30)=21,MAX(S9:S29)<=0.000001,'
+                             'MAX(MAX(F31:Q31),-MIN(F31:Q31))<=0.000001,'
+                             'COUNTBLANK(F62)=0,TYPE(F62)=1,F62>=0,F62<0.000001),FALSE),'
+                             '"Ready","Input needed")')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 DEBT_PART = 'xl/worksheets/sheet6.xml'
@@ -103,6 +113,11 @@ def close_debt_formula(address, guard):
     return f'IF(ISNUMBER({source}),IF({source}>=0,{source},"Input needed"),"Input needed")'
 
 
+def ledger_readiness(a, guard):
+    assert a in LEDGER_READINESS_CELLS
+    return GUARDED_LEDGER_READINESS if guard else ARCHIVED_LEDGER_READINESS
+
+
 def historical_nwc(a):
     if a in ('D37', 'E37'):
         return 'IF(COUNT($D$25)=1,$D$25,"Input needed")'
@@ -171,6 +186,8 @@ def closing_formula(address, guard):
 def package(native_template, authored_xlsx, new_version):
     assert sha256(native_template.read_bytes()).hexdigest() == SOURCE_SHA
     specs = [
+        (LEDGER_PART, '02_TB_GL', LEDGER_READINESS_CELLS, lambda a: ledger_readiness(a, False),
+         lambda a: ledger_readiness(a, True)),
         (PART, '04_NWC', CELLS, historical_nwc, guarded_nwc),
         (QOE_PART, '03_QoE', QOE_CELLS, lambda a: qoe_formula(a, False), lambda a: qoe_formula(a, True)),
         (DEBT_PART, '05_NetDebt', DEBT_CELLS, lambda a: close_debt_formula(a, False),
@@ -232,7 +249,10 @@ def main():
         p.error('the historical QoE declaration did not match')
     if text.count(ARCHIVED_FUNDING_LINE) != 1 or text.count(ARCHIVED_CASH_LINE) != 1:
         p.error('the historical cash/debt declarations did not match')
-    text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
+    if text.count(ARCHIVED_LEDGER_READINESS) != 1:
+        p.error('the historical ledger readiness declaration did not match')
+    text = (text.replace(ARCHIVED_LEDGER_READINESS, GUARDED_LEDGER_READINESS)
+                .replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
                 .replace(ARCHIVED_PEG_FORMULA_LINE, GUARDED_PEG_FORMULA_LINE)
                 .replace(ARCHIVED_FUNDING_LINE, GUARDED_FUNDING_LINE)
                 .replace(ARCHIVED_CASH_LINE, GUARDED_CASH_LINE)
