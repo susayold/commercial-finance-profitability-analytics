@@ -21,6 +21,25 @@ const d8 = json('site/data/generated/page8-forecast.json');
 const d9 = json('site/data/generated/page9-evidence.json');
 const d10 = json('site/data/generated/page10-dashboard.json');
 need(/RECOMMENDATION/.test(p1) && /Recommend the Base plan/.test(p1) && /Historical out-of-sample backtest passed on simulated data/.test(p1) && /live forecast accuracy has not been validated/.test(p1) && /not statutory EBITDA/.test(p1) && !/Evidence Boundary|className="exec1-evidence"/.test(p1), 'Page 1 recommendation, disclosure or retired panel mismatch');
+// Executive question labels are display text, never the report hash (e.g. Cash & Working Capital → #cash).
+const questionTable = read('site/lib/page1-data.ts').match(/^\s*questions\s*:\s*\[([\s\S]*?)^\s*\]\s*(?:satisfies\b|,)/m)?.[1] ?? '';
+const questionTuple = /\[\s*(?:'[^'\r\n]*'|"[^"\r\n]*")\s*,\s*(['"])([^'"\r\n]+)\1\s*,\s*(['"])([a-z][a-z0-9-]*)\3\s*\]/g;
+const questionRoutes = [...questionTable.matchAll(questionTuple)].map(([, , label, , route]) => [label, route]);
+const expectedQuestionRoutes = new Map([
+  ['Performance', 'performance'], ['Commercial', 'commercial'], ['Profitability', 'profitability'],
+  ['Cash & Working Capital', 'cash'], ['Forecast', 'forecast'],
+]);
+const reportPages = read('site/app/report-page.tsx').match(/^\s*const\s+pages\b[^\r\n]*?=\s*\[([\s\S]*?)^\s*\];/m)?.[1] ?? '';
+const registeredRoutes = [...reportPages.matchAll(/\{\s*id\s*:\s*(['"])([a-z][a-z0-9-]*)\1\s*,/g)].map(([, , id]) => id);
+need(questionRoutes.length === expectedQuestionRoutes.size && questionTable.replace(questionTuple, '').replace(/[\s,]/g, '') === '' &&
+  new Set(questionRoutes.map(([label]) => label)).size === expectedQuestionRoutes.size, 'Page 1 must define five distinct Executive question links with explicit route ids');
+for (const [label, expectedRoute] of expectedQuestionRoutes) {
+  const route = questionRoutes.find(([candidate]) => candidate === label)?.[1];
+  need(route === expectedRoute && registeredRoutes.filter((id) => id === route).length === 1,
+    `Page 1 Executive question ${label}: expected registered #${expectedRoute}; found ${route ? '#' + route : 'missing route'} (${registeredRoutes.filter((id) => id === route).length} registry entries)`);
+}
+need(/page1Data\.questions\.map\s*\(\s*\(\s*\[\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\]\s*\)\s*=>\s*<a\b[^>]*\bhref\s*=\s*\{\s*`#\$\{\s*\1\s*\}`\s*\}/.test(p1) &&
+  /function\s+ExecutivePageOne\b[\s\S]*<Questions\s*\/>/.test(p1), 'Page 1 Executive questions must render their explicit route ids as hashes');
 need(/separate from the canonical FY2025 Base scenario/.test(p2), 'Page 2 comparator boundary missing');
 const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x.channel).sort();
 need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
