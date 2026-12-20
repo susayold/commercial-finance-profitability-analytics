@@ -139,10 +139,11 @@ def closing_formula(address, guard):
         valid_ev = 'ISNUMBER($C$8)' if guard else 'COUNT($C$8)=1'
         return f'IF(AND({valid_ev},$C$8>=0),$C$8,"Input needed")'
     if address == 'C11':
-        case = 'C9*C10'
-        if guard:
-            case = f'IF(C10>0,C9*C10,"{MULTIPLE_NOT_MEANINGFUL}")'
-        return f'IF(AND(COUNT(C9:C10)=2,C9>0),{case},"Input needed")'
+        if not guard:
+            return 'IF(AND(COUNT(C9:C10)=2,C9>0),C9*C10,"Input needed")'
+        case = f'IF(C10>0,C9*C10,"{MULTIPLE_NOT_MEANINGFUL}")'
+        return (f'IF(AND(COUNTBLANK(C9)=0,TYPE(C9)=1),'
+                f'IF(AND(COUNT(C10)=1,C9>0),{case},"Input needed"),"Input needed")')
     if address == 'D25':
         fallback = '"Input needed"'
         if guard:
