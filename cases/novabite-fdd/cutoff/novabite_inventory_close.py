@@ -209,7 +209,10 @@ def calculate(fixture):
         raise InvalidEvidence("use the calculator for explicitly synthetic fixtures only")
     require_amount_unit(fixture, "base closing")
     for key in ("seller_other_close", "buyer_other_close"):
-        require_amount_unit(fixture.get(key), key)
+        balances = fixture.get(key)
+        if not isinstance(balances, dict):
+            raise InvalidEvidence(f"{key} must be a closing balance object")
+        require_amount_unit(balances, key)
     policy_id = require_text(fixture, "policy_id")
     if fixture.get("policy_status") != "APPROVED_FOR_TRAINING":
         raise InvalidEvidence("inventory policy is open; no supported settlement result")
@@ -231,8 +234,8 @@ def calculate(fixture):
         lots.append(result)
     ev = require_int(fixture, "signed_ev")
     peg = require_int(fixture, "signed_peg", signed=True)
-    seller = close_other(fixture.get("seller_other_close") or {}, sum(r["seller_value"] for r in lots), ev, peg)
-    buyer = close_other(fixture.get("buyer_other_close") or {}, sum(r["buyer_value"] for r in lots), ev, peg)
+    seller = close_other(fixture["seller_other_close"], sum(r["seller_value"] for r in lots), ev, peg)
+    buyer = close_other(fixture["buyer_other_close"], sum(r["buyer_value"] for r in lots), ev, peg)
     by_item = {k: buyer["components"][k] - seller["components"][k] for k in seller["components"]}
     true_up = buyer["cash_payment"] - seller["cash_payment"]
     if sum(by_item.values()) != true_up:
@@ -451,6 +454,23 @@ class Regression(unittest.TestCase):
         receipt["at"] = "2026-02-01T05:00:01Z"  # One second after WH02's count.
         with self.assertRaisesRegex(InvalidEvidence, r"CORE-TRANSFER-01-IN: movement outside"):
             calculate(self.f)
+
+    def test_closing_balance_sections_require_objects_without_rejecting_zero_amounts(self):
+        for side in ("seller_other_close", "buyer_other_close"):
+            for invalid in ([0], [], "ledger", 1, 0, True, False, None):
+                with self.subTest(side=side, invalid=invalid):
+                    f = copy.deepcopy(self.f)
+                    f[side] = invalid
+                    with self.assertRaisesRegex(InvalidEvidence, f"{side} must be a closing balance object"):
+                        calculate(f)
+            f = copy.deepcopy(self.f)
+            del f[side]
+            with self.assertRaisesRegex(InvalidEvidence, f"{side} must be a closing balance object"):
+                calculate(f)
+        self.f["buyer_other_close"]["restricted_cash"] = 0
+        r = calculate(self.f)
+        self.assertEqual((r["seller"]["cash_payment"], r["buyer"]["cash_payment"], r["true_up"]),
+                         (26450, 26400, -50))
 
     def test_close_cutoffs_must_match(self):
         self.f["buyer_cutoff"] = COUNT_AT
