@@ -1,10 +1,4 @@
-import recruiterSnapshot from '../data/recruiter_metric_snapshot.json';
-
-type Metric = { value: number; unit: string; evidence_class: string };
-type ScenarioSource = Record<string, Metric>;
-
-const source = recruiterSnapshot.scenarios as Record<'BASE' | 'UPSIDE' | 'DOWNSIDE', ScenarioSource>;
-const read = (scenario: ScenarioSource, key: string) => scenario[key].value;
+import { page1Scenarios } from './page1-scenarios.mjs';
 
 export type Page1Scenario = {
   name: 'Base' | 'Upside' | 'Downside';
@@ -16,23 +10,9 @@ export type Page1Scenario = {
   ccc: number;
 };
 
-const makeScenario = (key: 'BASE' | 'UPSIDE' | 'DOWNSIDE', name: Page1Scenario['name']): Page1Scenario => ({
-  name,
-  revenue: read(source[key], 'REV_NET'),
-  grossProfit: read(source[key], 'GROSS_PROFIT'),
-  ebitdaProxy: read(source[key], 'EBITDA_PROXY'),
-  ebitdaMargin: read(source[key], 'EBITDA_PROXY_MARGIN'),
-  contribution: read(source[key], 'CONTRIBUTION'),
-  ccc: read(source[key], 'CCC'),
-});
-
 export const page1Data = {
-  period: 'FY2025',
+  ...page1Scenarios,
   company: 'VietNova Consumer JSC',
-  scenarios: [makeScenario('UPSIDE', 'Upside'), makeScenario('BASE', 'Base'), makeScenario('DOWNSIDE', 'Downside')],
-  base: makeScenario('BASE', 'Base'),
-  upside: makeScenario('UPSIDE', 'Upside'),
-  downside: makeScenario('DOWNSIDE', 'Downside'),
   decision: {
     title: 'Approve the Base plan with cash gates.',
     body: 'Maintain the Base case while profitability and cash-conversion guardrails remain intact; escalate to downside actions when operating thresholds are breached.',
