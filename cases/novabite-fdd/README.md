@@ -110,6 +110,8 @@ Both closing views use the **same cutoff, signed EV and NWC peg**. The differenc
 | Right alignment and parentheses | Compare by column; parentheses are deductions or negative changes. |
 | OPEN, MISMATCH, Input needed | Resolve the evidence gap; a missing figure is not zero. |
 
+**Use the seller estimate after fees.** `06_Closing!C22` is VND 26.600bn before seller fees. `C23` already subtracts VND 0.150bn, leaving **VND 26.450bn**, the amount used in the true-up (`E23`). `07_QA!F17` refers to this after-fee amount; do not deduct the fee again.
+
 1. Start in **00_ReadMe**. Open **06_Closing** to see payment, then trace to **04_NWC**, **05_NetDebt** and **03_QoE**.
 2. In a copy, change **04_NWC!E31** from **2.950 to 3.050**. **06_Closing!D23** becomes **26.200** and the true-up is **−0.250**. Seller estimate stays **26.450**.
 3. Clear the input instead: the buyer result asks for input. Reopen the original to restore. **07_QA** compares with the baseline, so scenario edits can intentionally fail fixed expectations.
