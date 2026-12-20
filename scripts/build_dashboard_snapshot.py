@@ -105,7 +105,8 @@ for row in rows(ROOT / "data" / "customer_profitability_synthetic.csv"):
     )
 
 liquidity = []
-for row in rows(ROOT / "data" / "liquidity_stress_synthetic.csv"):
+liquidity_rows = rows(ROOT / "data" / "liquidity_stress_synthetic.csv")
+for row in liquidity_rows:
     liquidity.append(
         {
             "scenario": row["scenario"].title(),
@@ -116,6 +117,40 @@ for row in rows(ROOT / "data" / "liquidity_stress_synthetic.csv"):
             "minCashPolicy": round2(num(row["min_cash_policy_vnd_mn"])),
         }
     )
+
+def build_cash_bridge(schedule):
+    """FY2026 Downside-minus-Base bridge, in VND million."""
+    scenarios = {
+        scenario: sorted(
+            (row for row in schedule if row["scenario"] == scenario),
+            key=lambda row: row["month"],
+        )
+        for scenario in ("BASE", "DOWNSIDE")
+    }
+    base, downside = scenarios["BASE"], scenarios["DOWNSIDE"]
+    months = [f"2026-{month:02d}-01" for month in range(1, 13)]
+    if any([row["month"] for row in group] != months for group in (base, downside)):
+        raise ValueError("Cash bridge requires all 12 unique FY2026 months per scenario")
+    if num(base[0]["opening_cash_vnd_mn"]) != num(downside[0]["opening_cash_vnd_mn"]):
+        raise ValueError("Cash bridge requires matching opening cash")
+
+    def delta(column):
+        return sum(num(row[column]) for row in downside) - sum(num(row[column]) for row in base)
+
+    start = num(base[-1]["ending_cash_vnd_mn"])
+    end = num(downside[-1]["ending_cash_vnd_mn"])
+    drivers = {
+        "operatingCashVndM": delta("operating_cash_flow_vnd_mn"),
+        "capexVndM": -delta("capex_vnd_mn"),
+        "workingCapitalVndM": -delta("working_capital_cash_use_vnd_mn"),
+        "interestVndM": -delta("interest_vnd_mn"),
+        "termPrincipalVndM": -delta("principal_vnd_mn"),
+        "netRevolverVndM": delta("revolver_draw_vnd_mn") - delta("revolver_repayment_vnd_mn"),
+    }
+    if abs(start + sum(drivers.values()) - end) > 0.01:
+        raise ValueError("FY2026 cash bridge does not reconcile to downside ending cash")
+    return {"baseEndingCashVndM": start, **drivers, "downsideEndingCashVndM": end}
+
 
 promotions = []
 for row in rows(ROOT / "data" / "promotion_roi_synthetic.csv"):
@@ -151,6 +186,7 @@ snapshot = {
     "scenarios": scenario_rows,
     "customers": customers,
     "liquidity": liquidity,
+    "liquidityCashBridge": build_cash_bridge(liquidity_rows),
     "promotions": promotions,
     "budget": budget,
     "sources": [
