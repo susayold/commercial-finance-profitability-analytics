@@ -6,6 +6,7 @@ const run = (cmd, args) => {
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
 
+run('python', ['scripts/reconcile_vietnova_fy25_ar_ap.py', '2025-12']);
 run('node', ['scripts/validate_three_year_operating_plan.mjs']);
 run('node', ['scripts/validate_page2_semantics.mjs']);
 run('node', ['scripts/build_page3_data.mjs', '--check-input-only']);
