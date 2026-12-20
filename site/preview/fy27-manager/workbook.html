@@ -304,6 +304,7 @@ const financeInputDrivers = [
   [16,"DSO từ doanh số bán chịu","Days sales outstanding (DSO)","days"],
   [20,"DIO từ giá vốn đủ điều kiện","Days inventory outstanding (DIO)","days"],
   [24,"DPO từ mua hàng chịu","Days payable outstanding (DPO)","days"],
+  [28,"Lãi suất nợ tháng","Monthly debt interest rate","% per month"],
   [48,"Hạn mức quay vòng cam kết","Committed revolver limit","VND millions"],
 ];
 function financeInputEvidence(a,data) {
@@ -315,6 +316,7 @@ function financeInputEvidence(a,data) {
   const driver = financeInputDrivers.find(([heading]) => row >= heading && row <= heading + 3);
   if (!driver) return "";
   const [heading,source,metric,unit] = driver;
+  if (heading === 28 && data[2] !== 201) return "";
   const saved = ref => cellDisplay(sheet.map.get(ref));
   const month = saved(column+"7");
   if (!/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) || saved("B"+heading) !== source) return "";
