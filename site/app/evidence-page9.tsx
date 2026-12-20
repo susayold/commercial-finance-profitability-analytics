@@ -44,7 +44,7 @@ const boundaries = [
   ['5', 'Standalone 36-SKU costing rehearsal', 'Modeled Actual COGS 6.6076bn', 'Not same as Page 2 COGS 55.5988bn', 'PASS'],
   ['6', 'Resource-planning OPEX layer', 'Planning 14.5155bn vs core 14.0194bn', 'Open bridge +496.1m', 'OPEN'],
   ['7', '12-SKU final_v1 inventory', 'Inventory 8.753bn', 'Do not mix with Page 5 36-SKU layer', 'PASS'],
-  ['7', 'FY2026 liquidity stress rehearsal', 'Minimum cash 1.2bn', 'Separate from long-range 8.0bn guardrail', 'PASS'],
+  ['7', 'FY2026 liquidity stress rehearsal', 'Floor 1.200bn · Downside min closing cash 0.460bn', 'Separate from Page 8. PASS is for scope only; Dec Downside is below the floor.', 'PASS'],
   ['8', 'FY2026–FY2028 plan rehearsal', 'Minimum cash guardrail 8.0bn', 'Do not mix with Page 7 stress policy', 'PASS'],
   ['Public', 'Observed / calculated public-company lane', 'Separate subject area', 'No VietNova operating fact tie', 'PASS'],
 ];
