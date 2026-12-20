@@ -53,4 +53,15 @@ for (const [target, rows] of coverage) {
 }
 requireForecast(d.monthly.length === coverage.size && actual.forecastRevenue === bn(annualRevenue), 'published period coverage or annual Base revenue differs from the frozen source');
 
+// The pinned December fixture has different closing and average headcounts across five cost centers.
+const decemberOpex = csv('fact_opex_headcount.csv').filter(row => row.Period === '2025-12');
+const decemberKeys = new Set(decemberOpex.map(row => JSON.stringify([row.CompanyKey, row.CostCenterKey])));
+const failHeadcount = message => { console.error(`Page 2 Dec 2025 headcount: ${message}`); process.exit(1); };
+if (decemberOpex.length !== 5 || decemberKeys.size !== 5 || decemberOpex.some(row => !row.CompanyKey || !row.CostCenterKey || !amount(row.HeadcountClose) || !Number.isSafeInteger(Number(row.HeadcountClose)) || Number(row.HeadcountClose) < 0 || !amount(row.AverageHeadcount) || Number(row.AverageHeadcount) < 0)) failHeadcount('expected five distinct cost centers with valid closing and average observations');
+const closing = decemberOpex.reduce((sum, row) => sum + Number(row.HeadcountClose), 0);
+const average = decemberOpex.reduce((sum, row) => sum + Number(row.AverageHeadcount), 0);
+const publishedDecember = d.monthly.filter(row => row.month === '2025-12');
+if (closing === average || publishedDecember.length !== 1 || publishedDecember[0].actual?.headcountClose !== closing || publishedDecember[0].actual?.headcount !== average) failHeadcount(`expected distinct source-derived closing ${closing} and average ${average}`);
+console.log('PASS: Page 2 December closing and average modeled headcount');
+
 console.log('PASS: Page 2 Actual EBITDA Proxy and frozen FY2025 Base forecast semantics');

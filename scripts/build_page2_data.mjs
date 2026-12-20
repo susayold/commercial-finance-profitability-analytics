@@ -19,6 +19,12 @@ const bn = (value) => Number((value / 1e9).toFixed(6));
 const months = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
 const groupBy = (rows, key) => rows.reduce((map, row) => { const k = key(row); (map[k] ??= []).push(row); return map; }, {});
 const sum = (rows, field) => rows.reduce((total, row) => total + num(row[field]), 0);
+const headcountTotal = (rows, field) => {
+  if (!rows.length || new Set(rows.map((row) => `${row.CompanyKey}|${row.CostCenterKey}`)).size !== rows.length) return null;
+  const values = rows.map((row) => row[field]?.trim() ?? '');
+  if (values.some((value) => !/^\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value)) || (field === 'HeadcountClose' && !Number.isSafeInteger(Number(value))))) return null;
+  return values.reduce((total, value) => total + Number(value), 0);
+};
 const source = {
   sales: readCsv('fact_sales.csv'), budget: readCsv('fact_budget.csv'), forecast: readCsv('fact_forecast.csv'),
   pvm: readCsv('fact_pvm_bridge.csv'), opex: readCsv('fact_opex_headcount.csv'),
@@ -51,7 +57,7 @@ const monthly = months.map((month) => {
   const opexActual = sum(opex, 'OPEXActualVND');
   return {
     month, label: new Date(`${month}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short' }),
-    actual: { revenue: bn(revenue), cogs: bn(cogs), grossProfit: bn(gp), grossMargin: revenue ? gp / revenue * 100 : null, contribution: bn(sum(actual, 'ContributionProfitVND')), contributionMargin: revenue ? sum(actual, 'ContributionProfitVND') / revenue * 100 : null, opex: bn(opexActual), ebitdaProxy: bn(gp - opexActual), headcount: opex.reduce((n, row) => n + num(row.AverageHeadcount), 0) },
+    actual: { revenue: bn(revenue), cogs: bn(cogs), grossProfit: bn(gp), grossMargin: revenue ? gp / revenue * 100 : null, contribution: bn(sum(actual, 'ContributionProfitVND')), contributionMargin: revenue ? sum(actual, 'ContributionProfitVND') / revenue * 100 : null, opex: bn(opexActual), ebitdaProxy: bn(gp - opexActual), headcount: headcountTotal(opex, 'AverageHeadcount'), headcountClose: headcountTotal(opex, 'HeadcountClose') },
     budget: { revenue: bn(budgetRevenue), cogs: bn(budgetCogs), grossProfit: bn(budgetRevenue - budgetCogs) },
     forecast: { revenue: bn(forecastRevenue), cogs: bn(forecastCogs), grossProfit: bn(forecastRevenue - forecastCogs) },
     priorYear: { revenue: bn(priorRevenue), cogs: bn(priorCogs), grossProfit: bn(priorGp), grossMargin: priorRevenue ? priorGp / priorRevenue * 100 : null },
