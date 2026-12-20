@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Exercise the checked-in, offline viewer's real event handlers. This detached DOM
+// does not emulate the OS select popup, rendering, or a desktop Excel application.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { createContext, runInContext } from 'node:vm';
+
+const dir = new URL('../site/preview/fy27-manager/', import.meta.url);
+const read = name => readFileSync(new URL(name, dir), 'utf8');
+const html = read('workbook.html');
+const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+const form = id => {
+  const match = markup.match(new RegExp('<form\\b[^>]*\\sid\\s*=\\s*["\\x27]'+id+'["\\x27][^>]*>([\\s\\S]*?)</form>', 'i'));
+  assert.ok(match, 'Missing form: '+id);
+  return match[1];
+};
+const presetForm = form('jump-preset');
+assert.match(presetForm, /<label\b[^>]*\sfor\s*=\s*["']preset["'][^>]*>\s*[^<]+/i);
+assert.match(presetForm, /<select\b(?=[^>]*\sid\s*=\s*["']preset["'])(?=[^>]*\srequired(?=[\s=/>]))(?![^>]*\s(?:disabled|hidden)(?=[\s=/>]))[^>]*>/i);
+assert.match(presetForm, /<button\b(?![^>]*\s(?:disabled|hidden)(?=[\s=/>]))[^>]*\stype\s*=\s*["']submit["'][^>]*>\s*[^<]+/i);
+assert.doesNotMatch(form('jump'), /\sid\s*=\s*["']preset["']/i);
+assert.match(form('jump'), /<input\b[^>]*\sid\s*=\s*["']address["']/i);
+const choices = [...presetForm.matchAll(/<option\b[^>]*\svalue\s*=\s*["']([^"']*)["'][^>]*>/gi)].map(m=>m[1]);
+assert.equal(choices[0], '', 'Preset must initially be blank');
+choices.shift();
+assert.ok(choices.length >= 2 && new Set(choices).size === choices.length, 'Expected distinct presets to browse');
+
+class Element {
+  constructor() {
+    Object.assign(this, { value:'', children:[], dataset:{}, attributes:{}, events:{},
+      scrollTop:0, scrollLeft:0, clientHeight:480, clientWidth:800, classList:{add(){}} });
+  }
+  addEventListener(type, fn) { (this.events[type] ??= []).push(fn); }
+  emit(type) {
+    const event = { target:this, defaultPrevented:false, preventDefault(){ this.defaultPrevented = true; } };
+    for (const fn of this.events[type] ?? []) fn(event);
+    return event;
+  }
+  setAttribute(k, v) { this.attributes[k] = v; }
+  removeAttribute(k) { delete this.attributes[k]; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  querySelectorAll() { return this.children; } // sheet-nav buttons
+  newChild() { const child = new Element(); this.append(child); return child; }
+  createTHead() { return this.newChild(); }
+  createTBody() { return this.newChild(); }
+  insertRow() { return this.newChild(); }
+  insertCell() { return this.newChild(); }
+  focus() { document.activeElement = this; }
+  setCustomValidity(v) { this.validation = v; }
+  reportValidity() { return !this.validation; }
+  scrollTo(x, y) { this.scrollLeft = x; this.scrollTop = y; }
+  getBoundingClientRect() { return { top:40, left:50, bottom:65, right:90 }; }
+}
+const ids = new Map([...markup.matchAll(/<[a-z][\w:-]*\b[^>]*\sid\s*=\s*(["'])([^"']+)\1[^>]*>/gi)]
+  .map(([, , id])=>[id, new Element()]));
+const el = id => ids.get(id) ?? null;
+const document = { getElementById:el, createElement:()=>new Element(), createDocumentFragment:()=>new Element() };
+const start = new Map();
+const context = createContext({
+  document, URLSearchParams, atob, Blob, DecompressionStream, Response,
+  window:{location:{search:'?sheet=Finance%20Input&cell=I49'}, addEventListener:(k, fn)=>start.set(k, fn)},
+});
+runInContext(read('workbook-data.js'), context, { filename:'workbook-data.js' });
+const snapshot = JSON.parse(gunzipSync(Buffer.from(context.VIETNOVA_FY27_SNAPSHOT_GZIP, 'base64')));
+const script = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  .filter(m=>!/\ssrc\s*=/i.test(m[1])).map(m=>m[2]).join('\n');
+runInContext(script, context, { filename:'workbook.html' });
+await start.get('DOMContentLoaded')();
+assert.equal(el('viewer').hidden, false, 'Viewer did not open: '+el('load').textContent);
+
+const preset = el('preset');
+const evidence = () => ['inspect-title','shown','raw','formula'].map(id=>el(id).textContent)
+  .concat(el('cell-reference').value, el('reopen-reference').attributes.href);
+const setPending = value => {
+  preset.focus();
+  preset.value = value;
+  preset.emit('input');
+  preset.emit('change');
+};
+const submit = id => assert.equal(el(id).emit('submit').defaultPrevented, true, id+' must not navigate the document');
+const direct = value => {
+  el('address').value = value;
+  el('address').emit('input');
+  submit('jump');
+};
+const assertCell = (sheet, address) => {
+  const cell = sheet.cells.find(c=>c[0]===address);
+  assert.ok(cell, 'No archived preset evidence for '+sheet.name+'!'+address);
+  const [, , , raw, formula] = cell;
+  const name = /^[A-Za-z_][A-Za-z0-9_]*$/.test(sheet.name) ? sheet.name : "'"+sheet.name.replaceAll("'", "''")+"'";
+  const [title,, shownRaw, shownFormula, reference, reopen] = evidence();
+  assert.equal(title, sheet.name+'!'+address);
+  assert.equal(reference, name+'!'+address);
+  assert.equal(reopen, 'workbook.html?sheet='+encodeURIComponent(sheet.name).replaceAll("'", '%27')+'&cell='+address);
+  assert.equal(shownRaw, raw===null?'(none)':raw===''?'""':raw);
+  assert.equal(shownFormula, formula===null?'(no formula)':'='+formula);
+};
+const financeInput = snapshot.sheets.find(s=>s.name==='Finance Input');
+assertCell(financeInput, 'I49');
+const original = evidence();
+const firstFocus = document.activeElement;
+submit('jump-preset'); // defensive no-op if an empty submission reaches JS despite required
+assert.deepEqual(evidence(), original);
+assert.equal(document.activeElement, firstFocus);
+for (const value of choices) {
+  direct("'Finance Input'!I49");
+  setPending(value);
+  assert.deepEqual(evidence(), original, 'Browsing a preset must not change the inspected cell: '+value);
+  assert.equal(document.activeElement, preset, 'Browsing a preset must retain select focus: '+value);
+  assert.equal(preset.value, value, 'Pending choice must not reset before submit: '+value);
+  submit('jump-preset');
+  const [index, address] = value.split(':');
+  assertCell(snapshot.sheets[Number(index)], address);
+  assert.equal(document.activeElement.dataset.cell, address);
+  assert.equal(document.activeElement.attributes['aria-selected'], 'true');
+  assert.equal(preset.value, '', 'Applied choice should reset');
+}
+setPending(choices[0]);
+direct('Finance!I45');
+assertCell(snapshot.sheets.find(s=>s.name==='Finance'), 'I45');
+assert.equal(preset.value, choices[0], 'Exact address must not apply a pending preset');
+assert.equal(document.activeElement.dataset.cell, 'I45');
+console.log('PASS: '+choices.length+' presets only navigate on explicit submit; blank and exact address stay independent.');

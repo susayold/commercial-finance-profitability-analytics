@@ -11,6 +11,7 @@ on:
       - 'docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md'
       - 'scripts/build_vietnova_manager_snapshot.py'
       - 'scripts/test_vietnova_manager_snapshot.py'
+      - 'scripts/test_vietnova_viewer_navigation.mjs'
       - '.github/workflows/vietnova-fy27-parity.yml'
 
 permissions:
@@ -48,3 +49,5 @@ jobs:
           --manager site/preview/fy27-manager/index.html
       - name: Test the read-only parity guard
         run: python -B scripts/test_vietnova_manager_snapshot.py
+      - name: Test explicit viewer navigation
+        run: node scripts/test_vietnova_viewer_navigation.mjs
