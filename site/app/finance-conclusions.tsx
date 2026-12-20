@@ -269,7 +269,7 @@ const reports = {
       [
         "Headcount",
         "87.7 average monthly headcount · 100 December closing",
-        "The planning snapshot indicates growing resource demand. OPEX per FTE is a cost-intensity measure, not proof of employee productivity; review staffing against output and service requirements."
+        "Simulated closing headcount is 20 higher in December than January: +5 recorded net moves and +15 opening resets, not measured staffing demand. OPEX per average planning headcount measures cost intensity, not productivity; verify role-level workload, output and service needs before changing the plan."
       ],
       [
         "Capital allocation",
