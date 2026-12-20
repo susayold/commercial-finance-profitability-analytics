@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import csv
 import json
+import math
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -22,6 +24,118 @@ def num(value: str | None) -> float:
 
 def round2(value: float) -> float:
     return round(value, 2)
+
+
+def governed_liquidity(schedule):
+    """Use Jan–Dec FY2026 for both scenario lanes, never CSV row order."""
+    keys = [
+        (scenario, f"2026-{month:02d}-01")
+        for scenario in ("BASE", "DOWNSIDE") for month in range(1, 13)
+    ]
+    expected = set(keys)
+    by_key = {}
+    for row in schedule:
+        key = (row.get("scenario"), row.get("month"))
+        if key not in expected or key in by_key:
+            raise ValueError(f"Unexpected or duplicate FY2026 liquidity scenario/month: {key}")
+        by_key[key] = row
+    if missing := expected - by_key.keys():
+        raise ValueError(f"Missing FY2026 liquidity scenario/month: {sorted(missing)}")
+
+    prior = {}
+    for key in keys:
+        row = by_key[key]
+
+        def amount(field):
+            try:
+                value = float(row[field + "_vnd_mn"])
+            except (ValueError, TypeError, KeyError) as error:
+                raise ValueError(f"{key}: missing or invalid {field}") from error
+            if not math.isfinite(value):
+                raise ValueError(f"{key}: non-finite {field}")
+            return value
+
+        def tie(left, right, label):
+            if not math.isclose(left, right, rel_tol=0, abs_tol=0.01):
+                raise ValueError(f"{key}: {label} does not reconcile")
+
+        opening_cash, opening_debt = amount("opening_cash"), amount("opening_revolver")
+        closing_cash, closing_debt = amount("ending_cash"), amount("closing_revolver")
+        draw, repayment = amount("revolver_draw"), amount("revolver_repayment")
+        if key[0] in prior:
+            prior_cash, prior_debt = prior[key[0]]
+            tie(opening_cash, prior_cash, "opening cash vs prior closing")
+            tie(opening_debt, prior_debt, "opening revolver vs prior closing")
+        cash_before_revolver = opening_cash + amount("operating_cash_flow") - sum(
+            amount(field) for field in ("capex", "working_capital_cash_use", "interest", "principal")
+        )
+        tie(closing_cash, cash_before_revolver + draw - repayment, "cash roll-forward")
+        tie(closing_debt, opening_debt + draw - repayment, "revolver roll-forward")
+        tie(amount("liquidity_headroom"), closing_cash + amount("revolver_limit") - closing_debt - amount("min_cash_policy"), "liquidity headroom")
+        prior[key[0]] = (closing_cash, closing_debt)
+    return [by_key[key] for key in keys]
+
+
+def build_cash_bridge(schedule):
+    """FY2026 Downside-minus-Base bridge, in VND million."""
+    scenarios = {
+        scenario: sorted(
+            (row for row in schedule if row["scenario"] == scenario),
+            key=lambda row: row["month"],
+        )
+        for scenario in ("BASE", "DOWNSIDE")
+    }
+    base, downside = scenarios["BASE"], scenarios["DOWNSIDE"]
+    months = [f"2026-{month:02d}-01" for month in range(1, 13)]
+    if any([row["month"] for row in group] != months for group in (base, downside)):
+        raise ValueError("Cash bridge requires all 12 unique FY2026 months per scenario")
+    if num(base[0]["opening_cash_vnd_mn"]) != num(downside[0]["opening_cash_vnd_mn"]):
+        raise ValueError("Cash bridge requires matching opening cash")
+
+    def delta(column):
+        return sum(num(row[column]) for row in downside) - sum(num(row[column]) for row in base)
+
+    start = num(base[-1]["ending_cash_vnd_mn"])
+    end = num(downside[-1]["ending_cash_vnd_mn"])
+    drivers = {
+        "operatingCashVndM": delta("operating_cash_flow_vnd_mn"),
+        "capexVndM": -delta("capex_vnd_mn"),
+        "workingCapitalVndM": -delta("working_capital_cash_use_vnd_mn"),
+        "interestVndM": -delta("interest_vnd_mn"),
+        "termPrincipalVndM": -delta("principal_vnd_mn"),
+        "netRevolverVndM": delta("revolver_draw_vnd_mn") - delta("revolver_repayment_vnd_mn"),
+    }
+    if abs(start + sum(drivers.values()) - end) > 0.01:
+        raise ValueError("FY2026 cash bridge does not reconcile to downside ending cash")
+    return {"baseEndingCashVndM": start, **drivers, "downsideEndingCashVndM": end}
+
+
+
+liquidity_rows = governed_liquidity(rows(ROOT / "data" / "liquidity_stress_synthetic.csv"))
+liquidity = [
+    {
+        "scenario": row["scenario"].title(),
+        "month": row["month"][:7],
+        "headroom": round2(num(row["liquidity_headroom_vnd_mn"])),
+        "endingCash": round2(num(row["ending_cash_vnd_mn"])),
+        "revolverDraw": round2(num(row["revolver_draw_vnd_mn"])),
+        "minCashPolicy": round2(num(row["min_cash_policy_vnd_mn"])),
+    }
+    for row in liquidity_rows
+]
+cash_bridge = build_cash_bridge(liquidity_rows)
+if sys.argv[1:] == ["--check-liquidity"]:
+    published = json.loads((ROOT / "site/data/dashboard_snapshot.json").read_text(encoding="utf-8"))
+    series = published.get("liquidity")
+    if series != liquidity or any(
+        type(point[field]) not in (int, float)
+        for point in series for field in ("headroom", "endingCash", "revolverDraw", "minCashPolicy")
+    ):
+        raise SystemExit("Page 7 liquidity series does not match the ordered FY2026 source")
+    if published.get("liquidityCashBridge") != cash_bridge:
+        raise SystemExit("Page 7 closing cash bridge does not match the FY2026 source")
+    print("PASS: Page 7 synthetic FY2026 scenario/month, roll-forward and published liquidity")
+    raise SystemExit(0)
 
 
 sales = rows(MODEL / "fact_sales.csv")
@@ -104,53 +218,6 @@ for row in rows(ROOT / "data" / "customer_profitability_synthetic.csv"):
         }
     )
 
-liquidity = []
-liquidity_rows = rows(ROOT / "data" / "liquidity_stress_synthetic.csv")
-for row in liquidity_rows:
-    liquidity.append(
-        {
-            "scenario": row["scenario"].title(),
-            "month": row["month"][:7],
-            "headroom": round2(num(row["liquidity_headroom_vnd_mn"])),
-            "endingCash": round2(num(row["ending_cash_vnd_mn"])),
-            "revolverDraw": round2(num(row["revolver_draw_vnd_mn"])),
-            "minCashPolicy": round2(num(row["min_cash_policy_vnd_mn"])),
-        }
-    )
-
-def build_cash_bridge(schedule):
-    """FY2026 Downside-minus-Base bridge, in VND million."""
-    scenarios = {
-        scenario: sorted(
-            (row for row in schedule if row["scenario"] == scenario),
-            key=lambda row: row["month"],
-        )
-        for scenario in ("BASE", "DOWNSIDE")
-    }
-    base, downside = scenarios["BASE"], scenarios["DOWNSIDE"]
-    months = [f"2026-{month:02d}-01" for month in range(1, 13)]
-    if any([row["month"] for row in group] != months for group in (base, downside)):
-        raise ValueError("Cash bridge requires all 12 unique FY2026 months per scenario")
-    if num(base[0]["opening_cash_vnd_mn"]) != num(downside[0]["opening_cash_vnd_mn"]):
-        raise ValueError("Cash bridge requires matching opening cash")
-
-    def delta(column):
-        return sum(num(row[column]) for row in downside) - sum(num(row[column]) for row in base)
-
-    start = num(base[-1]["ending_cash_vnd_mn"])
-    end = num(downside[-1]["ending_cash_vnd_mn"])
-    drivers = {
-        "operatingCashVndM": delta("operating_cash_flow_vnd_mn"),
-        "capexVndM": -delta("capex_vnd_mn"),
-        "workingCapitalVndM": -delta("working_capital_cash_use_vnd_mn"),
-        "interestVndM": -delta("interest_vnd_mn"),
-        "termPrincipalVndM": -delta("principal_vnd_mn"),
-        "netRevolverVndM": delta("revolver_draw_vnd_mn") - delta("revolver_repayment_vnd_mn"),
-    }
-    if abs(start + sum(drivers.values()) - end) > 0.01:
-        raise ValueError("FY2026 cash bridge does not reconcile to downside ending cash")
-    return {"baseEndingCashVndM": start, **drivers, "downsideEndingCashVndM": end}
-
 
 promotions = []
 for row in rows(ROOT / "data" / "promotion_roi_synthetic.csv"):
@@ -186,7 +253,7 @@ snapshot = {
     "scenarios": scenario_rows,
     "customers": customers,
     "liquidity": liquidity,
-    "liquidityCashBridge": build_cash_bridge(liquidity_rows),
+    "liquidityCashBridge": cash_bridge,
     "promotions": promotions,
     "budget": budget,
     "sources": [

@@ -35,9 +35,34 @@ const recon = parseCsv(fs.readFileSync(RECON, 'utf8'));
 const detail = parseCsv(fs.readFileSync(DETAIL, 'utf8'));
 const inventory = parseCsv(fs.readFileSync(INVENTORY, 'utf8'));
 
-const fy25Recon = recon.filter((r) => r.period.startsWith('2025-'));
-if (fy25Recon.length !== 12) throw new Error(`Expected 12 FY2025 reconciliation rows, got ${fy25Recon.length}`);
-if (!fy25Recon.every((r) => r.status === 'PASS' && Math.abs(n(r.bridge_residual_vnd)) < 1)) throw new Error('Page 5 source reconciliation is not fully PASS');
+const fy25Periods = Array.from({ length: 12 }, (_, i) => '2025-' + String(i + 1).padStart(2, '0'));
+const summaryRows = recon.filter((r) => r.period.startsWith('2025-'));
+const summaryByPeriod = new Map(summaryRows.map((r) => [r.period, r]));
+if (summaryRows.length !== fy25Periods.length || !fy25Periods.every((period) => summaryByPeriod.has(period))) {
+  throw new Error('Page 5 requires exactly one reconciliation row per FY2025 month');
+}
+const fy25Recon = fy25Periods.map((period) => summaryByPeriod.get(period));
+const reconciledFields = ['standard_cogs_vnd', 'actual_cogs_vnd', 'material_price_variance_vnd', 'usage_yield_variance_vnd', 'conversion_variance_vnd'];
+const amount = (row, field) => {
+  const value = Number(row[field]);
+  if (!row[field] || !Number.isFinite(value)) throw new Error('Page 5 invalid ' + field + ' for ' + row.period + (row.sku ? ' / ' + row.sku : ''));
+  return value;
+};
+for (const r of fy25Recon) {
+  if (r.status !== 'PASS' || Math.abs(amount(r, 'bridge_residual_vnd')) >= 1) throw new Error('Page 5 source reconciliation is not fully PASS: ' + r.period);
+  const monthDetail = detail.filter((row) => row.period === r.period);
+  if (monthDetail.length !== 36 || monthDetail.some((row) => !row.sku) || new Set(monthDetail.map((row) => row.sku)).size !== 36) {
+    throw new Error('Page 5 requires 36 distinct cost-detail SKUs for ' + r.period);
+  }
+  // Recalculate the monthly bridge and source-to-summary ties in raw VND; a saved PASS cannot certify a reclassified driver.
+  const [standard, actual, price, yieldVariance, conversionVariance] = reconciledFields.map((field) => {
+    const summary = amount(r, field);
+    const skuTotal = monthDetail.reduce((s, row) => s + amount(row, field), 0);
+    if (Math.abs(summary - skuTotal) >= 1) throw new Error('Page 5 cost-detail tie failed for ' + r.period + ' / ' + field);
+    return summary;
+  });
+  if (Math.abs(actual - standard - price - yieldVariance - conversionVariance) >= 1) throw new Error('Page 5 signed costing bridge does not reconcile for ' + r.period);
+}
 
 const standardCogs = sum(fy25Recon, 'standard_cogs_vnd');
 const material = sum(fy25Recon, 'material_price_variance_vnd');
