@@ -353,12 +353,12 @@ const reports = {
       [
         "Scenario economics",
         "Downside EBITDA proxy declines ~72.9% vs Base",
-        "A revenue decline of approximately 6.8% in the FY2025 downside case produces a much larger earnings decline. The result reinforces the need to stress margin, OPEX and working-capital assumptions together."
+        "FY2025 Downside net revenue is 6.8% below Base. Lower gross profit (about VND 8.28bn) and higher implied OPEX (about VND 1.12bn) together reduce EBITDA proxy by VND 9.402bn. This is a combined scenario gap, not a single-driver revenue effect."
       ],
       [
-        "Cash sensitivity",
+        "Cash conversion proxy",
         "Base 54 days · Upside 48 days · Downside 68 days CCC",
-        "The current-landing scenarios show that earnings and cash can deteriorate at the same time. Upside needs both commercial execution and verified collections/inventory improvement."
+        "The FY2025 Downside pairs lower earnings with a cash cycle 14 days longer than Base. CCC is a days proxy, not a measured VND cash movement. Verify commercial execution, collections and inventory before moving to Upside."
       ],
       [
         "Historical forecast method",
