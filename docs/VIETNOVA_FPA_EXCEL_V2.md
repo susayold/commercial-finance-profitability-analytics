@@ -11,6 +11,8 @@ This standalone **Jan–Dec FY2027 simulation** uses VND millions. It is not a c
 3. Switch **Base / Upside / Downside** in **Control**. Budget is the comparison; Outlook combines closed actuals and the latest forecast for open months.
 4. Follow the results through **Commercial** (revenue, contribution, price/volume/mix), **Finance** (linked P&L, balance sheet, cash flow and funding), and **Checks**. Save a dated copy if you want to retain a forecast snapshot.
 
+**Customer returns at close.** In **Sales Input**, discounts and returns reduce the month’s net sales before the credit-sales share splits that amount between implied cash sales and new credit sales. `Finance Input` row 58 records collections on credit sales. Do not use it for a standalone refund or to apply a credit note to an earlier invoice. The workbook does not track those events separately, so reconcile them outside it before relying on cash or receivables.
+
 ## Acceptance checks
 
 | Test | Expected result |
