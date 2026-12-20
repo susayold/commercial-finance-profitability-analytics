@@ -134,6 +134,29 @@ if sys.argv[1:] == ["--check-liquidity"]:
         raise SystemExit("Page 7 liquidity series does not match the ordered FY2026 source")
     if published.get("liquidityCashBridge") != cash_bridge:
         raise SystemExit("Page 7 closing cash bridge does not match the FY2026 source")
+    # Page 10 reads this separate, published Downside capsule, not the chart series.
+    downside = [row for row in liquidity_rows if row["scenario"] == "DOWNSIDE"]
+    down_dec = downside[-1]
+    first_negative = next((row["month"] for row in downside if num(row["liquidity_headroom_vnd_mn"]) < 0), None)
+    month_names = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    expected_stress = {
+        "firstNegative": (f"{month_names[int(first_negative[5:7]) - 1]}-{first_negative[:4]}" if first_negative else None),
+        "decCashBn": num(down_dec["ending_cash_vnd_mn"]) / 1000,
+        "decRevolverBn": num(down_dec["closing_revolver_vnd_mn"]) / 1000,
+        "decHeadroomBn": num(down_dec["liquidity_headroom_vnd_mn"]) / 1000,
+        "minimumCashBn": num(down_dec["min_cash_policy_vnd_mn"]) / 1000,
+    }
+    stress = json.loads((ROOT / "site/data/generated/page7-cash-wc.json").read_text(encoding="utf-8"))["stress"]
+    for field, value in expected_stress.items():
+        if field not in stress or (type(value) is float and type(stress[field]) not in (float, int)) or stress[field] != value:
+            raise SystemExit(f"Page 7 Downside stress summary {field} does not match the FY2026 source")
+    if expected_stress["firstNegative"] != "Oct-2026":
+        raise SystemExit("Page 7's annotated October first breach no longer matches the FY2026 source")
+    # The current Page 7 Base ending revolver is a fixed zero, not a December draw.
+    # Do not release a changed Base balance until it has its own published field.
+    base_dec = next(row for row in liquidity_rows if (row["scenario"], row["month"]) == ("BASE", "2026-12-01"))
+    if num(base_dec["closing_revolver_vnd_mn"]) != 0:
+        raise SystemExit("Page 7 Base closing revolver is no longer zero; publish the updated ending balance before release")
     print("PASS: Page 7 synthetic FY2026 scenario/month, roll-forward and published liquidity")
     raise SystemExit(0)
 
