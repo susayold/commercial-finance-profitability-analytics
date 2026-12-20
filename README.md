@@ -106,7 +106,7 @@ The v1.1.1 audit specifically enforces:
 - Page 8: rolling-origin OOS results are the primary historical accuracy evidence; long-range cash remains withheld and the 8.0bn level remains a planning guardrail.
 - Page 9: `SIMULATED_HISTORICAL_BACKTEST` is visible; Historical OOS `PASS` and live Gate A `OPEN` are separate; Power BI is not an active visible control.
 - Page 10: the dashboard consumes owner-page contracts, including Historical OOS `PASS` and Live Gate A `OPEN`.
-- Excel showcase: the public `/excel/` route exposes a reviewable 12-sheet `.xlsx` workbook, formula/skill map, modelling standards and evidence boundary for recruiter inspection.
+- Excel showcase: the public `/excel/` route is a six-workbook library. For the 12-sheet model and its formula/skill map, use the separate repository download: [FY2025 recruiter workbook (v1.2.0)](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx).
 
 Validators: [scripts/validate_website_content_alignment.mjs](scripts/validate_website_content_alignment.mjs) and [scripts/validate_excel_recruiter_showcase.mjs](scripts/validate_excel_recruiter_showcase.mjs).
 
