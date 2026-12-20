@@ -10,7 +10,7 @@ function requireTrend(condition, message) {
   if (!condition) { console.error(`Page 7 modeled CCC: ${message}`); process.exit(1); }
 }
 const [mode, ...extra] = process.argv.slice(2);
-requireTrend(!extra.length && (mode === undefined || mode === '--write-ccc-trend'), 'unknown mode; use --write-ccc-trend only to rebuild the derived trend');
+requireTrend(!extra.length && (mode === undefined || mode === '--write-ccc-trend' || mode === '--write-dec-inventory'), 'unknown mode; use an explicit write mode only to rebuild its derived section');
 function readCsv(file) {
   const [header, ...lines] = fs.readFileSync(`${root}/data/finance_model/final_v1/${file}`, 'utf8').trimEnd().split(/\r?\n/);
   const columns = header.split(',');
@@ -43,12 +43,43 @@ function repeatedAssumption(file, key, expectedKeys, field) {
   });
 }
 const dso = repeatedAssumption('fact_ar_snapshot.csv', 'CustomerKey', dimensionKeys('dim_customer.csv', 'CustomerKey', 10), 'DSODays');
-const dio = repeatedAssumption('fact_inventory_snapshot.csv', 'SKUKey', dimensionKeys('dim_product.csv', 'ProductKey', 12), 'DIOProxyDays');
+const skuKeys = dimensionKeys('dim_product.csv', 'ProductKey', 12);
+const dio = repeatedAssumption('fact_inventory_snapshot.csv', 'SKUKey', skuKeys, 'DIOProxyDays');
 // The core synthetic generator defines four portfolio suppliers, SUP1–SUP4.
 const dpo = repeatedAssumption('fact_ap_snapshot.csv', 'SupplierKey', new Set(['SUP1', 'SUP2', 'SUP3', 'SUP4']), 'DPODays');
 const expectedTrend = months.map((month, i) => ({ month: month.slice(0, 7), dso: dso[i], dioProxy: dio[i], dpo: dpo[i], ccc: dso[i] + dio[i] - dpo[i] }));
 const dec = expectedTrend.at(-1);
 requireTrend(dec.dso === page7.dso && dec.dioProxy === page7.dioProxy && dec.dpo === page7.dpo && dec.ccc === page7.ccc, 'December modeled source does not reconcile to the existing Page 7 snapshot');
-if (mode === '--write-ccc-trend') fs.writeFileSync(packet, JSON.stringify({ ...page7, cccTrend: expectedTrend }, null, 2) + '\n');
-else requireTrend(JSON.stringify(page7.cccTrend) === JSON.stringify(expectedTrend), 'published trend does not reconcile to the 12 modeled source months');
-console.log('PASS: working-capital proxy semantics and CCC formula; 12 modeled source months');
+function requireInventory(condition, message) {
+  if (!condition) { console.error(`Page 7 Dec-2025 modeled inventory: ${message}`); process.exit(1); }
+}
+const inventory = readCsv('fact_inventory_snapshot.csv').filter(row => row.MonthStart === '2025-12-01');
+const inventoryKeys = new Set(inventory.map(row => row.SKUKey));
+requireInventory(inventory.length === skuKeys.size && inventoryKeys.size === skuKeys.size && inventory.every(row => skuKeys.has(row.SKUKey)), 'missing, duplicate or unknown SKU in closing snapshot');
+function closingCents(row) {
+  const amount = row.ClosingInventoryVND;
+  requireInventory(row.EvidenceClass === 'SIMULATED' && /^\d+(?:\.\d{1,2})?$/.test(amount ?? '') && /^(true|false)$/.test(row.SlowMovingFlag ?? ''), `invalid closing value, modeled evidence or slow flag for ${row.SKUKey}`);
+  const [whole, fraction = ''] = amount.split('.');
+  const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  requireInventory(value <= BigInt(Number.MAX_SAFE_INTEGER), `closing amount outside supported precision for ${row.SKUKey}`);
+  return value;
+}
+const ranked = inventory.map(row => ({ sku: row.SKUKey, cents: closingCents(row), slowMoving: row.SlowMovingFlag === 'true' }))
+  .sort((a, b) => a.cents === b.cents ? a.sku.localeCompare(b.sku, 'en') : a.cents < b.cents ? 1 : -1);
+const flagged = ranked.filter(row => row.slowMoving);
+const total = ranked.reduce((sum, row) => sum + row.cents, 0n);
+const slow = flagged.reduce((sum, row) => sum + row.cents, 0n);
+requireInventory(total > 0n && total <= BigInt(Number.MAX_SAFE_INTEGER) && Number((Number(total) / 1e11).toFixed(3)) === page7.inventoryBn && Number((Number(slow) / 1e11).toFixed(3)) === page7.slowInventoryBn, 'source total or flagged carrying value does not reconcile to the existing rounded Page 7 anchors');
+const expectedInventory = {
+  period: '2025-12', skuCount: ranked.length, totalVnd: Number(total) / 100, slowVnd: Number(slow) / 100,
+  flaggedSkus: flagged.map(row => row.sku),
+  topFive: ranked.slice(0, 5).map(({ sku, cents, slowMoving }) => ({ sku, closingVnd: Number(cents) / 100, slowMoving })),
+};
+if (mode) {
+  const next = mode === '--write-ccc-trend' ? { ...page7, cccTrend: expectedTrend } : { ...page7, inventoryDec: expectedInventory };
+  fs.writeFileSync(packet, JSON.stringify(next, null, 2) + '\n');
+} else {
+  requireTrend(JSON.stringify(page7.cccTrend) === JSON.stringify(expectedTrend), 'published trend does not reconcile to the 12 modeled source months');
+  requireInventory(JSON.stringify(page7.inventoryDec) === JSON.stringify(expectedInventory), 'published top-five or slow flags are stale versus the modeled closing snapshot');
+}
+console.log('PASS: working-capital proxy semantics and CCC formula; 12 modeled source months and Dec inventory reconciliation');

@@ -1,6 +1,10 @@
 'use client';
 import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
+import cashOwner from '../data/generated/page7-cash-wc.json';
+
+const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
+const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
 
 const reports = {
   "executive": {
@@ -313,8 +317,8 @@ const reports = {
       ],
       [
         "Inventory discipline",
-        "VND 1.773bn reported slow-moving inventory",
-        "The core snapshot covers 12 SKUs, with a 46-day DIO proxy. SKU007 and SKU008 are the largest inventory bars; their combined carrying value is not automatically the same as the separately reported slow-moving amount. Reconcile the stock classification before setting disposal targets."
+        `VND ${(cashOwner.inventoryDec.slowVnd/1e9).toFixed(3)}bn modeled flagged slow-moving inventory`,
+        `${flaggedTopRanks.length ? `Among the top five modeled closing balances, ${flaggedTopRanks.join(" and ")}. ` : ""}The December slow-moving total is the carrying value of all flagged SKUs in this modeled core snapshot, not estimated cash proceeds. Verify item aging, net realizable value and service impact before any markdown or disposal.`
       ],
       [
         "Supplier funding",

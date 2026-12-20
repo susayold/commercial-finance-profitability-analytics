@@ -103,5 +103,42 @@
       "dpo": 30,
       "ccc": 54
     }
-  ]
+  ],
+  "inventoryDec": {
+    "period": "2025-12",
+    "skuCount": 12,
+    "totalVnd": 8753269620.75,
+    "slowVnd": 1773300136.93,
+    "flaggedSkus": [
+      "SKU007",
+      "SKU008"
+    ],
+    "topFive": [
+      {
+        "sku": "SKU007",
+        "closingVnd": 972285740.09,
+        "slowMoving": true
+      },
+      {
+        "sku": "SKU001",
+        "closingVnd": 926237311.47,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU009",
+        "closingVnd": 909804068.86,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU004",
+        "closingVnd": 893900683.9,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU008",
+        "closingVnd": 801014396.84,
+        "slowMoving": true
+      }
+    ]
+  }
 }
