@@ -76,7 +76,71 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
-add('debt_roll_forward', balance.every((row, i) => i === 0 || n(row.debt_closing_vnd) >= 0), 'debt closing non-negative');
+/* Archived synthetic financing only. Match each source facility and month to the
+ * exports, not the stored DEBT_TIE/PASS rows and not the FY26/FY27 schedules. */
+const debtFile = path.join(ROOT, 'data', 'operating_inputs', 'debt.csv');
+const debtRows = fs.existsSync(debtFile) ? readCsv(debtFile) : [];
+const facilityKeys = ['RCF', 'TERM'];
+const debtByMonth = new Map(periods.map(period => [period, new Map()]));
+const tbDebtByMonth = new Map();
+const debtGrainIssues = new Set(), debtRollIssues = new Set(), debtTieIssues = new Set(), debtCashIssues = new Set();
+if (!fs.existsSync(debtFile)) debtGrainIssues.add('missing synthetic debt.csv');
+for (const row of debtRows) {
+  const period = row.month?.slice(0, 7), facility = row.facility_id;
+  const month = debtByMonth.get(period);
+  if (!month || row.month !== period + '-01' || !facilityKeys.includes(facility) || month.has(facility)) {
+    debtGrainIssues.add(`${row.month || 'blank month'}/${facility || 'blank facility'}`);
+    continue;
+  }
+  month.set(facility, ['opening_balance', 'drawdown', 'repayment', 'closing_balance'].map(field => cents(row[field])));
+}
+for (const row of tb.filter(row => row.account === '2500')) {
+  if (!debtByMonth.has(row.period) || tbDebtByMonth.has(row.period)) {
+    debtGrainIssues.add(`${row.period || 'blank month'}/2500 (duplicate or unexpected)`);
+    continue;
+  }
+  const debit = cents(row.debit_vnd), credit = cents(row.credit_vnd);
+  tbDebtByMonth.set(row.period, debit === null || credit === null ? null : credit - debit);
+}
+periods.forEach((period, i) => {
+  const month = debtByMonth.get(period);
+  if (month.size !== facilityKeys.length) debtGrainIssues.add(`${period} (missing facility)`);
+  if (!tbDebtByMonth.has(period)) debtGrainIssues.add(`${period}/2500 (missing)`);
+  if (month.size !== facilityKeys.length) return;
+  let closing = 0n, grossDraw = 0n, grossRepay = 0n, valid = true;
+  for (const facility of facilityKeys) {
+    const [opening, draw, repay, close] = month.get(facility);
+    if ([opening, draw, repay, close].some(value => value === null || value < 0n)) {
+      debtRollIssues.add(`${period}/${facility} (missing, invalid or negative source amount)`);
+      valid = false;
+      continue;
+    }
+    const previous = i ? debtByMonth.get(periods[i - 1]).get(facility) : null;
+    if (!cashNear(close, opening + draw - repay) || (i && !cashNear(opening, previous?.[3] ?? null))) {
+      debtRollIssues.add(`${period}/${facility}`);
+    }
+    closing += close;
+    grossDraw += draw;
+    grossRepay += repay;
+  }
+  if (!valid) return;
+  const balanceDebt = cents(balanceByMonth.get(period)?.debt_closing_vnd);
+  if ((i && balanceDebt !== null && balanceDebt < 0n) || !cashNear(closing, balanceDebt)
+      || !cashNear(closing, tbDebtByMonth.get(period) ?? null)) debtTieIssues.add(period);
+  const cf = cashByMonth.get(period);
+  if (!cashNear(grossDraw, cents(cf?.debt_drawdown_vnd))
+      || !cashNear(grossRepay, cents(cf?.debt_repayment_vnd))) debtCashIssues.add(period);
+});
+const debtDetail = (label, issues) => label + (issues.size ? `; ${[...issues].join(', ')}` : '');
+const debtGrainOk = cashGrainOk && !debtGrainIssues.size;
+add('debt_source_grain', debtGrainOk, debtDetail(
+  'one synthetic RCF and TERM source row and one TB account 2500 per statement month', debtGrainIssues));
+add('debt_roll_forward', debtGrainOk && !debtRollIssues.size,
+  debtDetail('per facility: prior close and opening + draws - repayments, within 1 VND', debtRollIssues));
+add('debt_export_balance_ties', debtGrainOk && !debtRollIssues.size && !debtTieIssues.size,
+  debtDetail('synthetic source closing debt vs BS and TB 2500 credit less debit, within 1 VND', debtTieIssues));
+add('debt_export_gross_cash_ties', debtGrainOk && !debtRollIssues.size && !debtCashIssues.size,
+  debtDetail('synthetic source gross draws and repayments separately vs CF, within 1 VND', debtCashIssues));
 add('evidence_boundary', income.every(row => row.evidence_class === 'SIMULATED/DERIVED') && journals.every(row => row.evidence_class === 'SIMULATED'), 'synthetic/derived labels present');
 const failures = check.filter(row => !row.ok);
 for (const row of check) console.log(`${row.ok ? 'PASS' : 'FAIL'} ${row.name} — ${row.detail}`);

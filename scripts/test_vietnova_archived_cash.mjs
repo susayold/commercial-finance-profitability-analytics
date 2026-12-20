@@ -13,16 +13,23 @@ const statements = ['monthly_income_statement', 'monthly_balance_sheet', 'monthl
 const accounting = ['trial_balance_monthly', 'trial_balance_checks', 'journal_adjustments', 'subledger_reconciliation', 'gl_management_mapping'];
 const cf = 'data/financial_statements/monthly_cash_flow.csv';
 const bs = 'data/financial_statements/monthly_balance_sheet.csv';
+const tb = 'data/accounting/trial_balance_monthly.csv';
 const originals = new Map([
   ...statements.map(name => `data/financial_statements/${name}.csv`),
   ...accounting.map(name => `data/accounting/${name}.csv`),
+  'data/operating_inputs/debt.csv',
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
-function change(source, period, updates) {
+function change(source, period, updates, account) {
   const lines = source.split(/\r?\n/);
   // The archived statement CSVs use flat, unquoted fields; fail if that changes.
   const header = lines[0].split(',');
-  const idx = lines.findIndex(line => line.split(',')[0] === period);
+  const accountColumn = header.indexOf('account');
+  if (account !== undefined) assert.ok(accountColumn >= 0);
+  const idx = lines.findIndex(line => {
+    const fields = line.split(',');
+    return fields[0] === period && (account === undefined || fields[accountColumn] === account);
+  });
   assert.ok(idx > 0);
   const row = lines[idx].split(',');
   assert.equal(row.length, header.length);
@@ -82,5 +89,14 @@ for (const file of [cf, bs]) {
   check(`duplicate month key in ${path.basename(file)}`, [december(file, { period: '2025-11' })], 1, /FAIL cash_period_grain/);
 }
 check('wrong month key with unchanged row count', [december(cf, { period: '2025-00' })], 1, /FAIL cash_period_grain/);
+check('December paired gross debt flows preserve cash net but fail the source tie', [
+  december(cf, { debt_drawdown_vnd: add(1_000_000), debt_repayment_vnd: add(1_000_000) }),
+], 1, /FAIL debt_export_gross_cash_ties .*2025-12/);
+const raisedDebt = change(originals.get(tb), '2025-12', { credit_vnd: add(1_000_000) }, '2500');
+const balancedTb = change(raisedDebt, '2025-12', { debit_vnd: add(1_000_000) }, '3000');
+check('December matching BS and TB debt +1m with offsetting equity still fails the source tie', [
+  december(bs, { debt_closing_vnd: add(1_000_000), equity_opening_vnd: add(-1_000_000), equity_closing_vnd: add(-1_000_000) }),
+  [tb, balancedTb],
+], 1, /FAIL debt_export_balance_ties .*2025-12/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);
