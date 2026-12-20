@@ -20,7 +20,7 @@ from zipfile import ZipFile
 SOURCE_SHA = '0e8d84ba2086aae1d021fd0cef9356a2338e28a6dac8b54866aaddfedd2a36a1'
 PART = 'xl/worksheets/sheet5.xml'
 NS = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
-CELLS = ('D36', 'E36')
+CELLS = ('D36', 'E36', 'D37', 'E37')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 DEBT_PART = 'xl/worksheets/sheet6.xml'
@@ -36,6 +36,8 @@ BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 # Amounts stay numeric; eligible inventory, AP and accruals are magnitudes.
 GUARDED_FORMULA_LINE = """ fx(nw,a+'36','=IF(AND(COUNTBLANK('+a+'30:'+a+'34)=0,'+[30,31,32,33,34].map(r=>'TYPE('+a+r+')=1').join(',')+'),IF(AND('+a+'31>=0,'+a+'33>=0,'+a+'34>=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),"Input needed"),"Input needed")');"""
+ARCHIVED_PEG_FORMULA_LINE = """ fx(nw,a+'37','=IF(COUNT($D$25)=1,$D$25,"Input needed")');"""
+GUARDED_PEG_FORMULA_LINE = """ fx(nw,a+'37','=IF(AND(COUNTBLANK($D$25)=0,TYPE($D$25)=1),$D$25,"Input needed")');"""
 ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
 GUARDED_QOE_TEST = """COUNT(E'+r+')=1,OR(TRIM(D'+r+')="SELLER",TRIM(D'+r+')="STANDALONE"),ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
 ARCHIVED_QOE_EXCLUSION = "D'+r+'=\"BUYER SYNERGY\""
@@ -102,11 +104,15 @@ def close_debt_formula(address, guard):
 
 
 def historical_nwc(a):
+    if a in ('D37', 'E37'):
+        return 'IF(COUNT($D$25)=1,$D$25,"Input needed")'
     col = a[0]
     return f'IF(COUNT({col}30:{col}34)=5,SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")'
 
 
 def guarded_nwc(a):
+    if a in ('D37', 'E37'):
+        return 'IF(AND(COUNTBLANK($D$25)=0,TYPE($D$25)=1),$D$25,"Input needed")'
     col = a[0]
     typed = ','.join(f'TYPE({col}{row})=1' for row in range(30, 35))
     return (f'IF(AND(COUNTBLANK({col}30:{col}34)=0,{typed}),'
@@ -217,11 +223,14 @@ def main():
     text = source.decode('utf-8')
     if text.count(ARCHIVED_FORMULA_LINE) != 1:
         p.error('the two-column historical NWC formula declaration did not match')
+    if text.count(ARCHIVED_PEG_FORMULA_LINE) != 1:
+        p.error('the two-column historical NWC peg declaration did not match')
     if text.count(ARCHIVED_QOE_TEST) != 1 or text.count(ARCHIVED_QOE_EXCLUSION) != 1:
         p.error('the historical QoE declaration did not match')
     if text.count(ARCHIVED_FUNDING_LINE) != 1 or text.count(ARCHIVED_CASH_LINE) != 1:
         p.error('the historical cash/debt declarations did not match')
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
+                .replace(ARCHIVED_PEG_FORMULA_LINE, GUARDED_PEG_FORMULA_LINE)
                 .replace(ARCHIVED_FUNDING_LINE, GUARDED_FUNDING_LINE)
                 .replace(ARCHIVED_CASH_LINE, GUARDED_CASH_LINE)
                 .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
