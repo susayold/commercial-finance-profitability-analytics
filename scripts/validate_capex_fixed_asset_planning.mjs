@@ -9,11 +9,25 @@ add("Required headers",req.every(h=>header.includes(h)),"missing="+req.filter(h=
 add("Expected row count",rows.length===6,"rows="+rows.length);
 const keys=rows.map(r=>[r.period,r.project_id].join("|"));
 add("Unique project-period grain",new Set(keys).size===keys.length,"duplicates="+(keys.length-new Set(keys).size));
-const n=k=>Number(k);
-add("Budget variance",rows.every(r=>Math.abs(n(r.budget_variance_vnd)-(n(r.actual_capex_vnd)-n(r.budget_capex_vnd)))<0.01),"violations="+rows.filter(r=>Math.abs(n(r.budget_variance_vnd)-(n(r.actual_capex_vnd)-n(r.budget_capex_vnd)))>=0.01).length);
-add("Forecast variance",rows.every(r=>Math.abs(n(r.forecast_variance_vnd)-(n(r.actual_capex_vnd)-n(r.forecast_capex_vnd)))<0.01),"violations="+rows.filter(r=>Math.abs(n(r.forecast_variance_vnd)-(n(r.actual_capex_vnd)-n(r.forecast_capex_vnd)))>=0.01).length);
-add("Cash within commitment",rows.every(r=>n(r.cash_payment_vnd)<=n(r.committed_capex_vnd)+0.01),"violations="+rows.filter(r=>n(r.cash_payment_vnd)>n(r.committed_capex_vnd)+0.01).length);
-add("Depreciation service-date rule",rows.every(r=>r.period<r.in_service_period?n(r.depreciation_vnd)===0:n(r.depreciation_vnd)>0),"violations="+rows.filter(r=>r.period<r.in_service_period?n(r.depreciation_vnd)!==0:n(r.depreciation_vnd)<=0).length);
+const number=/^-?\d+(?:\.\d+)?$/;
+const n=value=>typeof value==="string"&&number.test(value)&&Number.isFinite(Number(value))?Number(value):NaN;
+const month=value=>typeof value==="string"&&/^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
+const cashWithinCommitment=r=>n(r.cash_payment_vnd)>=0&&n(r.cash_payment_vnd)<=n(r.committed_capex_vnd)+0.01;
+// These six rows describe one fixed asset-basis snapshot, not dated revisions to the asset register.
+const projectBasis=new Map();
+for(const r of rows) {
+  const basis=JSON.stringify([r.in_service_period,n(r.useful_life_months),n(r.asset_cost_vnd)]);
+  if(!projectBasis.has(r.project_id))projectBasis.set(r.project_id,new Set());
+  projectBasis.get(r.project_id).add(basis);
+}
+const serviceDatePass=r=>month(r.period)&&month(r.in_service_period)&&projectBasis.get(r.project_id).size===1&&
+  (r.period<r.in_service_period?n(r.depreciation_vnd)===0:n(r.depreciation_vnd)>0);
+const budgetPass=r=>Math.abs(n(r.budget_variance_vnd)-(n(r.actual_capex_vnd)-n(r.budget_capex_vnd)))<0.01;
+const forecastPass=r=>Math.abs(n(r.forecast_variance_vnd)-(n(r.actual_capex_vnd)-n(r.forecast_capex_vnd)))<0.01;
+add("Budget variance",rows.every(budgetPass),"violations="+rows.filter(r=>!budgetPass(r)).length);
+add("Forecast variance",rows.every(forecastPass),"violations="+rows.filter(r=>!forecastPass(r)).length);
+add("Cash within commitment",rows.every(cashWithinCommitment),"violations="+rows.filter(r=>!cashWithinCommitment(r)).length);
+add("Depreciation service-date rule",rows.every(serviceDatePass),"violations="+rows.filter(r=>!serviceDatePass(r)).length);
 add("Depreciation arithmetic",rows.every(r=>Math.abs(n(r.depreciation_vnd)-(r.period<r.in_service_period?0:n(r.asset_cost_vnd)/n(r.useful_life_months)))<0.1),"violations="+rows.filter(r=>Math.abs(n(r.depreciation_vnd)-(r.period<r.in_service_period?0:n(r.asset_cost_vnd)/n(r.useful_life_months)))>=0.1).length);
 add("Payback arithmetic",rows.every(r=>Math.abs(n(r.payback_months)-(n(r.asset_cost_vnd)/n(r.expected_annual_contribution_vnd)*12))<0.05),"violations="+rows.filter(r=>Math.abs(n(r.payback_months)-(n(r.asset_cost_vnd)/n(r.expected_annual_contribution_vnd)*12))>=0.05).length);
 add("Approval status explicit",rows.every(r=>["APPROVED","IN_REVIEW","CANCELLED"].includes(r.approval_status)),"invalid="+rows.filter(r=>!["APPROVED","IN_REVIEW","CANCELLED"].includes(r.approval_status)).length);
