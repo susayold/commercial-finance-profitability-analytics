@@ -30,7 +30,8 @@ MULTIPLE_NOT_MEANINGFUL = 'Multiple not meaningful'
 CLOSING_SOURCE_CUTOFF = (2026, 1, 31)
 BUILDER_BLOB = '1d2992ffd1eedc716afa3c87433c57b5c3a8f1ea'
 ARCHIVED_FORMULA_LINE = " fx(nw,a+'36','=IF(COUNT('+a+'30:'+a+'34)=5,SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
-GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
+# Eligible stock after reserve is nonnegative; total operating NWC need not be.
+GUARDED_FORMULA_LINE = " fx(nw,a+'36','=IF(AND(COUNT('+a+'30:'+a+'34)=5,ISNUMBER('+a+'31),'+a+'31>=0,COUNTIF('+a+'33:'+a+'34,\"<0\")=0),SUM('+a+'30:'+a+'32)-SUM('+a+'33:'+a+'34),\"Input needed\")');"
 ARCHIVED_QOE_TEST = "COUNT(E'+r+')=1,LEN(F'+r+')>0"
 GUARDED_QOE_TEST = """COUNT(E'+r+')=1,OR(TRIM(D'+r+')="SELLER",TRIM(D'+r+')="STANDALONE"),ISTEXT(F'+r+'),LEFT(UPPER(TRIM(F'+r+')),4)="SIM-",LEN(TRIM(F'+r+'))>4"""
 ARCHIVED_QOE_EXCLUSION = "D'+r+'=\"BUYER SYNERGY\""
@@ -81,8 +82,8 @@ def historical_nwc(a):
 
 def guarded_nwc(a):
     col = a[0]
-    return (f'IF(AND(COUNT({col}30:{col}34)=5,COUNTIF({col}33:{col}34,"<0")=0),'
-            f'SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")')
+    return (f'IF(AND(COUNT({col}30:{col}34)=5,ISNUMBER({col}31),{col}31>=0,'
+            f'COUNTIF({col}33:{col}34,"<0")=0),SUM({col}30:{col}32)-SUM({col}33:{col}34),"Input needed")')
 
 
 def qoe_formula(a, guard):
