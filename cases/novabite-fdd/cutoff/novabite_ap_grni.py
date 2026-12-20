@@ -119,9 +119,10 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
     for row in settlements:
         movement_id = require_text(row, "id")
         require_amount_unit(row, f"AP/GRNI posting {movement_id}")
-        if movement_id in used:
-            raise InvalidEvidence(f"duplicate AP/GRNI posting: {movement_id}")
-        used.add(movement_id)
+        movement_key = movement_id.strip()
+        if movement_key in used:
+            raise InvalidEvidence(f"duplicate AP/GRNI posting: {movement_key}")
+        used.add(movement_key)
         at = stamp(row, "at")
         if not cutoff < at <= snapshot_at:
             raise InvalidEvidence(f"AP/GRNI posting outside (cutoff, snapshot]: {movement_id}")
@@ -440,6 +441,31 @@ class Regression(unittest.TestCase):
         r=review_match(self.f)
         self.assertEqual((r["purchase_liability"]["closing_ap"],r["purchase_liability"]["closing_grni"],
                           r["buyer_cash_payment"]),(100,0,26100))
+
+    def test_padded_payment_posting_id_cannot_duplicate_partial_settlement(self):
+        p = self.f["purchase"]
+        payment = p["post_close_ledger"][-1]
+        payment["ap_delta"] = -50
+        p["snapshot"]["ap"] = 50
+        partial = review_match(self.f)
+        self.assertEqual((partial["status"], partial["purchase_liability"]["observed_ap"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 50))
+
+        p["snapshot"]["ap"] = 0
+        copied = deepcopy(payment)
+        copied["id"] = " " + payment["id"] + "\t"
+        p["post_close_ledger"].append(copied)
+        result = review_match(self.f)
+        self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                          result["true_up"]), ("OPEN", None, None, None))
+        self.assertIn("duplicate AP/GRNI posting", result["exception"])
+
+        copied.update(id=payment["id"] + "-SECOND", support="SIM-PROC-PAYMENT07-SECOND",
+                      at="2026-02-02T10:00:00+07:00")
+        supported = review_match(self.f)
+        self.assertEqual((supported["status"], supported["purchase_liability"]["observed_ap"],
+                          supported["nwc_delta"], supported["buyer_cash_payment"],
+                          supported["true_up"]), ("RECONCILED_IN_TRAINING_ONLY", 0, 0, 26100, -350))
 
     def test_reclass_and_ap_balance_cannot_both_duplicate_grni(self):
         p=self.f["purchase"]
