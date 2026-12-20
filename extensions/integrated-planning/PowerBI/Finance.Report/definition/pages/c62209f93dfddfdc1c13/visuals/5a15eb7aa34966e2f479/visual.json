@@ -1,0 +1,206 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "5a15eb7aa34966e2f479",
+  "position": {
+    "x": 16,
+    "y": 567,
+    "width": 698,
+    "height": 267,
+    "z": 24,
+    "tabOrder": 24
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "PriceShock"
+                }
+              },
+              "queryRef": "Stress.PriceShock",
+              "nativeQueryRef": "PriceShock",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw -9%"
+                }
+              },
+              "queryRef": "Stress.Raw -9%",
+              "nativeQueryRef": "Raw -9%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw -6%"
+                }
+              },
+              "queryRef": "Stress.Raw -6%",
+              "nativeQueryRef": "Raw -6%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw -3%"
+                }
+              },
+              "queryRef": "Stress.Raw -3%",
+              "nativeQueryRef": "Raw -3%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw 0%"
+                }
+              },
+              "queryRef": "Stress.Raw 0%",
+              "nativeQueryRef": "Raw 0%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw 3%"
+                }
+              },
+              "queryRef": "Stress.Raw 3%",
+              "nativeQueryRef": "Raw 3%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw 6%"
+                }
+              },
+              "queryRef": "Stress.Raw 6%",
+              "nativeQueryRef": "Raw 6%",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Stress"
+                    }
+                  },
+                  "Property": "Raw 9%"
+                }
+              },
+              "queryRef": "Stress.Raw 9%",
+              "nativeQueryRef": "Raw 9%",
+              "active": true
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Stress"
+                  }
+                },
+                "Property": "PriceShock"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    }
+  }
+}

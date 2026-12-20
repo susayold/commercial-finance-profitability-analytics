@@ -1,0 +1,141 @@
+table Inputs
+
+	measure 'H1 fixed' = VAR pick = [Active case] RETURN CALCULATE(MAX('Inputs'[FixedValue]),'Inputs'[CaseKey]=pick)
+		formatString: 0.0000
+
+	measure 'Forecast input' = VAR pick = [Active case] RETURN CALCULATE(MAX('Inputs'[LiveValue]),'Inputs'[CaseKey]=pick)
+		formatString: 0.0000
+
+	column CaseKey
+		dataType: string
+		summarizeBy: none
+		sourceColumn: CaseKey
+
+	column Driver
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Driver
+
+	column FixedValue
+		dataType: double
+		summarizeBy: none
+		sourceColumn: FixedValue
+
+	column LiveValue
+		dataType: double
+		summarizeBy: none
+		sourceColumn: LiveValue
+
+	partition Inputs = m
+		mode: import
+		source =
+				#table(type table [CaseKey = text, Driver = text, FixedValue = number, LiveValue = number], {
+					{"BASE", "01  Volume growth", 0.041, 0.06},
+					{"BASE", "02  Net price growth", 0.028, 0.035},
+					{"BASE", "03  Mix shift • WH to MP", 0.006, 0.01},
+					{"BASE", "04  Material inflation", 0.04, 0.04},
+					{"BASE", "05  Direct labour inflation", 0.05, 0.05},
+					{"BASE", "06  Factory overhead inflation", 0.03, 0.03},
+					{"BASE", "07  FTE growth", 0.02, 0.02},
+					{"BASE", "08  Loaded pay increase", 0.05, 0.05},
+					{"BASE", "09  Non-pay inflation", 0.035, 0.035},
+					{"BASE", "10  Channel fees / sales", 0.061, 0.061},
+					{"BASE", "11  Trade spend / sales", 0.034, 0.034},
+					{"BASE", "12  Fulfilment / sales", 0.0125, 0.0125},
+					{"BASE", "13  DSO • days", 46, 46},
+					{"BASE", "14  DIO • days", 55, 55},
+					{"BASE", "15  DPO • days", 42, 42},
+					{"BASE", "16  Monthly capex", 185, 185},
+					{"BASE", "17  Annual depreciation", 0.12, 0.12},
+					{"BASE", "18  Term rate", 0.085, 0.085},
+					{"BASE", "19  Revolver rate", 0.075, 0.075},
+					{"BASE", "20  Monthly principal", 100, 100},
+					{"BASE", "21  Minimum cash", 1200, 1200},
+					{"BASE", "22  Revolver limit", 12000, 12000},
+					{"BASE", "23  Tax proxy", 0.2, 0.2},
+					{"BASE", "24  December dividend", 280, 280},
+					{"BASE", "25  September disposal • NBV", 90, 90},
+					{"BASE", "26  Disposal proceeds", 110, 110},
+					{"BASE", "27  October term financing", 500, 500},
+					{"UPSIDE", "01  Volume growth", 0.041, 0.11},
+					{"UPSIDE", "02  Net price growth", 0.028, 0.05},
+					{"UPSIDE", "03  Mix shift • WH to MP", 0.006, 0.02},
+					{"UPSIDE", "04  Material inflation", 0.04, 0.025},
+					{"UPSIDE", "05  Direct labour inflation", 0.05, 0.04},
+					{"UPSIDE", "06  Factory overhead inflation", 0.03, 0.02},
+					{"UPSIDE", "07  FTE growth", 0.02, 0.03},
+					{"UPSIDE", "08  Loaded pay increase", 0.05, 0.045},
+					{"UPSIDE", "09  Non-pay inflation", 0.035, 0.025},
+					{"UPSIDE", "10  Channel fees / sales", 0.061, 0.058},
+					{"UPSIDE", "11  Trade spend / sales", 0.034, 0.032},
+					{"UPSIDE", "12  Fulfilment / sales", 0.0125, 0.012},
+					{"UPSIDE", "13  DSO • days", 46, 39},
+					{"UPSIDE", "14  DIO • days", 55, 47},
+					{"UPSIDE", "15  DPO • days", 42, 45},
+					{"UPSIDE", "16  Monthly capex", 185, 220},
+					{"UPSIDE", "17  Annual depreciation", 0.12, 0.12},
+					{"UPSIDE", "18  Term rate", 0.085, 0.08},
+					{"UPSIDE", "19  Revolver rate", 0.075, 0.07},
+					{"UPSIDE", "20  Monthly principal", 100, 120},
+					{"UPSIDE", "21  Minimum cash", 1200, 1200},
+					{"UPSIDE", "22  Revolver limit", 12000, 12000},
+					{"UPSIDE", "23  Tax proxy", 0.2, 0.2},
+					{"UPSIDE", "24  December dividend", 280, 450},
+					{"UPSIDE", "25  September disposal • NBV", 90, 90},
+					{"UPSIDE", "26  Disposal proceeds", 110, 115},
+					{"UPSIDE", "27  October term financing", 500, 500},
+					{"DOWNSIDE", "01  Volume growth", 0.041, -0.05},
+					{"DOWNSIDE", "02  Net price growth", 0.028, 0.005},
+					{"DOWNSIDE", "03  Mix shift • WH to MP", 0.006, 0},
+					{"DOWNSIDE", "04  Material inflation", 0.04, 0.1},
+					{"DOWNSIDE", "05  Direct labour inflation", 0.05, 0.07},
+					{"DOWNSIDE", "06  Factory overhead inflation", 0.03, 0.06},
+					{"DOWNSIDE", "07  FTE growth", 0.02, 0},
+					{"DOWNSIDE", "08  Loaded pay increase", 0.05, 0.06},
+					{"DOWNSIDE", "09  Non-pay inflation", 0.035, 0.05},
+					{"DOWNSIDE", "10  Channel fees / sales", 0.061, 0.065},
+					{"DOWNSIDE", "11  Trade spend / sales", 0.034, 0.04},
+					{"DOWNSIDE", "12  Fulfilment / sales", 0.0125, 0.014},
+					{"DOWNSIDE", "13  DSO • days", 46, 61},
+					{"DOWNSIDE", "14  DIO • days", 55, 72},
+					{"DOWNSIDE", "15  DPO • days", 42, 32},
+					{"DOWNSIDE", "16  Monthly capex", 185, 130},
+					{"DOWNSIDE", "17  Annual depreciation", 0.12, 0.12},
+					{"DOWNSIDE", "18  Term rate", 0.085, 0.095},
+					{"DOWNSIDE", "19  Revolver rate", 0.075, 0.105},
+					{"DOWNSIDE", "20  Monthly principal", 100, 65},
+					{"DOWNSIDE", "21  Minimum cash", 1200, 1200},
+					{"DOWNSIDE", "22  Revolver limit", 12000, 12000},
+					{"DOWNSIDE", "23  Tax proxy", 0.2, 0.2},
+					{"DOWNSIDE", "24  December dividend", 280, 0},
+					{"DOWNSIDE", "25  September disposal • NBV", 90, 90},
+					{"DOWNSIDE", "26  Disposal proceeds", 110, 75},
+					{"DOWNSIDE", "27  October term financing", 500, 800},
+					{"CUSTOM", "01  Volume growth", 0.041, 0.06},
+					{"CUSTOM", "02  Net price growth", 0.028, 0.035},
+					{"CUSTOM", "03  Mix shift • WH to MP", 0.006, 0.01},
+					{"CUSTOM", "04  Material inflation", 0.04, 0.04},
+					{"CUSTOM", "05  Direct labour inflation", 0.05, 0.05},
+					{"CUSTOM", "06  Factory overhead inflation", 0.03, 0.03},
+					{"CUSTOM", "07  FTE growth", 0.02, 0.02},
+					{"CUSTOM", "08  Loaded pay increase", 0.05, 0.05},
+					{"CUSTOM", "09  Non-pay inflation", 0.035, 0.035},
+					{"CUSTOM", "10  Channel fees / sales", 0.061, 0.061},
+					{"CUSTOM", "11  Trade spend / sales", 0.034, 0.034},
+					{"CUSTOM", "12  Fulfilment / sales", 0.0125, 0.0125},
+					{"CUSTOM", "13  DSO • days", 46, 46},
+					{"CUSTOM", "14  DIO • days", 55, 55},
+					{"CUSTOM", "15  DPO • days", 42, 42},
+					{"CUSTOM", "16  Monthly capex", 185, 185},
+					{"CUSTOM", "17  Annual depreciation", 0.12, 0.12},
+					{"CUSTOM", "18  Term rate", 0.085, 0.085},
+					{"CUSTOM", "19  Revolver rate", 0.075, 0.075},
+					{"CUSTOM", "20  Monthly principal", 100, 100},
+					{"CUSTOM", "21  Minimum cash", 1200, 1200},
+					{"CUSTOM", "22  Revolver limit", 12000, 12000},
+					{"CUSTOM", "23  Tax proxy", 0.2, 0.2},
+					{"CUSTOM", "24  December dividend", 280, 280},
+					{"CUSTOM", "25  September disposal • NBV", 90, 90},
+					{"CUSTOM", "26  Disposal proceeds", 110, 110},
+					{"CUSTOM", "27  October term financing", 500, 500}
+				})

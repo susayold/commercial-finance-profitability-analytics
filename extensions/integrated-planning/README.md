@@ -1,5 +1,7 @@
 # VietNova Consumer JSC · Integrated FP&A
 
+**[Download Excel + Power BI Desktop ZIP](VietNova-PowerBI.zip)** | [15 pages and 60 KPI trends](PowerBI-guide.md) | [Desktop tests](bi-engine/desktop-validation.csv)
+
 [Excel model](VietNova.xlsx) · [PDF report](VietNova.pdf) · [Validation results](validation.csv) · [Source ledger](../../data/finance_model/final_v1)
 
 VietNova là doanh nghiệp FMCG giả lập. Đơn vị tiền tệ là **triệu đồng**, riêng giá bán và giá vốn đơn vị dùng đồng. Mô hình phục vụ luyện tập lập kế hoạch tài chính, không phải báo cáo kiểm toán.

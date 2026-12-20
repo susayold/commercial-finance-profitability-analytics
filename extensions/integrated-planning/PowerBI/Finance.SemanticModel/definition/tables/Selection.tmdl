@@ -1,0 +1,19 @@
+table Selection
+
+	measure 'Active case' = SELECTEDVALUE('Selection'[Scenario], "BASE")
+		formatString: General
+
+	column Scenario
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Scenario
+
+	partition Selection = m
+		mode: import
+		source =
+				#table(type table [Scenario = text], {
+					{"BASE"},
+					{"UPSIDE"},
+					{"DOWNSIDE"},
+					{"CUSTOM"}
+				})

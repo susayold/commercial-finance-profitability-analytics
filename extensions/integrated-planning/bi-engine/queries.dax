@@ -1,0 +1,116 @@
+-- Query 1
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 2
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Price effect],"x1",[Net ASP],"x2",[Materials],"x3",[Labour],"x4",[Overhead],"x5",[COGS],"x6",[Unit cost],"x7",[Channel fees],"x8",[Trade spend],"x9",[Fulfilment],"x10",[Selling costs],"x11",[Headcount],"x12",[Pay per FTE],"x13",[Payroll]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 3
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Other SG&A],"x1",[SG&A],"x2",[OpEx],"x3",[Sales],"x4",[Gross profit],"x5",[Gross margin],"x6",[EBITDA],"x7",[EBITDA margin],"x8",[Disposal gain],"x9",[EBIT],"x10",[EBIT margin],"x11",[EBT],"x12",[Tax expense],"x13",[Net income]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 4
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Net margin],"x1",[Receipts],"x2",[Receivables],"x3",[Purchases],"x4",[Inventory],"x5",[Supplier cash],"x6",[Payables],"x7",[Working capital],"x8",[NWC change],"x9",[DSO],"x10",[DIO],"x11",[DPO],"x12",[CCC],"x13",[Opening PPE]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 5
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Capex],"x1",[Retired NBV],"x2",[Depreciation],"x3",[Net PPE],"x4",[Disposal cash],"x5",[Term draws],"x6",[Principal],"x7",[Term debt],"x8",[RCF draws],"x9",[RCF sweep],"x10",[Revolver],"x11",[Headroom],"x12",[Term interest],"x13",[RCF interest]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 6
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Interest],"x1",[Dividend],"x2",[Gross debt],"x3",[Cash floor],"x4",[Peak gap],"x5",[Cash],"x6",[Current assets],"x7",[Assets],"x8",[Liabilities],"x9",[Capital base],"x10",[Retained],"x11",[Equity],"x12",[Funding total],"x13",[BS delta]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 7
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Net debt],"x1",[CFO],"x2",[CFI],"x3",[CFF],"x4",[Opening cash],"x5",[Net flow],"x6",[Cash close],"x7",[Cash expenses],"x8",[Direct CFO],"x9",[CFO delta],"x10",[Free cash],"x11",[Sales budget],"x12",[Sales prior],"x13",[Sales vs plan]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 8
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Sales revision],"x1",[EBITDA budget],"x2",[EBITDA prior],"x3",[EBITDA vs plan],"x4",[EBITDA revision],"x5",[Cash error],"x6",[Equity error],"x7",[PPE error],"x8",[Debt error],"x9",[PVM error],"x10",[NWC error],"x11",[Event error],"x12",[RCF error],"x13",[Limit error]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 9
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Period],"x0",[Sign error],"x1",[Input error],"x2",[Max residual],"x3",[Volume growth],"x4",[Price growth],"x5",[Mix transfer],"x6",[Material inflation],"x7",[Labour inflation],"x8",[Overhead inflation],"x9",[FTE growth],"x10",[Pay increase],"x11",[SG&A inflation],"x12",[Term rate],"x13",[RCF rate]) ORDER BY 'Selection'[Scenario],'Plan'[Period]
+
+-- Query 10
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Weekly'[Week],"x0",[Week receipts],"x1",[Week suppliers],"x2",[Week OpEx],"x3",[Week tax and interest],"x4",[Week CFO],"x5",[Week CFI],"x6",[Week term net],"x7",[Week draws],"x8",[Week sweep],"x9",[Week CFF],"x10",[Week opening],"x11",[Week flow],"x12",[Week cash],"x13",[Week gap]) ORDER BY 'Selection'[Scenario],'Weekly'[Week]
+
+-- Query 11
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect],"x14",[Price effect],"x15",[Net ASP],"x16",[Materials],"x17",[Labour],"x18",[Overhead],"x19",[COGS],"x20",[Unit cost],"x21",[Channel fees]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 12
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[Trade spend],"x1",[Fulfilment],"x2",[Selling costs],"x3",[Headcount],"x4",[Pay per FTE],"x5",[Payroll],"x6",[Other SG&A],"x7",[SG&A],"x8",[OpEx],"x9",[Sales],"x10",[Gross profit],"x11",[Gross margin],"x12",[EBITDA],"x13",[EBITDA margin],"x14",[Disposal gain],"x15",[EBIT],"x16",[EBIT margin],"x17",[EBT],"x18",[Tax expense],"x19",[Net income],"x20",[Net margin],"x21",[Receipts]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 13
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[Receivables],"x1",[Purchases],"x2",[Inventory],"x3",[Supplier cash],"x4",[Payables],"x5",[Working capital],"x6",[NWC change],"x7",[DSO],"x8",[DIO],"x9",[DPO],"x10",[CCC],"x11",[Opening PPE],"x12",[Capex],"x13",[Retired NBV],"x14",[Depreciation],"x15",[Net PPE],"x16",[Disposal cash],"x17",[Term draws],"x18",[Principal],"x19",[Term debt],"x20",[RCF draws],"x21",[RCF sweep]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 14
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[Revolver],"x1",[Headroom],"x2",[Term interest],"x3",[RCF interest],"x4",[Interest],"x5",[Dividend],"x6",[Gross debt],"x7",[Cash floor],"x8",[Peak gap],"x9",[Cash],"x10",[Current assets],"x11",[Assets],"x12",[Liabilities],"x13",[Capital base],"x14",[Retained],"x15",[Equity],"x16",[Funding total],"x17",[BS delta],"x18",[Net debt],"x19",[CFO],"x20",[CFI],"x21",[CFF]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 15
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[Opening cash],"x1",[Net flow],"x2",[Cash close],"x3",[Cash expenses],"x4",[Direct CFO],"x5",[CFO delta],"x6",[Free cash],"x7",[Sales budget],"x8",[Sales prior],"x9",[Sales vs plan],"x10",[Sales revision],"x11",[EBITDA budget],"x12",[EBITDA prior],"x13",[EBITDA vs plan],"x14",[EBITDA revision],"x15",[Cash error],"x16",[Equity error],"x17",[PPE error],"x18",[Debt error],"x19",[PVM error],"x20",[NWC error],"x21",[Event error]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 16
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Plan'[Fiscal],"x0",[RCF error],"x1",[Limit error],"x2",[Sign error],"x3",[Input error],"x4",[Max residual]) ORDER BY 'Selection'[Scenario],'Plan'[Fiscal]
+
+-- Query 17
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Weekly'[Week],"x0",[Week cash],"x1",[Week gap]) ORDER BY 'Selection'[Scenario],'Weekly'[Week]
+
+-- Query 18
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],"x0",[Week cash],"x1",[Week gap],"x2",[Week CFO],"x3",[Week CFI],"x4",[Week CFF],"x5",[Failed months],"x6",[Liquidity months],"x7",[Active case]) ORDER BY 'Selection'[Scenario]
+
+-- Query 19
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Stress'[PriceShock],"x0",[Raw -9%],"x1",[Raw -6%],"x2",[Raw -3%],"x3",[Raw 0%],"x4",[Raw 3%],"x5",[Raw 6%],"x6",[Raw 9%]) ORDER BY 'Selection'[Scenario],'Stress'[PriceShock]
+
+-- Query 20
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],'Inputs'[Driver],"x0",[H1 fixed],"x1",[Forecast input]) ORDER BY 'Selection'[Scenario],'Inputs'[Driver]
+
+-- Query 21
+EVALUATE SUMMARIZECOLUMNS('Outlook'[Version],"x0",[Case sales],"x1",[Case EBITDA],"x2",[Case profit],"x3",[Case CFO],"x4",[Case cash],"x5",[Case RCF],"x6",[Case gap]) ORDER BY 'Outlook'[Version]
+
+-- Query 22
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],"x0",[Case sales],"x1",[Case EBITDA],"x2",[Case profit],"x3",[Case CFO],"x4",[Case cash],"x5",[Case RCF],"x6",[Case gap]) ORDER BY 'Selection'[Scenario]
+
+-- Query 23
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-01" && 'Plan'[Period]<="2026-06"),"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect],"x14",[Price effect],"x15",[Net ASP],"x16",[Materials],"x17",[Labour],"x18",[Overhead],"x19",[COGS],"x20",[Unit cost],"x21",[Channel fees],"x22",[Trade spend],"x23",[Fulfilment],"x24",[Selling costs],"x25",[Headcount],"x26",[Pay per FTE],"x27",[Payroll],"x28",[Other SG&A],"x29",[SG&A]) ORDER BY 'Selection'[Scenario]
+
+-- Query 24
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-01" && 'Plan'[Period]<="2026-06"),"x0",[OpEx],"x1",[Sales],"x2",[Gross profit],"x3",[Gross margin],"x4",[EBITDA],"x5",[EBITDA margin],"x6",[Disposal gain],"x7",[EBIT],"x8",[EBIT margin],"x9",[EBT],"x10",[Tax expense],"x11",[Net income],"x12",[Net margin],"x13",[Receipts],"x14",[Receivables],"x15",[Purchases],"x16",[Inventory],"x17",[Supplier cash],"x18",[Payables],"x19",[Working capital],"x20",[NWC change],"x21",[DSO],"x22",[DIO],"x23",[DPO],"x24",[CCC],"x25",[Opening PPE],"x26",[Capex],"x27",[Retired NBV],"x28",[Depreciation],"x29",[Net PPE]) ORDER BY 'Selection'[Scenario]
+
+-- Query 25
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-01" && 'Plan'[Period]<="2026-06"),"x0",[Disposal cash],"x1",[Term draws],"x2",[Principal],"x3",[Term debt],"x4",[RCF draws],"x5",[RCF sweep],"x6",[Revolver],"x7",[Headroom],"x8",[Term interest],"x9",[RCF interest],"x10",[Interest],"x11",[Dividend],"x12",[Gross debt],"x13",[Cash floor],"x14",[Peak gap],"x15",[Cash],"x16",[Current assets],"x17",[Assets],"x18",[Liabilities],"x19",[Capital base],"x20",[Retained],"x21",[Equity],"x22",[Funding total],"x23",[BS delta],"x24",[Net debt],"x25",[CFO],"x26",[CFI],"x27",[CFF],"x28",[Opening cash],"x29",[Net flow]) ORDER BY 'Selection'[Scenario]
+
+-- Query 26
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-01" && 'Plan'[Period]<="2026-06"),"x0",[Cash close],"x1",[Cash expenses],"x2",[Direct CFO],"x3",[CFO delta],"x4",[Free cash],"x5",[Sales budget],"x6",[Sales prior],"x7",[Sales vs plan],"x8",[Sales revision],"x9",[EBITDA budget],"x10",[EBITDA prior],"x11",[EBITDA vs plan],"x12",[EBITDA revision],"x13",[Cash error],"x14",[Equity error],"x15",[PPE error],"x16",[Debt error],"x17",[PVM error],"x18",[NWC error],"x19",[Event error],"x20",[RCF error],"x21",[Limit error],"x22",[Sign error],"x23",[Input error],"x24",[Max residual]) ORDER BY 'Selection'[Scenario]
+
+-- Query 27
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-07" && 'Plan'[Period]<="2026-12"),"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect],"x14",[Price effect],"x15",[Net ASP],"x16",[Materials],"x17",[Labour],"x18",[Overhead],"x19",[COGS],"x20",[Unit cost],"x21",[Channel fees],"x22",[Trade spend],"x23",[Fulfilment],"x24",[Selling costs],"x25",[Headcount],"x26",[Pay per FTE],"x27",[Payroll],"x28",[Other SG&A],"x29",[SG&A]) ORDER BY 'Selection'[Scenario]
+
+-- Query 28
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-07" && 'Plan'[Period]<="2026-12"),"x0",[OpEx],"x1",[Sales],"x2",[Gross profit],"x3",[Gross margin],"x4",[EBITDA],"x5",[EBITDA margin],"x6",[Disposal gain],"x7",[EBIT],"x8",[EBIT margin],"x9",[EBT],"x10",[Tax expense],"x11",[Net income],"x12",[Net margin],"x13",[Receipts],"x14",[Receivables],"x15",[Purchases],"x16",[Inventory],"x17",[Supplier cash],"x18",[Payables],"x19",[Working capital],"x20",[NWC change],"x21",[DSO],"x22",[DIO],"x23",[DPO],"x24",[CCC],"x25",[Opening PPE],"x26",[Capex],"x27",[Retired NBV],"x28",[Depreciation],"x29",[Net PPE]) ORDER BY 'Selection'[Scenario]
+
+-- Query 29
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-07" && 'Plan'[Period]<="2026-12"),"x0",[Disposal cash],"x1",[Term draws],"x2",[Principal],"x3",[Term debt],"x4",[RCF draws],"x5",[RCF sweep],"x6",[Revolver],"x7",[Headroom],"x8",[Term interest],"x9",[RCF interest],"x10",[Interest],"x11",[Dividend],"x12",[Gross debt],"x13",[Cash floor],"x14",[Peak gap],"x15",[Cash],"x16",[Current assets],"x17",[Assets],"x18",[Liabilities],"x19",[Capital base],"x20",[Retained],"x21",[Equity],"x22",[Funding total],"x23",[BS delta],"x24",[Net debt],"x25",[CFO],"x26",[CFI],"x27",[CFF],"x28",[Opening cash],"x29",[Net flow]) ORDER BY 'Selection'[Scenario]
+
+-- Query 30
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2026-07" && 'Plan'[Period]<="2026-12"),"x0",[Cash close],"x1",[Cash expenses],"x2",[Direct CFO],"x3",[CFO delta],"x4",[Free cash],"x5",[Sales budget],"x6",[Sales prior],"x7",[Sales vs plan],"x8",[Sales revision],"x9",[EBITDA budget],"x10",[EBITDA prior],"x11",[EBITDA vs plan],"x12",[EBITDA revision],"x13",[Cash error],"x14",[Equity error],"x15",[PPE error],"x16",[Debt error],"x17",[PVM error],"x18",[NWC error],"x19",[Event error],"x20",[RCF error],"x21",[Limit error],"x22",[Sign error],"x23",[Input error],"x24",[Max residual]) ORDER BY 'Selection'[Scenario]
+
+-- Query 31
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-01" && 'Plan'[Period]<="2027-06"),"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect],"x14",[Price effect],"x15",[Net ASP],"x16",[Materials],"x17",[Labour],"x18",[Overhead],"x19",[COGS],"x20",[Unit cost],"x21",[Channel fees],"x22",[Trade spend],"x23",[Fulfilment],"x24",[Selling costs],"x25",[Headcount],"x26",[Pay per FTE],"x27",[Payroll],"x28",[Other SG&A],"x29",[SG&A]) ORDER BY 'Selection'[Scenario]
+
+-- Query 32
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-01" && 'Plan'[Period]<="2027-06"),"x0",[OpEx],"x1",[Sales],"x2",[Gross profit],"x3",[Gross margin],"x4",[EBITDA],"x5",[EBITDA margin],"x6",[Disposal gain],"x7",[EBIT],"x8",[EBIT margin],"x9",[EBT],"x10",[Tax expense],"x11",[Net income],"x12",[Net margin],"x13",[Receipts],"x14",[Receivables],"x15",[Purchases],"x16",[Inventory],"x17",[Supplier cash],"x18",[Payables],"x19",[Working capital],"x20",[NWC change],"x21",[DSO],"x22",[DIO],"x23",[DPO],"x24",[CCC],"x25",[Opening PPE],"x26",[Capex],"x27",[Retired NBV],"x28",[Depreciation],"x29",[Net PPE]) ORDER BY 'Selection'[Scenario]
+
+-- Query 33
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-01" && 'Plan'[Period]<="2027-06"),"x0",[Disposal cash],"x1",[Term draws],"x2",[Principal],"x3",[Term debt],"x4",[RCF draws],"x5",[RCF sweep],"x6",[Revolver],"x7",[Headroom],"x8",[Term interest],"x9",[RCF interest],"x10",[Interest],"x11",[Dividend],"x12",[Gross debt],"x13",[Cash floor],"x14",[Peak gap],"x15",[Cash],"x16",[Current assets],"x17",[Assets],"x18",[Liabilities],"x19",[Capital base],"x20",[Retained],"x21",[Equity],"x22",[Funding total],"x23",[BS delta],"x24",[Net debt],"x25",[CFO],"x26",[CFI],"x27",[CFF],"x28",[Opening cash],"x29",[Net flow]) ORDER BY 'Selection'[Scenario]
+
+-- Query 34
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-01" && 'Plan'[Period]<="2027-06"),"x0",[Cash close],"x1",[Cash expenses],"x2",[Direct CFO],"x3",[CFO delta],"x4",[Free cash],"x5",[Sales budget],"x6",[Sales prior],"x7",[Sales vs plan],"x8",[Sales revision],"x9",[EBITDA budget],"x10",[EBITDA prior],"x11",[EBITDA vs plan],"x12",[EBITDA revision],"x13",[Cash error],"x14",[Equity error],"x15",[PPE error],"x16",[Debt error],"x17",[PVM error],"x18",[NWC error],"x19",[Event error],"x20",[RCF error],"x21",[Limit error],"x22",[Sign error],"x23",[Input error],"x24",[Max residual]) ORDER BY 'Selection'[Scenario]
+
+-- Query 35
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-07" && 'Plan'[Period]<="2027-12"),"x0",[GT units],"x1",[MT units],"x2",[MP units],"x3",[D2C units],"x4",[WH units],"x5",[Units sold],"x6",[General trade],"x7",[Modern trade],"x8",[Marketplace],"x9",[Direct],"x10",[Wholesale],"x11",[Prior year],"x12",[Volume effect],"x13",[Mix effect],"x14",[Price effect],"x15",[Net ASP],"x16",[Materials],"x17",[Labour],"x18",[Overhead],"x19",[COGS],"x20",[Unit cost],"x21",[Channel fees],"x22",[Trade spend],"x23",[Fulfilment],"x24",[Selling costs],"x25",[Headcount],"x26",[Pay per FTE],"x27",[Payroll],"x28",[Other SG&A],"x29",[SG&A]) ORDER BY 'Selection'[Scenario]
+
+-- Query 36
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-07" && 'Plan'[Period]<="2027-12"),"x0",[OpEx],"x1",[Sales],"x2",[Gross profit],"x3",[Gross margin],"x4",[EBITDA],"x5",[EBITDA margin],"x6",[Disposal gain],"x7",[EBIT],"x8",[EBIT margin],"x9",[EBT],"x10",[Tax expense],"x11",[Net income],"x12",[Net margin],"x13",[Receipts],"x14",[Receivables],"x15",[Purchases],"x16",[Inventory],"x17",[Supplier cash],"x18",[Payables],"x19",[Working capital],"x20",[NWC change],"x21",[DSO],"x22",[DIO],"x23",[DPO],"x24",[CCC],"x25",[Opening PPE],"x26",[Capex],"x27",[Retired NBV],"x28",[Depreciation],"x29",[Net PPE]) ORDER BY 'Selection'[Scenario]
+
+-- Query 37
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-07" && 'Plan'[Period]<="2027-12"),"x0",[Disposal cash],"x1",[Term draws],"x2",[Principal],"x3",[Term debt],"x4",[RCF draws],"x5",[RCF sweep],"x6",[Revolver],"x7",[Headroom],"x8",[Term interest],"x9",[RCF interest],"x10",[Interest],"x11",[Dividend],"x12",[Gross debt],"x13",[Cash floor],"x14",[Peak gap],"x15",[Cash],"x16",[Current assets],"x17",[Assets],"x18",[Liabilities],"x19",[Capital base],"x20",[Retained],"x21",[Equity],"x22",[Funding total],"x23",[BS delta],"x24",[Net debt],"x25",[CFO],"x26",[CFI],"x27",[CFF],"x28",[Opening cash],"x29",[Net flow]) ORDER BY 'Selection'[Scenario]
+
+-- Query 38
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],FILTER(ALL('Plan'[Period]),'Plan'[Period]>="2027-07" && 'Plan'[Period]<="2027-12"),"x0",[Cash close],"x1",[Cash expenses],"x2",[Direct CFO],"x3",[CFO delta],"x4",[Free cash],"x5",[Sales budget],"x6",[Sales prior],"x7",[Sales vs plan],"x8",[Sales revision],"x9",[EBITDA budget],"x10",[EBITDA prior],"x11",[EBITDA vs plan],"x12",[EBITDA revision],"x13",[Cash error],"x14",[Equity error],"x15",[PPE error],"x16",[Debt error],"x17",[PVM error],"x18",[NWC error],"x19",[Event error],"x20",[RCF error],"x21",[Limit error],"x22",[Sign error],"x23",[Input error],"x24",[Max residual]) ORDER BY 'Selection'[Scenario]
+
+-- Query 39
+EVALUATE SUMMARIZECOLUMNS('Selection'[Scenario],"x0",[Sales],"x1",[EBITDA],"x2",[CFO],"x3",[Cash],"x4",[Assets],"x5",[Net debt],"x6",[Gross margin],"x7",[Peak gap],"x8",[Cash close],"x9",[Headcount],"x10",[Units sold],"x11",[Net ASP]) ORDER BY 'Selection'[Scenario]

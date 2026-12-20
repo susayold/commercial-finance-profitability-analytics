@@ -1,0 +1,72 @@
+table Outlook
+
+	measure 'Case sales' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R0]), CALCULATE(MAX('Outlook'[R0]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case EBITDA' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R1]), CALCULATE(MAX('Outlook'[R1]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case profit' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R2]), CALCULATE(MAX('Outlook'[R2]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case CFO' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R3]), CALCULATE(MAX('Outlook'[R3]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case cash' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R4]), CALCULATE(MAX('Outlook'[R4]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case RCF' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R5]), CALCULATE(MAX('Outlook'[R5]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Case gap' = VAR pick = [Active case] RETURN IF(ISINSCOPE('Outlook'[Version]), MAX('Outlook'[R6]), CALCULATE(MAX('Outlook'[R6]),'Outlook'[Version]=pick))
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Version
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Version
+
+	column R0
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R0
+
+	column R1
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R1
+
+	column R2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R2
+
+	column R3
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R3
+
+	column R4
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R4
+
+	column R5
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R5
+
+	column R6
+		dataType: double
+		summarizeBy: none
+		sourceColumn: R6
+
+	partition Outlook = m
+		mode: import
+		source =
+				#table(type table [Version = text, R0 = number, R1 = number, R2 = number, R3 = number, R4 = number, R5 = number, R6 = number], {
+					{"BASE", 95278.509693484564195, 3935.690975572534626, 1689.739755269743682, 1468.675231480695857, 1199.999999999997044, 5411.761949434068811, 0},
+					{"UPSIDE", 104594.474439476558473, 9296.373100690758292, 6129.564504451808716, 5477.647335631374517, 3591.879538981717815, 0, 0},
+					{"DOWNSIDE", 77119.86944736528676, -6799.874873704359743, -9743.124344036701586, -7951.403616241203054, -10333.375627258255918, 12000.000000000003638, 11758.936030796998239},
+					{"CUSTOM", 95278.509693484564195, 3935.690975572534626, 1689.739755269743682, 1468.675231480695857, 1199.999999999997044, 5411.761949434068811, 0}
+				})

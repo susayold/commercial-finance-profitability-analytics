@@ -1,0 +1,160 @@
+Measure,Table,Excel sheet,Excel row,Rule,Source column
+Active case,Selection,Drivers,,context,
+GT units,Plan,Revenue,6,sum,V001
+MT units,Plan,Revenue,7,sum,V002
+MP units,Plan,Revenue,8,sum,V003
+D2C units,Plan,Revenue,9,sum,V004
+WH units,Plan,Revenue,10,sum,V005
+Units sold,Plan,Revenue,11,sum,V006
+General trade,Plan,Revenue,13,sum,V007
+Modern trade,Plan,Revenue,14,sum,V008
+Marketplace,Plan,Revenue,15,sum,V009
+Direct,Plan,Revenue,16,sum,V010
+Wholesale,Plan,Revenue,17,sum,V011
+Prior year,Plan,Revenue,20,sum,V012
+Volume effect,Plan,Revenue,21,sum,V013
+Mix effect,Plan,Revenue,22,sum,V014
+Price effect,Plan,Revenue,23,sum,V015
+Net ASP,Plan,Revenue,26,asp,V016
+Materials,Plan,Cost,13,sum,V017
+Labour,Plan,Cost,14,sum,V018
+Overhead,Plan,Cost,15,sum,V019
+COGS,Plan,Cost,16,sum,V020
+Unit cost,Plan,Cost,17,uc,V021
+Channel fees,Plan,Opex,6,sum,V022
+Trade spend,Plan,Opex,7,sum,V023
+Fulfilment,Plan,Opex,8,sum,V024
+Selling costs,Plan,Opex,9,sum,V025
+Headcount,Plan,Opex,11,avg,V026
+Pay per FTE,Plan,Opex,12,pay,V027
+Payroll,Plan,Opex,13,sum,V028
+Other SG&A,Plan,Opex,14,sum,V029
+SG&A,Plan,Opex,15,sum,V030
+OpEx,Plan,Opex,16,sum,V031
+Sales,Plan,Income,6,sum,V032
+Gross profit,Plan,Income,8,sum,V033
+Gross margin,Plan,Income,9,gm,V034
+EBITDA,Plan,Income,16,sum,V035
+EBITDA margin,Plan,Income,17,em,V036
+Disposal gain,Plan,Income,19,sum,V037
+EBIT,Plan,Income,20,sum,V038
+EBIT margin,Plan,Income,21,om,V039
+EBT,Plan,Income,24,sum,V040
+Tax expense,Plan,Income,25,sum,V041
+Net income,Plan,Income,26,sum,V042
+Net margin,Plan,Income,27,nm,V043
+Receipts,Plan,Capital,8,sum,V044
+Receivables,Plan,Capital,9,end,V045
+Purchases,Plan,Capital,12,sum,V046
+Inventory,Plan,Capital,14,end,V047
+Supplier cash,Plan,Capital,18,sum,V048
+Payables,Plan,Capital,19,end,V049
+Working capital,Plan,Capital,21,end,V050
+NWC change,Plan,Capital,22,sum,V051
+DSO,Plan,Capital,23,dso,V052
+DIO,Plan,Capital,24,dio,V053
+DPO,Plan,Capital,25,dpo,V054
+CCC,Plan,Capital,26,ccc,V055
+Opening PPE,Plan,Assets,6,first,V056
+Capex,Plan,Assets,7,sum,V057
+Retired NBV,Plan,Assets,8,sum,V058
+Depreciation,Plan,Assets,9,sum,V059
+Net PPE,Plan,Assets,10,end,V060
+Disposal cash,Plan,Assets,12,sum,V061
+Term draws,Plan,Funding,7,sum,V062
+Principal,Plan,Funding,8,sum,V063
+Term debt,Plan,Funding,9,end,V064
+RCF draws,Plan,Funding,12,sum,V065
+RCF sweep,Plan,Funding,13,sum,V066
+Revolver,Plan,Funding,14,end,V067
+Headroom,Plan,Funding,15,end,V068
+Term interest,Plan,Funding,17,sum,V069
+RCF interest,Plan,Funding,18,sum,V070
+Interest,Plan,Funding,19,sum,V071
+Dividend,Plan,Funding,20,sum,V072
+Gross debt,Plan,Funding,22,end,V073
+Cash floor,Plan,Funding,23,end,V074
+Peak gap,Plan,Funding,24,max,V075
+Cash,Plan,Balance,6,end,V076
+Current assets,Plan,Balance,9,end,V077
+Assets,Plan,Balance,11,end,V078
+Liabilities,Plan,Balance,16,end,V079
+Capital base,Plan,Balance,18,end,V080
+Retained,Plan,Balance,19,end,V081
+Equity,Plan,Balance,20,end,V082
+Funding total,Plan,Balance,21,end,V083
+BS delta,Plan,Balance,22,abs,V084
+Net debt,Plan,Balance,23,end,V085
+CFO,Plan,CashFlow,12,sum,V086
+CFI,Plan,CashFlow,16,sum,V087
+CFF,Plan,CashFlow,23,sum,V088
+Opening cash,Plan,CashFlow,25,first,V089
+Net flow,Plan,CashFlow,26,sum,V090
+Cash close,Plan,CashFlow,27,end,V091
+Cash expenses,Plan,CashFlow,31,sum,V092
+Direct CFO,Plan,CashFlow,34,sum,V093
+CFO delta,Plan,CashFlow,35,abs,V094
+Free cash,Plan,CashFlow,36,sum,V095
+Sales budget,Plan,Review,6,sum,V096
+Sales prior,Plan,Review,7,sum,V097
+Sales vs plan,Plan,Review,9,sum,V098
+Sales revision,Plan,Review,10,sum,V099
+EBITDA budget,Plan,Review,12,sum,V100
+EBITDA prior,Plan,Review,13,sum,V101
+EBITDA vs plan,Plan,Review,15,sum,V102
+EBITDA revision,Plan,Review,16,sum,V103
+Cash error,Plan,Checks,7,abs,V104
+Equity error,Plan,Checks,9,abs,V105
+PPE error,Plan,Checks,10,abs,V106
+Debt error,Plan,Checks,11,abs,V107
+PVM error,Plan,Checks,12,abs,V108
+NWC error,Plan,Checks,13,abs,V109
+Event error,Plan,Checks,14,abs,V110
+RCF error,Plan,Checks,15,abs,V111
+Limit error,Plan,Checks,16,abs,V112
+Sign error,Plan,Checks,17,abs,V113
+Input error,Plan,Checks,18,abs,V114
+Max residual,Plan,Checks,19,max,V115
+Volume growth,Plan,Drivers,7,rate,V116
+Price growth,Plan,Drivers,8,rate,V117
+Mix transfer,Plan,Drivers,9,rate,V118
+Material inflation,Plan,Drivers,10,rate,V119
+Labour inflation,Plan,Drivers,11,rate,V120
+Overhead inflation,Plan,Drivers,12,rate,V121
+FTE growth,Plan,Drivers,13,rate,V122
+Pay increase,Plan,Drivers,14,rate,V123
+SG&A inflation,Plan,Drivers,15,rate,V124
+Term rate,Plan,Drivers,24,rate,V125
+RCF rate,Plan,Drivers,25,rate,V126
+Failed months,Plan,Checks,,context,
+Liquidity months,Plan,Checks,,context,
+Week receipts,Weekly,Treasury,8,sum,V001
+Week suppliers,Weekly,Treasury,9,sum,V002
+Week OpEx,Weekly,Treasury,10,sum,V003
+Week tax and interest,Weekly,Treasury,11,sum,V004
+Week CFO,Weekly,Treasury,12,sum,V005
+Week CFI,Weekly,Treasury,14,sum,V006
+Week term net,Weekly,Treasury,15,sum,V007
+Week draws,Weekly,Treasury,16,sum,V008
+Week sweep,Weekly,Treasury,17,sum,V009
+Week CFF,Weekly,Treasury,18,sum,V010
+Week opening,Weekly,Treasury,20,first,V011
+Week flow,Weekly,Treasury,21,sum,V012
+Week cash,Weekly,Treasury,22,end,V013
+Week gap,Weekly,Treasury,23,max,V014
+H1 fixed,Inputs,Drivers,,context,
+Forecast input,Inputs,Drivers,,context,
+Case sales,Outlook,Risk,,context,
+Case EBITDA,Outlook,Risk,,context,
+Case profit,Outlook,Risk,,context,
+Case CFO,Outlook,Risk,,context,
+Case cash,Outlook,Risk,,context,
+Case RCF,Outlook,Risk,,context,
+Case gap,Outlook,Risk,,context,
+Raw -9%,Stress,Risk,,context,
+Raw -6%,Stress,Risk,,context,
+Raw -3%,Stress,Risk,,context,
+Raw 0%,Stress,Risk,,context,
+Raw 3%,Stress,Risk,,context,
+Raw 6%,Stress,Risk,,context,
+Raw 9%,Stress,Risk,,context,
