@@ -286,7 +286,7 @@
       "base": "> 8.0bn",
       "upside": "> 8.0bn",
       "downside": "< 8.0bn",
-      "action": "Draw revolver, defer CAPEX"
+      "action": "Escalate a confirmed shortfall; review nonessential CAPEX. Verify facility terms and available capacity before any draw."
     }
   ],
   "longRangeOutlook": [
