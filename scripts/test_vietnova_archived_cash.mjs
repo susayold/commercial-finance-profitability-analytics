@@ -143,5 +143,11 @@ inventoryLines.splice(zeroStockIndex, 1);
 check('December missing zero-stock warehouse/SKU fails coverage despite unchanged stock sums',
   [[inventory, inventoryLines.join('\n')]], 1,
   /FAIL cash_inventory_movement_source .*2025-12 \(missing or unexpected source key\)/);
+check('December offsetting PAT and D&A preserve CFO but fail both income statement ties', [
+  december(cf, { pat_proxy_vnd: add(-1_000_000), depreciation_vnd: add(1_000_000) }),
+], 1, /FAIL cash_income_start_ties .*2025-12\/PAT, 2025-12\/D&A\nPASS cash_cfo_composition/);
+check('December equal CFO and CAPEX increases preserve net cash but fail indirect CFO composition', [
+  december(cf, { cfo_vnd: add(1_000_000), capex_vnd: add(1_000_000) }),
+], 1, /PASS cash_income_start_ties [^\n]*\nFAIL cash_cfo_composition .*2025-12/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

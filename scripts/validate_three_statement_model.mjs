@@ -76,6 +76,25 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
+/* Same-month cross-export ties within the synthetic archive. Test PAT and
+ * depreciation separately before independently recomposing indirect CFO from
+ * the cash-flow lines; a net cash roll-forward alone cannot establish either. */
+const patDepIssues = [], cfoCompositionIssues = [];
+if (cashGrainOk) for (const incomeRow of income) {
+  const period = incomeRow.period, cf = cashByMonth.get(period);
+  const [pat, depreciation, ar, inventory, ap, reportedCfo] =
+    ['pat_proxy_vnd', 'depreciation_vnd', 'change_ar_vnd', 'change_inventory_vnd',
+      'change_ap_vnd', 'cfo_vnd'].map(field => cents(cf[field]));
+  if (!cashNear(pat, cents(incomeRow.pat_proxy_vnd))) patDepIssues.push(`${period}/PAT`);
+  if (!cashNear(depreciation, cents(incomeRow.depreciation_vnd))) patDepIssues.push(`${period}/D&A`);
+  if ([pat, depreciation, ar, inventory, ap, reportedCfo].includes(null)
+      || !cashNear(reportedCfo, pat + depreciation - ar - inventory + ap)) cfoCompositionIssues.push(period);
+}
+add('cash_income_start_ties', cashGrainOk && !patDepIssues.length,
+  cashDetail('archived cash-flow PAT and D&A each tie to same-month income statement within 1 VND', patDepIssues));
+add('cash_cfo_composition', cashGrainOk && !cfoCompositionIssues.length,
+  cashDetail('indirect CFO = PAT + D&A - change in AR - change in inventory + change in AP within 1 VND', cfoCompositionIssues));
+
 /* Test reported working-capital legs separately: compensating changes can
  * leave reported CFO and cash unchanged. Use same-month synthetic source
  * closing less opening, not net receipts/payments or a separate TB tie. */
