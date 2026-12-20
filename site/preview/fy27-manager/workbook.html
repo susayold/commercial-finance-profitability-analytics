@@ -408,6 +408,27 @@ el("preset").addEventListener("change", e => {
   else loadSheet(idx,match[2]);
   e.target.value = "";
 });
+function readBookmark(doc) {
+  const params = new URLSearchParams(window.location.search);
+  const sheetIndex = NAMES.indexOf(params.get("sheet"));
+  const address = (params.get("cell") || "").toUpperCase();
+  const targetSheet = doc.sheets[sheetIndex];
+  const target = address.length <= 6 ? coord(address) : null;
+  const bookmark = targetSheet && target && target[0] <= targetSheet.rows && target[1] <= targetSheet.cols
+    ? { sheetIndex, address } : null;
+  return { bookmark, requested: params.has("sheet") || params.has("cell") };
+}
+window.addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted || !snapshot) return;
+  // Back/Forward may restore an in-page selection newer than this evidence link.
+  const { bookmark } = readBookmark(snapshot);
+  if (!bookmark) return;
+  const { sheetIndex, address } = bookmark;
+  if (active === sheetIndex && selection?.dataset.cell === address) return;
+  const focus = selection === document.activeElement;
+  if (active === sheetIndex) choose(address,true,focus);
+  else loadSheet(sheetIndex,address,focus);
+});
 function loadApp(doc) {
   if (doc.schema!==1 || doc.sha!==PIN || doc.bytes!==140070 || doc.formulaCount!==4925 ||
       doc.missingCacheCount!==33 || doc.sheets.map(s=>s.name).join("|")!==NAMES.join("|")) {
@@ -422,16 +443,12 @@ function loadApp(doc) {
   el("sha").textContent = doc.sha;
   el("counts").textContent = doc.formulaCount.toLocaleString("en-US")+" formulas; "+doc.missingCacheCount+" formulas have no saved result and are explicitly shown as unavailable.";
   el("viewer").hidden = false;
-  const params = new URLSearchParams(window.location.search);
-  const requestedSheet = NAMES.indexOf(params.get("sheet"));
-  const requestedCell = (params.get("cell") || "").toUpperCase();
-  const targetSheet = doc.sheets[requestedSheet];
-  const target = requestedCell.length <= 6 ? coord(requestedCell) : null;
-  if (targetSheet && target && target[0] <= targetSheet.rows && target[1] <= targetSheet.cols) {
-    loadSheet(requestedSheet,requestedCell,false);
+  const { bookmark, requested } = readBookmark(doc);
+  if (bookmark) {
+    loadSheet(bookmark.sheetIndex,bookmark.address,false);
   } else {
     loadSheet(0);
-    if (params.has("sheet") || params.has("cell")) {
+    if (requested) {
       el("load").textContent = "This workbook bookmark does not point to a saved cell. Opened CFO View!H10 instead.";
       return;
     }
