@@ -12,6 +12,7 @@ import argparse
 import copy
 import datetime as dt
 import json
+from io import StringIO
 import sys
 import unittest
 
@@ -60,6 +61,19 @@ def training_fixture():
 
 class InvalidEvidence(ValueError):
     """A closing result must not be used when required evidence is missing or inconsistent."""
+
+def load_fixture_json(stream):
+    """Reject ambiguous objects before parsing can discard a financial input."""
+    def unique_members(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise InvalidEvidence(f"duplicate JSON member {key!r}; keep only one value per object")
+            result[key] = value
+        return result
+
+    return json.load(stream, object_pairs_hook=unique_members)
+
 
 def require_text(record, key):
     value = record.get(key)
@@ -224,6 +238,17 @@ def calculate(fixture):
 class Regression(unittest.TestCase):
     def setUp(self):
         self.f = training_fixture()
+
+    def test_fixture_json_rejects_duplicate_members_before_arithmetic(self):
+        for values in ('1100, "gross_cash": 2100', '2100, "gross_cash": 1100',
+                       '1100, "gross_cash": 1100', r'1100, "gross_\u0063ash": 1100'):
+            with self.subTest(values=values):
+                text = '{"buyer_other_close": {"gross_cash": ' + values + '}}'
+                with self.assertRaisesRegex(InvalidEvidence, "duplicate JSON member 'gross_cash'"):
+                    load_fixture_json(StringIO(text))
+        valid = '{"seller": {"gross_cash": 1100}, "buyer": {"gross_cash": 0}}'
+        self.assertEqual(load_fixture_json(StringIO(valid)), {"seller":{"gross_cash":1100},
+                                                             "buyer":{"gross_cash":0}})
 
     def test_declared_amount_unit_matches_normalized_closing_and_lots(self):
         legacy = calculate(self.f)
@@ -432,7 +457,7 @@ def main():
     try:
         if args.fixture:
             with open(args.fixture, encoding="utf-8") as f:
-                fixture = json.load(f)
+                fixture = load_fixture_json(f)
         else:
             fixture = training_fixture()
         print(json.dumps(fixture if args.emit_fixture else calculate(fixture), indent=2))

@@ -17,7 +17,8 @@ import unittest
 
 from novabite_ap_grni import matched_fixture, require_confirmed_reference, review_match
 from novabite_inventory_close import (
-    EVIDENCE_CLASS, InvalidEvidence, calculate, event, lot, require_int, require_text, stamp,
+    EVIDENCE_CLASS, InvalidEvidence, calculate, event, load_fixture_json, lot, require_int,
+    require_text, stamp,
 )
 
 BUCKETS = {
@@ -786,7 +787,7 @@ def main():
     try:
         if args.fixture:
             with open(args.fixture, encoding="utf-8") as f:
-                fixture=json.load(f)
+                fixture=load_fixture_json(f)
         else:
             fixture=batch_fixture()
     except (OSError, ValueError) as exc:

@@ -15,8 +15,8 @@ import sys
 import unittest
 
 from novabite_inventory_close import (
-    AMOUNT_UNIT, EVIDENCE_CLASS, InvalidEvidence, calculate, require_amount_unit,
-    require_int, require_text, stamp, training_fixture,
+    AMOUNT_UNIT, EVIDENCE_CLASS, InvalidEvidence, calculate, load_fixture_json,
+    require_amount_unit, require_int, require_text, stamp, training_fixture,
 )
 
 def matched_fixture():
@@ -512,7 +512,7 @@ def main():
     if args.fixture:
         try:
             with open(args.fixture, encoding="utf-8") as f:
-                fixture=json.load(f)
+                fixture=load_fixture_json(f)
         except (OSError, ValueError) as exc:
             print(json.dumps({"status":"OPEN","exception":str(exc),"buyer_cash_payment":None,"true_up":None}))
             return 2
