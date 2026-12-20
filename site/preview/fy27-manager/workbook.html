@@ -260,7 +260,9 @@ function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
   const [,type,format,raw,formula] = data || [a,"n",0,null,null];
-  el("inspect-title").textContent = sheet.name+"!"+a;
+  const reference = sheet.name+"!"+a;
+  const changed = el("inspect-title").textContent !== reference;
+  el("inspect-title").textContent = reference;
   let desc = "Saved workbook cell";
   let display = cellDisplay(data);
   if (!data || (raw === null && formula === null)) {desc = "Blank cell (no saved value or formula)"; display = "(blank)";}
@@ -274,7 +276,11 @@ function inspect(a) {
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
   el("raw").textContent = raw === null ? "(none)" : raw === "" ? '""' : raw;
-  el("formula").textContent = formula === null ? "(no formula)" : "="+formula;
+  if (changed) {
+    const formulaBox = el("formula");
+    formulaBox.textContent = formula === null ? "(no formula)" : "="+formula;
+    formulaBox.scrollTop = 0;
+  }
   el("mask").textContent = snapshot.formats[format] || "General";
 }
 function choose(a,move=false,focus=false) {
