@@ -80,7 +80,9 @@ need(!page.includes('Aberdeen Style v5') && !page.includes('Charts_Fixed') && !p
 need(page.includes("aria-current=\"page\"") && page.includes('>Excel</a>'), 'Excel page must show Excel as the active primary-nav tab');
 need(!page.includes('ICAEW spreadsheet principles'), 'Excel route should stay recruiter-first, not a long methodology page');
 need(report.includes('/commercial-finance-profitability-analytics/excel/') && report.includes('>Excel</a>'), 'Main report navigation does not include Excel');
-need(dashboard.includes('../excel/') && dashboard.includes('>Excel</a>'), 'Dashboard navigation does not include Excel');
+need(dashboard.includes("const mount = dashboardMount(location?.pathname ?? '/');") &&
+  dashboard.includes('href={`${mount}excel/`}>Excel</a>') && !dashboard.includes('href="../excel/"'),
+  'Dashboard Excel navigation must stay inside the current site mount');
 need(!home.includes('position: \'fixed\'') && !home.includes('FileSpreadsheet'), 'Floating Excel shortcut should remain removed once Excel is in primary navigation');
 need(main.includes("path.includes('/excel')") && main.includes('<ExcelShowcasePage />'), 'GitHub Pages router does not serve /excel');
 need(copy.includes("['dashboard', 'excel']") && copy.includes("path.join(routeDir, 'index.html')"), 'Static build route loop does not create /excel/index.html');
