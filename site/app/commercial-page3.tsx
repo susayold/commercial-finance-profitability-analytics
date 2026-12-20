@@ -36,20 +36,39 @@ function ChannelEconomics() { const max = Math.max(...data.channels.map((c) => c
 function GtnBridge() { const gross = data.totals.grossSales; const net = data.totals.revenue; const items = [['Discount', data.channels.reduce((s, c) => s + c.discount, 0)], ['Returns', data.channels.reduce((s, c) => s + c.returns, 0)], ['Rebates', data.channels.reduce((s, c) => s + c.rebates, 0)], ['Voucher Support', data.channels.reduce((s, c) => s + c.voucherSupport, 0)]]; const max = gross; return <div className="comm3-gtn"><div className="comm3-waterfall"><div className="start" style={{ height: `${Math.max(120, gross / max * 210)}px` }}><span>Gross Sales</span><b>{f(gross)}</b></div>{items.map(([name, value]) => <div key={String(name)} style={{ height: `${Math.max(58, Number(value) / max * 210)}px` }}><span>{name}</span><b>({f(Number(value))})</b></div>)}<div className="end" style={{ height: `${Math.max(120, net / max * 210)}px` }}><span>Net Revenue</span><b>{f(net)}</b></div></div><div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{f(data.totals.gtnLeakage)}bn</strong><span>Total leakage · {pct(data.totals.gtnLeakage / gross * 100)} of Gross Sales</span>{data.channels.slice().sort((a, b) => b.gtnRate - a.gtnRate).map((c) => <p key={c.channel}><span>{c.channel}</span><b>{pct(c.gtnRate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> Review Marketplace discounts: they account for 6.80 percentage points of its 7.40% modeled leakage; returns account for 0.60. In D2C, validate return credits and reasons: modeled return value is 1.80% of gross sales, the highest rate in this ledger. Neither rate identifies a cause.</div></div></div> }
 function commercialPvmChain() {
   const monthly = performanceData.pvm;
-  const start = monthly[0]?.baseRevenue;
-  const end = monthly[monthly.length - 1]?.currentRevenue;
-  if (start === undefined || end === undefined) return null;
+  const expected = new Set(['PRICE', 'VOLUME', 'MIX_RESIDUAL', 'NEW_DISCONTINUED', 'GTN_LEAKAGE']);
+  // Source VND bn values are rounded to six decimals (VND 1,000). Allow rounding across components and endpoints only.
+  const close = (a: number, b: number, tolerance: number) => Math.abs(a - b) <= tolerance + 1e-12;
+  if (!Array.isArray(monthly) || monthly.length !== 12) return null;
   const totals = new Map<string, number>();
-  for (const month of monthly) {
-    for (const { component, amount } of month.components) {
-      totals.set(component, (totals.get(component) ?? 0) + amount);
+  let previousClose: number | undefined;
+  for (const [i, month] of monthly.entries()) {
+    if (!month || month.month !== `2025-${String(i + 1).padStart(2, '0')}` ||
+        ![month.baseRevenue, month.currentRevenue, month.delta].every(Number.isFinite) ||
+        !Array.isArray(month.components) || month.components.length !== expected.size) return null;
+    if (previousClose !== undefined && !close(month.baseRevenue, previousClose, 0.000001)) return null;
+    if (!close(month.currentRevenue - month.baseRevenue, month.delta, 0.000002)) return null;
+    const seen = new Set<string>();
+    let subtotal = 0;
+    for (const item of month.components) {
+      if (!item || !expected.has(item.component) || seen.has(item.component) || !Number.isFinite(item.amount)) return null;
+      seen.add(item.component);
+      subtotal += item.amount;
+      totals.set(item.component, (totals.get(item.component) ?? 0) + item.amount);
     }
+    if (!close(subtotal, month.delta, 0.000003)) return null;
+    previousClose = month.currentRevenue;
   }
-  return { start, end, change: end - start, drivers: [...totals].map(([component, amount]) => ({ component, amount })) };
+  const start = monthly[0].baseRevenue;
+  const end = monthly[monthly.length - 1].currentRevenue;
+  const change = end - start;
+  // Twelve months × five amounts × VND 500 half-unit, plus two rounded endpoints: VND 31,000.
+  if (!close([...totals.values()].reduce((a, b) => a + b, 0), change, 0.000031)) return null;
+  return { start, end, change, drivers: [...totals].map(([component, amount]) => ({ component, amount })) };
 }
 function Pvm() {
   const chain = commercialPvmChain();
-  if (!chain) return <p>Chained monthly revenue bridge unavailable.</p>;
+  if (!chain) return <p>Chained monthly revenue bridge withheld until all 12 FY2025 monthly bridges reconcile.</p>;
   const labels: Record<string, string> = {
     PRICE: 'Net price at base units',
     VOLUME: 'Volume at base net price',
