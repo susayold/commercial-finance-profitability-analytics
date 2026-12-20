@@ -31,7 +31,7 @@ const metrics = [
   ['CCC', 'Cash Conversion Cycle', 'DSO + DIO − DPO', 'days', 'PROXY_DERIVED'],
 ];
 const controls = [
-  ['CTRL-D01', 'Invoice Unit / Price Identity', 'Check unit price × volume = revenue', 'PASS', 'No discrepancy'],
+  ['CTRL-D01', 'Invoice Unit / Price Identity', 'Corrected units × unit price = gross sales per invoice line', 'PASS', 'Before gross-to-net deductions'],
   ['CTRL-D02', 'Channel-Month COGS Reconciliation', 'Compare corrected COGS in sales with COGS in the cost fact by channel and month', 'PASS', 'Within VND 1 tolerance'],
   ['CTRL-D03', 'Product / Customer / Channel Mapping', 'Consistent master-data mapping', 'PASS', 'Validated'],
   ['CTRL-D04', 'Portfolio Balance Convention', 'AR, inventory, AP balance logic', 'PASS', 'Reconciled'],
