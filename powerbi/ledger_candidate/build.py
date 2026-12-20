@@ -171,7 +171,7 @@ def build(repo):
     slicer_options={"selection":obj(singleSelect=lit("true")),"data":obj(mode=lit("'Dropdown'"))}
     visual(p2,"month","slicer",(32,124,440,72),300,"Reporting month",{"Values":{"projections":[fld("Months","Month")]}},slicer_options,alt="Choose one FY2025 month to filter the ledger rows and summary cards on this page.")
     visual(p2,"channel","slicer",(488,124,440,72),315,"Commercial channel",{"Values":{"projections":[fld("Channel","Channel")]}},slicer_options,alt="Choose one commercial channel to filter the ledger rows and summary cards on this page.")
-    tx(p2,"gate","LINEAGE: APPROVED SNAPSHOT",(948,127,460,63),350,18,OK,white=True)
+    tx(p2,"gate","APPROVED SYNTHETIC SNAPSHOT",(948,127,460,63),350,18,OK,white=True)
     for i,(m,t) in enumerate(zip(("Actual net revenue","Actual contribution","Fee share"),("Actual net revenue | VND bn","Actual contribution | VND bn","Actual fees / net revenue"))):
         card(p2,f"drill{i}",m,t,(32+i*464,218,448,104),400+i)
     tx(p2,"how","Select month and channel. Confirm the invoice-line ID, approved plan amount and each cost allocation before explaining the margin gap.",(32,344,1376,51),430,18,FG)
