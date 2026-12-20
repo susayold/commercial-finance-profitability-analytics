@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { BarChart3, Download, ExternalLink, FileSpreadsheet } from 'lucide-react';
 import '../excel-page11.css';
 
@@ -133,6 +133,7 @@ function selectWorkbook(id: WorkbookId) {
 
 export default function ExcelShowcasePage() {
   const selection = useSyncExternalStore(subscribeToSelection, readSelection, readServerSelection);
+  const activeWorkbookName = useRef<HTMLElement>(null);
   const active = workbooks.find((workbook) => workbook.id === selection);
   const links = active && {
     preview: `https://docs.google.com/spreadsheets/d/${active.previewId}/preview?rm=minimal&widget=true&headers=false`,
@@ -164,7 +165,7 @@ export default function ExcelShowcasePage() {
         <div className="excel-live-file">
           <FileSpreadsheet size={22} />
           <span>
-            <strong>{active.name}</strong>
+            <strong ref={activeWorkbookName} tabIndex={-1}>{active.name}</strong>
             <small>{active.role} · {active.sheets} sheets · {active.charts} charts</small>
           </span>
         </div>
@@ -211,9 +212,13 @@ export default function ExcelShowcasePage() {
             key={workbook.id}
             type="button"
             className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active?.id === workbook.id ? ' active' : ''}`}
-            onClick={() => {
+            onClick={(event) => {
               selectWorkbook(workbook.id);
               window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+              // After keyboard activation, continue Tab from the newly selected evidence controls.
+              if (event.detail === 0) window.requestAnimationFrame(() => {
+                if (readSelection() === workbook.id) activeWorkbookName.current?.focus({ preventScroll: true });
+              });
             }}
             aria-pressed={active?.id === workbook.id}
           >
