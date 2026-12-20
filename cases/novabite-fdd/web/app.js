@@ -180,8 +180,18 @@
 
   function renderWorkbookSource() {
     const current = workbooks[state.book];
-    const data = current.data;
-    $('workbook-download').href = current.file;
+    const data = current?.data;
+    const download = $('workbook-download');
+    download.hidden = !current;
+    $('workbook-route-alert').hidden = Boolean(current);
+    if (!current) {
+      download.removeAttribute('href');
+      $('original-amount-units').hidden = true;
+      for (const id of ['sheet-count', 'formula-count', 'source-hash', 'source-revision']) $(id).textContent = '—';
+      $('workbook-mode').textContent = '';
+      return;
+    }
+    download.href = current.file;
     $('original-amount-units').hidden = state.book !== 'original';
     $('sheet-count').textContent = data?.sheetCount ?? '—';
     $('formula-count').textContent = data?.formulaCount ?? '—';
@@ -195,23 +205,23 @@
   }
 
   function loadWorkbook(id, citation = null) {
-    if (!Object.hasOwn(workbooks, id)) return;
+    if (id !== null && !Object.hasOwn(workbooks, id)) return;
     const current = workbooks[id];
     state.book = id;
-    state.sheet = current.firstSheet;
-    state.address = current.firstCell;
+    state.sheet = current?.firstSheet ?? '';
+    state.address = current?.firstCell ?? '';
     state.rowPage = 0;
-    $('workbook-select').value = id;
+    $('workbook-select').value = id ?? '';
     $('sheet-select').replaceChildren();
     $('jump-warning').textContent = '';
     document.querySelectorAll('.workbook-shortcuts [data-book]').forEach(button => { button.hidden = button.dataset.book !== id; });
     renderWorkbookSource();
-    const available = Array.isArray(current.data?.sheets) && current.data.sheets.length > 0;
+    const available = Array.isArray(current?.data?.sheets) && current.data.sheets.length > 0;
     const citedSheet = citation && available && current.data.sheets.find(sheet => sheet.name === citation.sheet);
     const citationMatches = Boolean(citedSheet && citation.workbook === id && /^[a-f0-9]{64}$/.test(citation.snapshot) &&
       citation.snapshot === current.data.sha256 && Object.hasOwn(citedSheet.cells, citation.cell));
     $('citation-context').hidden = !citationMatches;
-    $('citation-alert').hidden = !citation || citationMatches;
+    $('citation-alert').hidden = !current || !citation || citationMatches;
     if (!available || (citation && !citationMatches)) {
       sheets = new Map();
       $('workbook-grid').tHead?.replaceChildren();
@@ -226,7 +236,7 @@
       $('selected-raw').textContent = '—';
       $('native-input-note').hidden = true;
       $('selected-formula').textContent = '';
-      if (!available) $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
+      if (current && !available) $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
       $('page-status').textContent = '';
       $('prev').disabled = $('next-page').disabled = true;
       return;
@@ -250,7 +260,7 @@
   }
 
   function renderSavedCellLink(cell, address) {
-    const snapshot = workbooks[state.book].data?.sha256;
+    const snapshot = workbooks[state.book]?.data?.sha256;
     const link = $('saved-cell-link');
     const canCite = Boolean(cell && /^[a-f0-9]{64}$/.test(snapshot));
     $('saved-cell-link-row').hidden = !canCite;
@@ -505,7 +515,10 @@
     else if (previous) applyPreset('both');
     else renderScenario();
 
-    const book = route?.book ?? (params.get('workbook') === 'scenario' ? 'scenario' : 'original');
+    const requested = params.getAll('workbook');
+    const book = requested.length === 0 ? (route?.book ?? 'original') :
+      requested.length === 1 && Object.hasOwn(workbooks, requested[0]) &&
+        (!route || route.book === requested[0]) ? requested[0] : null;
     loadWorkbook(book, citation);
     const sheet = route?.sheet ?? params.get('sheet');
     const cell = route?.cell ?? params.get('cell');
@@ -514,7 +527,7 @@
   }
 
   function focusInspector() {
-    $('workbook').scrollIntoView({ block: 'start' });
+    $('formula-selection').scrollIntoView({ block: 'center', behavior: 'instant' });
     $('formula-selection').focus({ preventScroll: true });
   }
 

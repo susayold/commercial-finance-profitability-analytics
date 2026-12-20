@@ -102,7 +102,11 @@ function verifyProof(cfg) {
   assert.ok(cfg.editableBytes.includes(Buffer.from('xl/workbook.xml')),'editable XLSX must contain the workbook');
   assert.ok(Object.values(books).every(spec=>digest(cfg.editableBytes)!==spec.workbookSha),'editable copy must not replace either pinned workbook');
   const selector = cfg.html.match(/<select\b[^>]*\bid="workbook-select"[^>]*>([\s\S]*?)<\/select>/i)?.[1] ?? '';
-  const bookChoices = [...selector.matchAll(/<option\b[^>]*>/gi)].map(m=>tagAttributes(m[0]).get('value'));
+  const options = [...selector.matchAll(/<option\b[^>]*>/gi)].map(m=>tagAttributes(m[0]));
+  const placeholders = options.filter(a=>a.has('disabled'));
+  assert.ok(placeholders.length===1 && placeholders[0].get('value')==='' && placeholders[0].has('hidden'),
+    'workbook selector requires one disabled hidden recovery placeholder');
+  const bookChoices = options.filter(a=>!a.has('disabled')).map(a=>a.get('value'));
   assert.deepEqual(bookChoices,Object.keys(books),'only the two pinned viewer snapshots are selectable');
   const candidate = links.filter(a => a.has('data-walkthrough'));
   assert.equal(candidate.length,2,'two explicit decision proof links required');
@@ -114,6 +118,7 @@ function verifyProof(cfg) {
     .map(m=>tagAttributes(m[0])).find(a=>a.get('id')==='formula-selection');
   assert.equal(focus?.get('tabindex'),'-1','workbook proof target must allow programmatic keyboard focus');
   assert.match(cfg.controller,/\$\(['"]formula-selection['"]\)\.focus\(/,'decision controller must hand off focus');
+  assert.ok(cfg.controller.includes("$('formula-selection').scrollIntoView("),'decision controller must reveal the proof inspector itself before focusing it');
   assert.match(cfg.controller,/history\.pushState\(/,'decision controller must add shareable history');
   assert.match(cfg.controller,/addEventListener\(['"]popstate['"]/,'decision controller must handle Back');
 
@@ -165,6 +170,7 @@ function selfTest(cfg){
   const failures=[
     [{...cfg,html:cfg.html.replace('cell=D23#workbook','cell=D24#workbook')},/wrong proof worksheet cell/],
     [{...cfg,html:cfg.html.replace('id="formula-selection" tabindex="-1"','id="formula-selection"')},/keyboard focus/],
+    [{...cfg,controller:cfg.controller.replace("$('formula-selection').scrollIntoView(","$('workbook').scrollIntoView(")},/reveal the proof inspector itself/],
     [{...cfg,html:cfg.html.replace('href="../cutoff/PO_GL_RECONCILIATION.md"','href="../request-log.md"')},/source document link/],
     [{...cfg,bytes:{...cfg.bytes,scenario:cfg.bytes.original}},/pinned workbook bytes/],
     [{...cfg,data:{...cfg.data,scenario:cfg.data.scenario.replace('[26150,','[26100,')}},/cached values and formula digest/],

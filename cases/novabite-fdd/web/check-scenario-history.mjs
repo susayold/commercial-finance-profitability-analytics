@@ -39,6 +39,7 @@ function desktopStub(query='',code=app,continued=null,withModel=true){
   class Element {
     constructor(id=''){Object.assign(this,{id,children:[],dataset:{},events:{},attrs:{},tBodies:[],hidden:false,disabled:false});}
     setAttribute(k,v){this.attrs[k]=v;}
+    removeAttribute(k){delete this.attrs[k];delete this[k];}
     addEventListener(k,fn){this.events[k]=fn;}
     replaceChildren(...children){this.children=children;}
     append(...children){this.children.push(...children);}
@@ -89,7 +90,7 @@ function desktopStub(query='',code=app,continued=null,withModel=true){
   const context=vm.createContext({window,history,location,document,URL,URLSearchParams,Intl});
   for(const file of ['workbook-data.js','scenario-workbook-data.js','workbook-format-data.js','excel-display.js','model.js','app.js']){
     if(file==='model.js'&&!withModel)continue;
-    vm.runInContext(file==='app.js'?code:read(file),context,{filename:file,timeout:2000});
+    vm.runInContext(file==='app.js'?code:read(file),context,{filename:file,timeout:8000});
   }
   return {
     get,history,location,focus:()=>focus,
@@ -222,6 +223,55 @@ if(values['expect-bug']){
   console.log('PASS: malformed state fallback, unrelated state preserved, and same-proof re-click without phantom history.');
 }
 
+
+function verifyWorkbookRoute(code) {
+  const legacy = desktopStub('?sheet=06_Closing&cell=D23#workbook',code);
+  assert.equal(legacy.get('selected-cell').textContent,'06_Closing!D23','Omitted workbook still uses the original');
+  const scenario = desktopStub('?workbook=scenario&sheet=Cutoff+scenario&cell=D23#workbook',code);
+  assert.equal(scenario.get('selected-raw').textContent,'26150','Explicit valid workbook remains addressable');
+  const rejected=['scenari','','__proto__','original&workbook=scenario'];
+  const verifyEmpty=ui=>{
+    assert.equal(ui.get('workbook-download').hidden,true,'Unknown workbook must not offer a substitute XLSX');
+    assert.equal(ui.get('workbook-download').href,undefined,'No download target for invalid selection');
+    assert.equal(ui.get('workbook-route-alert').hidden,false,'Unknown workbook needs an explicit recovery message');
+    assert.equal(ui.get('selected-cell').textContent,'—','No substitute worksheet reference');
+    assert.equal(ui.get('selected-raw').textContent,'—','No substitute saved value');
+    assert.equal(ui.get('selected-formula').textContent,'','No substitute saved formula');
+    assert.equal(ui.get('workbook-select').value,'','Choose a valid workbook explicitly');
+    assert.deepEqual(ui.outputs(),both,'Workbook route failure does not change the independent what-if');
+  };
+  for(const requested of rejected) {
+    const ui=desktopStub('?workbook='+requested+'&sheet=06_Closing&cell=D23#workbook',code);
+    verifyEmpty(ui);
+    ui.get('workbook-select').value='scenario';
+    ui.get('workbook-select').emit('change');
+    assert.equal(ui.get('selected-cell').textContent,'Cutoff scenario!D23');
+    assert.equal(ui.get('selected-raw').textContent,'26150');
+    assert.equal(ui.get('workbook-route-alert').hidden,true);
+    assert.equal(ui.get('workbook-download').hidden,false);
+  }
+  verifyEmpty(desktopStub('?walkthrough=adjustment&workbook=original&sheet=06_Closing&cell=D23#workbook',code));
+  const ui=desktopStub('?workbook=scenari&sheet=06_Closing&cell=D23#workbook',code);
+  verifyEmpty(ui);
+  ui.proof('hold');
+  trace(ui,'hold','01_Tracker!E12');
+  assert.deepEqual(ui.outputs(),held);
+  ui.history.back();
+  verifyEmpty(ui);
+  ui.history.forward();
+  trace(ui,'hold','01_Tracker!E12');
+  assert.deepEqual(ui.outputs(),held);
+}
+if(!values['expect-bug']) {
+  verifyWorkbookRoute(app);
+  console.log('PASS: invalid workbook identities show no alternate cell/download; explicit recovery and proof history work.');
+}
+if(values['self-test']) {
+  const substitute=app.replace(/const book = requested\.length === 0[\s\S]*?;\n    loadWorkbook\(book, citation\);/, "const book = route?.book ?? (requested[0] === 'scenario' ? 'scenario' : 'original');\n    loadWorkbook(book, citation);");
+  assert.notEqual(substitute,app,'Workbook fallback mutation was not applied');
+  assert.throws(()=>verifyWorkbookRoute(substitute),/Unknown workbook must not offer a substitute XLSX/);
+  console.log('PASS: isolated substitute-original workbook mutation rejected.');
+}
 
 const refreshCases=[
   {name:'refreshed Adjustment stays on the default +50 after Back → Forward',
