@@ -177,7 +177,7 @@ def calculate(fixture):
     used_events, used_lots, lots = set(), set(), []
     for row in data:
         result = calculate_lot(row, cutoff, used_events)
-        key = tuple(result["key"])
+        key = tuple(part.strip() for part in result["key"])
         if key in used_lots:
             raise InvalidEvidence(f"duplicate inventory lot: {key}")
         used_lots.add(key)
@@ -325,6 +325,30 @@ class Regression(unittest.TestCase):
         self.f["lots"].append(copy.deepcopy(self.f["lots"][2]))
         with self.assertRaisesRegex(InvalidEvidence,"duplicate inventory lot"):
             calculate(self.f)
+
+    def test_padded_full_lot_key_cannot_duplicate_a_same_cutoff_count(self):
+        core = self.f["lots"][0]
+        core.update(count_at=self.f["cutoff"], counted_units=280, post_close=[])
+        core["evidence"]["count"] = "SIM-CORE-AT-REFERENCE-COUNT"
+        r = calculate(self.f)
+        self.assertEqual((r["seller"]["cash_payment"], r["buyer"]["cash_payment"], r["true_up"]),
+                         (26450, 26100, -350))
+
+        duplicate = copy.deepcopy(core)
+        for field in ("sku", "lot", "location"):
+            duplicate[field] = " \t" + duplicate[field] + " "
+        self.f["lots"].append(duplicate)
+        with self.assertRaisesRegex(InvalidEvidence, "duplicate inventory lot"):
+            calculate(self.f)
+
+        # Case and interior spaces still distinguish separately supported locations.
+        duplicate["evidence"] = {k: f"SIM-OTHER-SITE-{k}" for k in EVIDENCE_FIELDS}
+        for location in ("wh01", "WH 01"):
+            with self.subTest(location=location):
+                duplicate["location"] = location
+                r = calculate(self.f)
+                self.assertEqual(r["lots"][-1]["key"], [duplicate["sku"], duplicate["lot"], location])
+                self.assertEqual((r["seller"]["cash_payment"], r["buyer"]["cash_payment"]), (29250, 28900))
 
     def test_reject_negative_stock_and_overreserve(self):
         f = copy.deepcopy(self.f)
