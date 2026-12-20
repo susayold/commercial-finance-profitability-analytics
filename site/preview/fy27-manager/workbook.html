@@ -450,13 +450,18 @@ el("preset").addEventListener("change", e => {
 });
 function readBookmark(doc) {
   const params = new URLSearchParams(window.location.search);
-  const sheetIndex = NAMES.indexOf(params.get("sheet"));
-  const address = (params.get("cell") || "").toUpperCase();
+  const sheets = params.getAll("sheet");
+  const cells = params.getAll("cell");
+  const requested = sheets.length > 0 || cells.length > 0;
+  const repeated = sheets.length > 1 || cells.length > 1;
+  if (sheets.length !== 1 || cells.length !== 1) return { bookmark: null, requested, repeated };
+  const sheetIndex = NAMES.indexOf(sheets[0]);
+  const address = cells[0].toUpperCase();
   const targetSheet = doc.sheets[sheetIndex];
   const target = address.length <= 6 ? coord(address) : null;
   const bookmark = targetSheet && target && target[0] <= targetSheet.rows && target[1] <= targetSheet.cols
     ? { sheetIndex, address } : null;
-  return { bookmark, requested: params.has("sheet") || params.has("cell") };
+  return { bookmark, requested, repeated };
 }
 window.addEventListener("pageshow", ({ persisted }) => {
   if (!persisted || !snapshot) return;
@@ -483,13 +488,15 @@ function loadApp(doc) {
   el("sha").textContent = doc.sha;
   el("counts").textContent = doc.formulaCount.toLocaleString("en-US")+" formulas; "+doc.missingCacheCount+" formulas have no saved result and are explicitly shown as unavailable.";
   el("viewer").hidden = false;
-  const { bookmark, requested } = readBookmark(doc);
+  const { bookmark, requested, repeated } = readBookmark(doc);
   if (bookmark) {
     loadSheet(bookmark.sheetIndex,bookmark.address,false);
   } else {
     loadSheet(0);
     if (requested) {
-      el("load").textContent = "This workbook bookmark does not point to a saved cell. Opened CFO View!H10 instead.";
+      el("load").textContent = repeated
+        ? "This workbook bookmark repeats the worksheet or cell. Opened CFO View!H10 instead."
+        : "This workbook bookmark does not point to a saved cell. Opened CFO View!H10 instead.";
       return;
     }
   }
