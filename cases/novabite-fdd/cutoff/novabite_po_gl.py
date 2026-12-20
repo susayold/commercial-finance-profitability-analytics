@@ -279,6 +279,11 @@ def reconcile(request):
         used_bank_lines.add(bank_line)
         if stamp(transfer,"value_at") <= cutoff or require_int(transfer,"bank_debit") <= 0:
             raise InvalidEvidence("bank statement line requires a positive post-close remittance")
+    # A bad shared source belongs to the base close, not whichever PO is listed first.
+    try:
+        starting = calculate(closing)
+    except InvalidEvidence as exc:
+        raise InvalidEvidence(f"base closing: {exc}") from exc
     seen_lots, seen_events, seen_journals = set(),set(),set()
     seen_invoice_proof, seen_grn_proof = set(),set()
     qoe = require_int(request,"assumed_historical_buyer_ebitda_vnd_m")
@@ -351,8 +356,7 @@ def reconcile(request):
         raise InvalidEvidence("payment applications do not tie to independent PO-level remittance allocations")
 
     # Aggregate verified deltas on the original comparison exactly once.
-    # Never add together each PO's entire final payment or rerun the base per line.
-    starting = calculate(closing)
+    # Add only the verified per-PO deltas, never their standalone payments.
     aggregate_stock = sum(s["inventory_delta"] for s in transformed)
     incremental_ap = sum(s["purchase_liability"]["incremental_ap"] for s in transformed)
     incremental_grni = sum(s["purchase_liability"]["incremental_grni"] for s in transformed)
@@ -398,6 +402,67 @@ class Regression(unittest.TestCase):
         self.assertEqual(r["historical_buyer_ebitda_unchanged"],3650)
         self.assertEqual(r["seller_cash_payment"],26450)
         self.assertEqual(r["verified_remittance_splits"],{"SIM-BANK-REMITTANCE-150":150})
+
+    def test_bad_base_amount_names_its_lot_instead_of_first_po(self):
+        a, b = self.f["matched_purchases"]
+        lot_b = next(x for x in self.f["closing"]["lots"]
+                     if [x[k] for k in ("sku", "lot", "location")] == b["lot_key"])
+        for invalid in ("0", 1.25):
+            with self.subTest(nrv=invalid):
+                lot_b["buyer_nrv_per_unit"] = invalid
+                r = review(self.f)
+                self.assertEqual((r["status"], r["nwc_delta"], r["buyer_cash_payment"], r["true_up"]),
+                                 ("OPEN", None, None, None))
+                self.assertIn(f"base closing: inventory lot {tuple(b['lot_key'])}", r["exception"])
+                self.assertIn("buyer_nrv_per_unit", r["exception"])
+                self.assertNotIn(a["po_line_id"], r["exception"])
+        lot_b["buyer_nrv_per_unit"] = 0
+        r = review(self.f)
+        self.assertEqual((r["status"], r["nwc_delta"], r["buyer_cash_payment"], r["true_up"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 0, 26100, -350))
+
+    def test_bad_base_lot_structure_keeps_a_shared_source_diagnostic(self):
+        a, b = self.f["matched_purchases"]
+        idx_b = next(i for i, x in enumerate(self.f["closing"]["lots"])
+                     if [x[k] for k in ("sku", "lot", "location")] == b["lot_key"])
+        for field, invalid, expected in (
+            ("post_close", {}, "provide movement list"),
+            ("post_close", [False], "inventory movement rows must be objects"),
+            ("lot", False, "inventory lot rows must be objects"),
+        ):
+            with self.subTest(field=field, invalid=invalid):
+                f = deepcopy(self.f)
+                if field == "lot":
+                    f["closing"]["lots"][idx_b] = invalid
+                else:
+                    f["closing"]["lots"][idx_b][field] = invalid
+                r = review(f)
+                self.assertEqual((r["status"], r["nwc_delta"], r["buyer_cash_payment"], r["true_up"]),
+                                 ("OPEN", None, None, None))
+                self.assertIn("base closing: ", r["exception"])
+                self.assertIn(expected, r["exception"])
+                self.assertNotIn(a["po_line_id"], r["exception"])
+                self.assertNotIn("has no attribute", r["exception"])
+                if field == "post_close":
+                    self.assertIn(str(tuple(b["lot_key"])), r["exception"])
+
+    def test_same_sku_and_lot_can_match_distinct_locations(self):
+        a, b = self.f["matched_purchases"]
+        lot_b = next(x for x in self.f["closing"]["lots"]
+                     if [x[k] for k in ("sku", "lot", "location")] == b["lot_key"])
+        lot_b.update(sku=a["lot_key"][0], lot=a["lot_key"][1], location="WH02")
+        b["lot_key"] = [lot_b[k] for k in ("sku", "lot", "location")]
+        expected_b = next(x for x in self.f["population_manifest"]["expected_po_lines"]
+                          if x["id"] == b["po_line_id"])
+        expected_b["lot_key"] = b["lot_key"].copy()
+        r = review(self.f)
+        self.assertEqual((r["status"], r["nwc_delta"], r["buyer_cash_payment"], r["true_up"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 50, 26150, -300))
+        expected_b["lot_key"][-1] = "WH03"
+        bad = review(self.f)
+        self.assertEqual((bad["status"], bad["nwc_delta"], bad["buyer_cash_payment"], bad["true_up"]),
+                         ("OPEN", None, None, None))
+        self.assertIn(f"PO matches the wrong scoped stock lot: {b['po_line_id']}", bad["exception"])
 
     def test_in_transit_receipt_must_be_no_later_than_its_own_physical_count(self):
         for receipt_at in ("2026-02-01T08:45:00+07:00", "2026-02-01T05:00:00Z"):

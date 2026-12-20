@@ -107,6 +107,8 @@ def stamp(record, key):
     return value
 
 def calculate_lot(row, cutoff, used_event_ids):
+    if not isinstance(row, dict):
+        raise InvalidEvidence("inventory lot rows must be objects")
     name = tuple(require_text(row, k) for k in ("sku", "lot", "location"))
     require_amount_unit(row, f"inventory lot {name}")
     evidence = row.get("evidence")
@@ -115,13 +117,16 @@ def calculate_lot(row, cutoff, used_event_ids):
     for k in EVIDENCE_FIELDS:
         if require_text(evidence, k).strip().casefold() == "open":
             raise InvalidEvidence(f"{name}: inventory evidence OPEN: {k}")
-    sq = require_int(row, "seller_units")
-    sc = require_int(row, "seller_unit_cost")
-    sr = require_int(row, "seller_reserve")
-    counted = require_int(row, "counted_units")
-    no_title = require_int(row, "unowned_units_at_cutoff")
-    bc = require_int(row, "buyer_unit_cost")
-    nrv = require_int(row, "buyer_nrv_per_unit")
+    try:
+        sq = require_int(row, "seller_units")
+        sc = require_int(row, "seller_unit_cost")
+        sr = require_int(row, "seller_reserve")
+        counted = require_int(row, "counted_units")
+        no_title = require_int(row, "unowned_units_at_cutoff")
+        bc = require_int(row, "buyer_unit_cost")
+        nrv = require_int(row, "buyer_nrv_per_unit")
+    except InvalidEvidence as exc:
+        raise InvalidEvidence(f"inventory lot {name}: {exc}") from exc
     count_at = stamp(row, "count_at")
     if count_at < cutoff:
         raise InvalidEvidence(f"{name}: count precedes cutoff; this calculator only rolls counts backward")
@@ -130,6 +135,8 @@ def calculate_lot(row, cutoff, used_event_ids):
         raise InvalidEvidence(f"{name}: provide movement list even when empty")
     movements_by_instant = {}
     for event in steps:
+        if not isinstance(event, dict):
+            raise InvalidEvidence(f"{name}: inventory movement rows must be objects")
         event_id = require_text(event, "id").strip()
         if event_id in used_event_ids:
             raise InvalidEvidence(f"duplicate inventory movement: {event_id}")
