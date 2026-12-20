@@ -26,6 +26,13 @@ for (const name of ['Downside', 'Base', 'Upside']) {
   eq(actual.ebitda, expected.EBITDA_PROXY.value, `scenario ${name} EBITDA`);
 }
 eq(d.commercial.cases, p3.promotions.length, 'P10-04 commercial cases');
+const promotionSpend = p3.promotions.reduce((sum, row) => sum + row.spend, 0);
+const promotionContribution = p3.promotions.reduce((sum, row) => sum + row.incrementalContribution, 0);
+const portfolioRoi = Math.round(promotionContribution / promotionSpend * 100000) / 1000;
+if (!Number.isFinite(d.commercial.portfolioRoi) || !Number.isFinite(portfolioRoi) || promotionSpend <= 0) fail('P10-COM-08 portfolio ROI requires positive promotion spend');
+eq(d.commercial.portfolioRoi, portfolioRoi, 'P10-COM-08 spend-weighted promotion ROI');
+const dashboardView = fs.readFileSync(path.join(root, 'site/app/dashboard-page10.tsx'), 'utf8');
+if (!dashboardView.includes('Spend-weighted portfolio ROI') || !dashboardView.includes('Budget reallocation uplift') || dashboardView.includes('Average ROI clears')) fail('P10-COM-09 distinguish promotion ROI from a simple average and the budget model');
 eq(d.commercial.approve, p3.promotions.filter((x) => x.decision.startsWith('APPROVE')).length, 'P10-COM-02 approve');
 eq(d.commercial.reject, p3.promotions.filter((x) => x.decision === 'REJECT').length, 'P10-COM-03 reject');
 eq(d.commercial.negativeContributionCases, p3.promotions.filter((x) => x.incrementalContribution < 0).length, 'P10-COM-04 negative contribution cases');
