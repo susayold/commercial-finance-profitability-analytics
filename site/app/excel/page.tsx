@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { BarChart3, Download, ExternalLink, FileSpreadsheet } from 'lucide-react';
 import '../excel-page11.css';
 
@@ -93,9 +93,44 @@ const reportPages = [
   ['Controls', 'evidence'],
 ] as const;
 
+type WorkbookId = (typeof workbooks)[number]['id'];
+const defaultWorkbookId = workbooks[0].id;
+const selectionEvent = 'vietnova:excel-model';
+
+function readSelection(): WorkbookId | 'invalid' {
+  const ids = new URLSearchParams(window.location.search).getAll('model');
+  if (ids.length === 0) return defaultWorkbookId;
+  if (ids.length !== 1) return 'invalid';
+  return workbooks.find((workbook) => workbook.id === ids[0])?.id ?? 'invalid';
+}
+
+function subscribeToSelection(onChange: () => void) {
+  window.addEventListener(selectionEvent, onChange);
+  window.addEventListener('popstate', onChange);
+  return () => {
+    window.removeEventListener(selectionEvent, onChange);
+    window.removeEventListener('popstate', onChange);
+  };
+}
+
+function selectWorkbook(id: WorkbookId) {
+  const url = new URL(window.location.href);
+  const ids = url.searchParams.getAll('model');
+  if (id === defaultWorkbookId) {
+    if (ids.length === 0) return;
+    url.searchParams.delete('model');
+  } else {
+    if (ids.length === 1 && ids[0] === id) return;
+    url.searchParams.set('model', id);
+  }
+  // The cards switch models in place; keep the URL shareable without adding Back steps.
+  window.history.replaceState(window.history.state, '', url.href);
+  window.dispatchEvent(new Event(selectionEvent));
+}
+
 export default function ExcelShowcasePage() {
-  const [activeId, setActiveId] = useState<(typeof workbooks)[number]['id']>('full-fpa');
-  const active = workbooks.find((workbook) => workbook.id === activeId) ?? workbooks[0];
+  const selection = useSyncExternalStore(subscribeToSelection, readSelection, () => defaultWorkbookId);
+  const active = workbooks.find((workbook) => workbook.id === selection) ?? workbooks[0];
 
   const previewUrl = `https://docs.google.com/spreadsheets/d/${active.previewId}/preview?rm=minimal&widget=true&headers=false`;
   const previewFullUrl = `https://docs.google.com/spreadsheets/d/${active.previewId}/edit`;
@@ -147,6 +182,7 @@ export default function ExcelShowcasePage() {
 
       <div className="excel-viewer-fallback">
         Preview uses a chart-preserving Google Sheets conversion; the original Excel workbook remains the controlled download. Select any model below to switch the workbook without leaving the portfolio.
+        {selection === 'invalid' && <span> Unrecognized workbook link. Showing the Full FP&amp;A Model.</span>}
       </div>
 
       <section className="excel-library-intro" aria-labelledby="excel-library-title">
@@ -169,7 +205,7 @@ export default function ExcelShowcasePage() {
             type="button"
             className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active.id === workbook.id ? ' active' : ''}`}
             onClick={() => {
-              setActiveId(workbook.id);
+              selectWorkbook(workbook.id);
               window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             }}
             aria-pressed={active.id === workbook.id}
