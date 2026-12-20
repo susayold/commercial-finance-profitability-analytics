@@ -15,7 +15,7 @@ import json
 import sys
 import unittest
 
-from novabite_ap_grni import matched_fixture, review_match
+from novabite_ap_grni import matched_fixture, require_confirmed_reference, review_match
 from novabite_inventory_close import (
     EVIDENCE_CLASS, InvalidEvidence, calculate, event, lot, require_int, require_text, stamp,
 )
@@ -119,6 +119,10 @@ def record_key(row,key):
         raise InvalidEvidence(f"noncanonical identity {key}: {value!r}")
     return value
 
+def proof_key(row, key, context):
+    require_confirmed_reference(row, key, context)
+    return record_key(row, key)
+
 def keyed(rows,key):
     values = {}
     for row in rows:
@@ -161,9 +165,9 @@ def reconcile(request):
     require_amount_unit(manifest, "population manifest")
     if stamp(manifest,"as_of") != cutoff:
         raise InvalidEvidence("manifest uses a different cutoff")
-    po_control = record_key(manifest,"po_control_evidence")
-    gl_control = record_key(manifest,"gl_control_evidence")
-    bank_control=record_key(manifest,"bank_control_evidence")
+    po_control = proof_key(manifest, "po_control_evidence", "population manifest")
+    gl_control = proof_key(manifest, "gl_control_evidence", "population manifest")
+    bank_control = proof_key(manifest, "bank_control_evidence", "population manifest")
     if len({po_control,gl_control,bank_control})!=3:
         raise InvalidEvidence("independent PO, closing GL, and remittance controls need distinct evidence IDs")
     expected_po = keyed(records(manifest,"expected_po_lines"),"id")
@@ -193,7 +197,7 @@ def reconcile(request):
         v = require_int(g,"balance")
         if liability!=record_key(e,"liability_id") or bucket!=record_key(e,"bucket") or v!=require_int(e,"balance"):
             raise InvalidEvidence(f"GL line does not match independent balance control: {line_id}")
-        evidence_id=record_key(g,"evidence")
+        evidence_id = proof_key(g, "evidence", f"closing GL line {line_id}")
         if evidence_id in seen_gl_evidence:
             raise InvalidEvidence(f"duplicate GL balance evidence line: {evidence_id}")
         seen_gl_evidence.add(evidence_id)
@@ -214,7 +218,8 @@ def reconcile(request):
         akey=(record_key(a,"po_line_id"),record_key(a,"gl_line_id"))
         if akey in manifest_alloc:
             raise InvalidEvidence(f"duplicate independent PO–GL allocation: {akey}")
-        manifest_alloc[akey]=(require_int(a,"amount"),record_key(a,"evidence"))
+        evidence = proof_key(a, "evidence", f"independent PO–GL allocation {akey}")
+        manifest_alloc[akey] = (require_int(a, "amount"), evidence)
     actual_alloc = {}
     pair_ids, allocation_evidence = set(), set()
     for a in records(request,"po_gl_allocations"):
@@ -226,7 +231,7 @@ def reconcile(request):
         if key in pair_ids:
             raise InvalidEvidence(f"duplicate PO-to-GL allocation: {po_id} / {gl_id}")
         pair_ids.add(key)
-        a_evidence=record_key(a,"evidence")
+        a_evidence = proof_key(a, "evidence", f"PO–GL allocation {key}")
         if a_evidence in allocation_evidence:
             raise InvalidEvidence(f"duplicate PO-to-GL allocation evidence: {a_evidence}")
         allocation_evidence.add(a_evidence)
@@ -256,13 +261,15 @@ def reconcile(request):
     used_bank_lines=set()
     for bank_id,transfer in bank.items():
         expected=expected_bank[bank_id]
+        evidence = proof_key(transfer, "evidence", f"bank remittance {bank_id}")
+        expected_evidence = proof_key(expected, "evidence", f"independent bank remittance control {bank_id}")
         if (record_key(transfer,"bank_account_id")!=record_key(expected,"bank_account_id") or
             stamp(transfer,"value_at")!=stamp(expected,"value_at") or
             record_key(transfer,"payee_supplier_id")!=record_key(expected,"payee_supplier_id") or
-            record_key(transfer,"evidence")!=record_key(expected,"evidence") or
+            evidence != expected_evidence or
             require_int(transfer,"bank_debit")!=require_int(expected,"bank_debit")):
             raise InvalidEvidence(f"bank statement line does not match independent remittance control: {bank_id}")
-        bank_line=(record_key(transfer,"bank_account_id"),record_key(transfer,"evidence"))
+        bank_line = (record_key(transfer, "bank_account_id"), evidence)
         if bank_line in used_bank_lines:
             raise InvalidEvidence(f"same independent bank statement line repeated: {bank_line}")
         used_bank_lines.add(bank_line)
@@ -387,6 +394,38 @@ class Regression(unittest.TestCase):
         self.assertEqual(r["historical_buyer_ebitda_unchanged"],3650)
         self.assertEqual(r["seller_cash_payment"],26450)
         self.assertEqual(r["verified_remittance_splits"],{"SIM-BANK-REMITTANCE-150":150})
+
+    def test_required_independent_proof_cannot_be_open(self):
+        manifest = "population_manifest"
+        paths = [
+            ((manifest, "po_control_evidence"), "SIM-OPEN-PO-CONTROL"),
+            ((manifest, "gl_control_evidence"), "SIM-OPEN-GL-CONTROL"),
+            ((manifest, "bank_control_evidence"), "SIM-OPEN-BANK-CONTROL"),
+            (("closing_gl", 0, "evidence"), "OPEN-001"),
+            ((manifest, "expected_po_gl_allocations", 0, "evidence"), "SIM-OPEN-ALLOCATION"),
+            (("po_gl_allocations", 0, "evidence"), "SIM-OPEN-ALLOCATION"),
+            ((manifest, "expected_bank_remittances", 0, "evidence"), "SIM-OPEN-BANK-ROW"),
+            (("independent_bank_remittances", 0, "evidence"), "SIM-OPEN-BANK-ROW"),
+        ]
+
+        def set_proof(fixture, path, value):
+            node = fixture
+            for part in path[:-1]:
+                node = node[part]
+            node[path[-1]] = value
+
+        supported = deepcopy(self.f)
+        for path, reference in paths:
+            for placeholder in ("OPEN", "oPeN", "  OpEn\t"):
+                with self.subTest(path=path, placeholder=placeholder):
+                    f = deepcopy(self.f)
+                    set_proof(f, path, placeholder)
+                    result = review(f)
+                    self.assertEqual((result["status"], result["nwc_delta"], result["buyer_cash_payment"],
+                                      result["true_up"]), ("OPEN", None, None, None))
+                    self.assertIn(f"{path[-1]} evidence is OPEN", result["exception"])
+            set_proof(supported, path, reference)
+        self.assertEqual(review(supported), review(self.f))
 
     def test_explicit_conflicting_amount_basis_withholds_amounts(self):
         paths = [
