@@ -12,6 +12,8 @@
 
 Baseline buyer cash 26,100 + 50 = **26,150**; seller estimate remains **26,450**; modeled true-up **−300**. Signed EV, peg and historical adjusted EBITDA are unchanged. The two distinct payments (100 and 50) allocate one later bank debit of 150. Post-close cash payments support the liability roll-back; they are not extra closing deductions.
 
+**Partial prior coverage (synthetic alternative).** If 20 of PO B’s 50 in closing GRNI is already in the buyer’s base, reinstating 50 of inventory adds only 30 of GRNI (50 − 20). With PO A still netting to zero, modeled NWC rises by **VND 20m**. The same 20 booked to trade AP instead does not pass if the invoice was posted after cutoff, even if the GL totals tie. That mismatch returns `OPEN` and withholds the modeled amounts. This example does not resolve RQ-05 or explain the original inventory adjustment.
+
 ## How to reproduce
 
 Run from this directory with Python 3.10+ (standard library only):
