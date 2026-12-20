@@ -326,6 +326,19 @@ function financeInputEvidence(a,data) {
   }
   return [metric,month,row === heading ? "Selected scenario" : scenario+" input",unit].join(" · ");
 }
+// Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
+function financeCashEvidence(a, data) {
+  if (sheet.name !== "Finance" || !data?.[4]) return "";
+  const match = /^([D-O])(3[6-9]|4[0-8])$/.exec(a);
+  if (!match || cellDisplay(sheet.map.get("B7")) !== "Kỳ") return "";
+  const [,column,row] = match;
+  const date = sheet.map.get(column+"7");
+  const metric = sheet.map.get("B"+row);
+  if (date?.[1] !== "n" || date[2] !== 202 || !["s","str"].includes(metric?.[1])) return "";
+  const month = cellDisplay(date);
+  const label = cellDisplay(metric).trim();
+  return label && /^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ? label+" · "+month : "";
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -341,7 +354,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
