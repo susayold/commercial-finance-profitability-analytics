@@ -24,7 +24,9 @@ CELLS = ('D36', 'E36')
 QOE_PART = 'xl/worksheets/sheet4.xml'
 QOE_CELLS = tuple(f'H{r}' for r in range(15, 20))
 CLOSING_PART = 'xl/worksheets/sheet7.xml'
-CLOSING_CELLS = ('F6', 'F7', 'C11', 'D25')
+# The C15 declaration in the builder also authors D15.
+CLOSING_DECLARATIONS = ('F6', 'F7', 'C11', 'D25', 'C15')
+CLOSING_CELLS = CLOSING_DECLARATIONS + ('D15',)
 MULTIPLE_NOT_MEANINGFUL = 'Multiple not meaningful'
 # Reviewed measurement_date for all ten rows of synthetic_closing_evidence.csv.
 CLOSING_SOURCE_CUTOFF = (2026, 1, 31)
@@ -101,6 +103,9 @@ def qoe_formula(a, guard):
 
 
 def closing_formula(address, guard):
+    if address in ('C15', 'D15'):
+        valid_ev = 'ISNUMBER($C$8)' if guard else 'COUNT($C$8)=1'
+        return f'IF(AND({valid_ev},$C$8>=0),$C$8,"Input needed")'
     if address == 'C11':
         case = 'C9*C10'
         if guard:
@@ -189,7 +194,7 @@ def main():
     text = (text.replace(ARCHIVED_FORMULA_LINE, GUARDED_FORMULA_LINE)
                 .replace(ARCHIVED_QOE_TEST, GUARDED_QOE_TEST)
                 .replace(ARCHIVED_QOE_EXCLUSION, GUARDED_QOE_EXCLUSION))
-    for address in CLOSING_CELLS:
+    for address in CLOSING_DECLARATIONS:
         legacy = closing_formula(address, False).replace("'", "\\'")
         guarded = closing_formula(address, True).replace("'", "\\'")
         if text.count(legacy) != 1:
