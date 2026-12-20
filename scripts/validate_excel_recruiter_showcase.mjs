@@ -73,12 +73,20 @@ need(page.includes('EXCEL FINANCIAL MODEL LIBRARY'), 'Excel page must expose the
 need(page.includes('Six controlled workbooks. One integrated finance story.'), 'Excel page library headline mismatch');
 need(page.includes('<strong>6</strong>') && page.includes('<strong>99</strong>') && page.includes('<strong>55</strong>'), 'Excel library summary statistics mismatch');
 need(page.includes('useSyncExternalStore(subscribeToSelection, readSelection') &&
-  page.includes('selectWorkbook(workbook.id)') && page.includes('aria-pressed={active.id === workbook.id}'),
+  page.includes('selectWorkbook(workbook.id)') && page.includes('aria-pressed={active?.id === workbook.id}'),
   'Excel page must provide an interactive URL-backed workbook selector');
 need(page.includes("getAll('model')") && page.includes("ids.length !== 1") &&
   page.includes('workbooks.find((workbook) => workbook.id === ids[0])') &&
   page.includes('history.replaceState(') && page.includes('Unrecognized workbook link.'),
-  'Excel model links must validate the selected URL model and explicitly fall back on invalid links');
+  'Excel model links must validate the selected URL model and report invalid links');
+const workbookControls = page.match(/\{active && links \? <>[\s\S]*?<\/> : <p/)?.[0] ?? '';
+need(page.includes("const readServerSelection = (): WorkbookSelection => 'pending'") &&
+  page.includes('readSelection, readServerSelection)') &&
+  !page.includes('?? workbooks[0]') && page.includes('{links && <a') &&
+  workbookControls.includes('src={links.preview}') && workbookControls.includes('href={links.download}') &&
+  workbookControls.includes('href={links.source}') && workbookControls.includes('href={links.previewFull}') &&
+  page.includes('Choose a model below to preview or download it.'),
+  'Unknown, duplicate or pending model selections must not embed or link a substitute workbook');
 need(page.includes('docs.google.com/spreadsheets') && page.includes('/preview') && page.includes('<iframe'), 'Excel page must embed chart-preserving Google Sheets previews');
 need(page.includes('Download .xlsx') && page.includes('Open preview') && page.includes('Open source'), 'Excel page must retain preview/source/download controls');
 need(page.includes('FLAGSHIP') && page.includes('DEEP DIVE'), 'Excel page must distinguish flagship and specialist models');
