@@ -203,9 +203,11 @@ def calculate(fixture):
     require_amount_unit(fixture, "base closing")
     for key in ("seller_other_close", "buyer_other_close"):
         require_amount_unit(fixture.get(key), key)
-    require_text(fixture, "policy_id")
+    policy_id = require_text(fixture, "policy_id")
     if fixture.get("policy_status") != "APPROVED_FOR_TRAINING":
         raise InvalidEvidence("inventory policy is open; no supported settlement result")
+    if policy_id.strip().casefold() == "open":
+        raise InvalidEvidence("inventory policy reference is OPEN; no supported settlement result")
     cutoff = stamp(fixture, "cutoff")
     if any(stamp(fixture, key) != cutoff for key in ("seller_cutoff", "buyer_cutoff")):
         raise InvalidEvidence("seller estimate and buyer final must use the same cutoff")
@@ -449,6 +451,16 @@ class Regression(unittest.TestCase):
         self.f["lots"][2]["seller_reserve"] = 251
         with self.assertRaisesRegex(InvalidEvidence,"reserve exceeds"):
             calculate(self.f)
+
+    def test_approved_status_does_not_override_open_policy_reference(self):
+        valid = calculate(self.f)
+        for marker in ("OPEN", "  oPeN "):
+            with self.subTest(policy_id=marker):
+                self.f["policy_id"] = marker
+                with self.assertRaisesRegex(InvalidEvidence, "policy reference is OPEN"):
+                    calculate(self.f)
+        self.f["policy_id"] = "OPEN-001"
+        self.assertEqual(calculate(self.f), valid)
 
     def test_zero_is_valid_full_obsolescence(self):
         self.f["lots"][2]["buyer_nrv_per_unit"] = 0
