@@ -144,7 +144,7 @@
                 <option value="scenario" data-vi="Tệp mô phỏng cutoff">Cutoff scenario workbook</option>
               </select>
             </div>
-            <a id="workbook-download" href="../NovaBite_FDD.xlsx" download data-vi="Tải XLSX đang xem">Download selected XLSX</a>
+            <a id="workbook-download" hidden download data-vi="Tải XLSX đang xem">Download selected XLSX</a>
           </div>
           <p class="workbook-mode"><a id="editable-copy-download" href="../NovaBite_FDD_Editable_Input_Sign_Checks.xlsx" download aria-describedby="editable-copy-help" data-vi="Tải Excel chỉnh sửa có kiểm tra đầu vào (tỷ VND)">Download editable Excel with input checks (VND bn)</a><br>
             <span id="editable-copy-help" data-vi="Dùng tệp riêng này để thử dữ liệu trong Excel. Tệp không phải là một trong hai bản lưu đang xem hoặc tệp mô phỏng PO. RQ-05 vẫn mở; kết quả không phê duyệt thanh toán.">Use this separate file to test inputs in Excel. It is not either saved workbook in the viewer, and it is not the PO scenario. RQ-05 stays open; these checks do not authorize payment.</span>
@@ -174,7 +174,7 @@
           <p class="proof-current" id="proof-current" hidden><span id="proof-context"></span> <a href="#sensitivity" data-vi="Xem tình huống đang áp dụng">See applied what-if</a></p>
           <p class="fine" id="citation-context" hidden data-vi="Đây là tham chiếu đến ô Excel đã lưu, không kèm giả định mô phỏng trên web. Để trích dẫn ô khác, dùng liên kết bên dưới ô đang xem.">This citation opens a saved Excel cell, not live what-if inputs. To cite a different cell, use the link beneath the selected cell.</p>
           <p class="fine" role="status" id="workbook-route-alert" hidden data-vi="Liên kết không chỉ đúng tệp Excel. Không hiển thị số hoặc tệp thay thế. Hãy chọn tệp cần xem ở trên.">This link does not identify a supported workbook. No substitute value or file is shown. Choose the workbook you want above.</p>
-          <p class="fine" role="status" id="citation-alert" hidden data-vi="Không mở được ô trích dẫn trong đúng bản Excel. Không hiển thị số thay thế. Hãy dùng bản lưu chứa đúng tệp XLSX.">The cited cell could not be opened in the matching Excel snapshot. No substitute value is shown. Use the archive containing the matching XLSX.</p>
+          <p class="fine" role="status" id="citation-alert" hidden data-vi="Không mở được ô trích dẫn trong đúng bản Excel. Không hiển thị số hay tệp XLSX thay thế. Hãy mở đúng bản lưu hoặc chọn tệp để xem bình thường.">The cited cell could not be opened in the matching Excel snapshot. No substitute value or XLSX is offered here. Find the matching archive or choose a workbook to browse it without this citation.</p>
           <div class="formula-block" id="formula-selection" tabindex="-1" role="group" aria-live="polite" aria-atomic="true">
             <div><span id="selected-cell">06_Closing!D23</span><strong id="selected-value">—</strong></div>
             <div class="cell-metadata">

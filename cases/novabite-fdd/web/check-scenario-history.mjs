@@ -95,6 +95,7 @@ function desktopStub(query='',code=app,continued=null,withModel=true){
   return {
     get,history,location,focus:()=>focus,
     reload:()=>desktopStub('',code,navigation,withModel),
+    lang(code){wrappers.get('.lang-group').emit('click',{target:get('lang-'+code)});},
     live:()=>labels.map(k=>get(k).checked),
     outputs:()=>metrics.map(k=>get(k).textContent),
     apply(name){get('presets').emit('click',{target:presets.find(button=>button.dataset.preset===name)});},
@@ -271,6 +272,57 @@ if(values['self-test']) {
   assert.notEqual(substitute,app,'Workbook fallback mutation was not applied');
   assert.throws(()=>verifyWorkbookRoute(substitute),/Unknown workbook must not offer a substitute XLSX/);
   console.log('PASS: isolated substitute-original workbook mutation rejected.');
+}
+
+function verifyPinnedDownload(code) {
+  const originalSha = '0e8d84ba2086aae1d021fd0cef9356a2'; // full hash pulled from the exact generated snapshot below
+  const data = JSON.parse(read('workbook-data.js').match(/window\.NOVABITE_WORKBOOK = (\{[\s\S]*\});\s*$/)[1]);
+  assert.ok(data.sha256.startsWith(originalSha), 'original archive identity');
+  const good = '?workbook=original&sheet=06_Closing&cell=D23&snapshot='+data.sha256;
+  const stale = good.replace(data.sha256,'f'.repeat(64));
+  const requireWithheld = ui => {
+    assert.equal(ui.get('workbook-download').hidden,true,'Pinned citation may not offer a substitute XLSX');
+    assert.equal(ui.get('workbook-download').href,undefined,'Pinned citation has no substitute XLSX target');
+    assert.equal(ui.get('citation-alert').hidden,false);
+    assert.equal(ui.get('citation-context').hidden,true);
+    assert.equal(ui.get('selected-cell').textContent,'—');
+    assert.equal(ui.get('selected-formula').textContent,'');
+    assert.equal(ui.get('workbook-select').value,'','Recovery starts at a neutral picker');
+  };
+  const exact = desktopStub(good+'#workbook',code);
+  assert.equal(exact.get('workbook-download').hidden,false,'A verified pin retains the native XLSX');
+  assert.equal(exact.get('workbook-download').href,'../NovaBite_FDD.xlsx');
+  assert.equal(exact.get('selected-cell').textContent,'06_Closing!D23');
+  assert.equal(exact.get('citation-context').hidden,false);
+  for(const bad of [stale,good+'&cell=D24',good+'&sheet=01_Tracker',good+'&snapshot=bogus',good.replace('workbook=original&',''),good.replace('cell=D23','cell=AAA999999')])
+    requireWithheld(desktopStub(bad+'#workbook',code));
+  const ui=desktopStub(stale+'#workbook',code);
+  requireWithheld(ui);
+  ui.lang('vi');
+  requireWithheld(ui);
+  ui.lang('en');
+  requireWithheld(ui);
+  ui.proof('hold');
+  assert.equal(ui.get('workbook-download').hidden,false);
+  ui.history.back();
+  requireWithheld(ui);
+  ui.history.forward();
+  assert.equal(ui.get('selected-cell').textContent,'01_Tracker!E12');
+  ui.history.back();
+  ui.get('workbook-select').value='original';
+  ui.get('workbook-select').emit('change');
+  assert.equal(ui.get('workbook-download').href,'../NovaBite_FDD.xlsx');
+  assert.equal(ui.get('citation-alert').hidden,true);
+}
+if(!values['expect-bug']) {
+  verifyPinnedDownload(app);
+  console.log('PASS: stale or ambiguous pins offer no substitute XLSX; exact pins, language, history and explicit browsing recovery work.');
+}
+if(values['self-test']) {
+  const bypass=app.replace("download.hidden = !current || state.citationBlocksDownload;", "download.hidden = !current;");
+  assert.notEqual(bypass,app);
+  assert.throws(()=>verifyPinnedDownload(bypass),/Pinned citation may not offer a substitute XLSX/);
+  console.log('PASS: older wrong-download behavior rejected.');
 }
 
 const refreshCases=[

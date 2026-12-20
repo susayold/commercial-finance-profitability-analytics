@@ -13,7 +13,7 @@
   });
   let activeWalkthrough = null;
   let viewedSearch = location.search;
-  const state = { language: 'en', book: 'original', sheet: '06_Closing', address: 'D23', rowPage: 0 };
+  const state = { language: 'en', book: 'original', sheet: '06_Closing', address: 'D23', rowPage: 0, citationBlocksDownload: false };
   let sheets = new Map();
   const PAGE_SIZE = 38;
   // Source row boundaries for the three data tables in the original 02_TB_GL snapshot.
@@ -182,16 +182,16 @@
     const current = workbooks[state.book];
     const data = current?.data;
     const download = $('workbook-download');
-    download.hidden = !current;
+    download.hidden = !current || state.citationBlocksDownload;
+    if (download.hidden) download.removeAttribute('href');
+    else download.href = current.file;
     $('workbook-route-alert').hidden = Boolean(current);
     if (!current) {
-      download.removeAttribute('href');
       $('original-amount-units').hidden = true;
       for (const id of ['sheet-count', 'formula-count', 'source-hash', 'source-revision']) $(id).textContent = '—';
       $('workbook-mode').textContent = '';
       return;
     }
-    download.href = current.file;
     $('original-amount-units').hidden = state.book !== 'original';
     $('sheet-count').textContent = data?.sheetCount ?? '—';
     $('formula-count').textContent = data?.formulaCount ?? '—';
@@ -211,15 +211,16 @@
     state.sheet = current?.firstSheet ?? '';
     state.address = current?.firstCell ?? '';
     state.rowPage = 0;
-    $('workbook-select').value = id ?? '';
     $('sheet-select').replaceChildren();
     $('jump-warning').textContent = '';
     document.querySelectorAll('.workbook-shortcuts [data-book]').forEach(button => { button.hidden = button.dataset.book !== id; });
-    renderWorkbookSource();
     const available = Array.isArray(current?.data?.sheets) && current.data.sheets.length > 0;
     const citedSheet = citation && available && current.data.sheets.find(sheet => sheet.name === citation.sheet);
-    const citationMatches = Boolean(citedSheet && citation.workbook === id && /^[a-f0-9]{64}$/.test(citation.snapshot) &&
+    const citationMatches = Boolean(citedSheet && citation.unique && citation.workbook === id && /^[a-f0-9]{64}$/.test(citation.snapshot) &&
       citation.snapshot === current.data.sha256 && Object.hasOwn(citedSheet.cells, citation.cell));
+    state.citationBlocksDownload = Boolean(citation && !citationMatches);
+    $('workbook-select').value = state.citationBlocksDownload ? '' : (id ?? '');
+    renderWorkbookSource();
     $('citation-context').hidden = !citationMatches;
     $('citation-alert').hidden = !current || !citation || citationMatches;
     if (!available || (citation && !citationMatches)) {
@@ -236,7 +237,7 @@
       $('selected-raw').textContent = '—';
       $('native-input-note').hidden = true;
       $('selected-formula').textContent = '';
-      if (current && !available) $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
+      if (current && !available && !citation) $('jump-warning').textContent = tr('The snapshot did not load. The selected XLSX is still available for download.', 'Không mở được bản xem. Bạn vẫn có thể tải tệp XLSX đã chọn.');
       $('page-status').textContent = '';
       $('prev').disabled = $('next-page').disabled = true;
       return;
@@ -504,7 +505,8 @@
     const params = new URLSearchParams(location.search);
     viewedSearch = location.search;
     const citation = params.has('snapshot') ? {
-      workbook: params.get('workbook'), sheet: params.get('sheet'), cell: params.get('cell'), snapshot: params.get('snapshot')
+      workbook: params.get('workbook'), sheet: params.get('sheet'), cell: params.get('cell'), snapshot: params.get('snapshot'),
+      unique: ['workbook', 'sheet', 'cell', 'snapshot'].every(key => params.getAll(key).length === 1)
     } : null;
     const chosen = citation ? null : params.get('walkthrough');
     const route = Object.hasOwn(walkthroughs, chosen) ? walkthroughs[chosen] : null;
