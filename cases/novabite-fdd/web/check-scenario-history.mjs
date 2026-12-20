@@ -30,7 +30,7 @@ const coldMarkup=new Map([...html.matchAll(/(<[\w-]+\b[^>]*\sid="([\w-]+)"[^>]*>
   .filter(([, , id])=>coldIds.includes(id))
   .map(([,tag,id,text])=>[id,{textContent:text.trim(),hidden:/\shidden(?=\s|>)/.test(tag)}]));
 
-function desktopStub(query='',code=app,continued=null,withModel=true){
+function desktopStub(query='',code=app,continued=null,withModel=true,navigationType='navigate'){
   let focus='';
   const events=new Map();
   const navigation=continued??{location:new URL(query||home,home),cursor:0};
@@ -86,7 +86,7 @@ function desktopStub(query='',code=app,continued=null,withModel=true){
     },
     back:()=>navigate(-1),forward:()=>navigate(1),
   };
-  const window={history,location,addEventListener:(k,v)=>events.set(k,v)};
+  const window={history,location,performance:{getEntriesByType:kind=>kind==='navigation'?[{type:navigationType}]:[]},addEventListener:(k,v)=>events.set(k,v)};
   const context=vm.createContext({window,history,location,document,URL,URLSearchParams,Intl});
   for(const file of ['workbook-data.js','scenario-workbook-data.js','workbook-format-data.js','excel-display.js','model.js','app.js']){
     if(file==='model.js'&&!withModel)continue;
@@ -94,7 +94,8 @@ function desktopStub(query='',code=app,continued=null,withModel=true){
   }
   return {
     get,history,location,focus:()=>focus,
-    reload:()=>desktopStub('',code,navigation,withModel),
+    reload:()=>desktopStub('',code,navigation,withModel,'reload'),
+    reconstructAfterHistoryTraversal:()=>desktopStub('',code,navigation,withModel,'back_forward'),
     lang(code){wrappers.get('.lang-group').emit('click',{target:get('lang-'+code)});},
     live:()=>labels.map(k=>get(k).checked),
     outputs:()=>metrics.map(k=>get(k).textContent),
@@ -325,6 +326,41 @@ if(values['self-test']) {
   console.log('PASS: older wrong-download behavior rejected.');
 }
 
+// A non-cached evidence-file visit destroys the old document but keeps its History entry.
+function verifyColdReturn(code){
+  const ui=desktopStub('',code);
+  ui.proof('adjustment');
+  ui.change([true,true,false]);
+  openTotals(ui,[true,true,false]);
+  const returned=ui.reconstructAfterHistoryTraversal();
+  trace(returned,'adjustment','Cutoff scenario!D23');
+  openTotals(returned,[true,true,false]);
+  assert.deepEqual(returned.history.state.novaBiteScenarioInputs,{includeB:true,grniBInBase:true,receiptsSupported:false});
+  const directRefresh=returned.reload();
+  trace(directRefresh,'adjustment','Cutoff scenario!D23');
+  assertLive(directRefresh,[true,true,true],both);
+  const dirtyHold=desktopStub('',code);
+  dirtyHold.proof('hold');
+  dirtyHold.change([false,false,true]);
+  const reopenedHold=dirtyHold.reconstructAfterHistoryTraversal();
+  trace(reopenedHold,'hold','01_Tracker!E12');
+  assertLive(reopenedHold,[false,false,true],single);
+  assert.match(reopenedHold.get('scenario-note').textContent,/RQ-05 stays open/);
+  dirtyHold.history.replaceState({novaBiteScenarioInputs:{receiptsSupported:'no'}},'');
+  const invalid=dirtyHold.reconstructAfterHistoryTraversal();
+  trace(invalid,'hold','01_Tracker!E12');
+  openTotals(invalid,[true,true,false]);
+}
+if(!values['expect-bug']&&!values['expect-refresh-bug']&&!values['expect-download-fallback-bug']){
+  verifyColdReturn(app);
+  if(values['self-test']){
+    const mutant=app.replace("=== 'back_forward'","=== 'reload'");
+    assert.notEqual(mutant,app,'Cold-return negative control not applied');
+    assert.throws(()=>verifyColdReturn(mutant),/No payment while receipt gate is open/);
+  }
+  console.log('PASS: cold evidence return restores live what-if and HOLD; normal refresh and malformed state remain canonical.');
+}
+
 const refreshCases=[
   {name:'refreshed Adjustment stays on the default +50 after Back → Forward',
     proof:'adjustment',cell:'Cutoff scenario!D23',beforeRefresh:[true,false,true],
@@ -466,7 +502,7 @@ if(values['self-test']){
   for(const [name,run] of tests.slice(0,3))assert.throws(()=>run(mutant),{name:'AssertionError'},name);
   tests[3][1](mutant);
   console.log('PASS: isolated legacy-reset mutation rejected on all three routes, while fresh direct links still work.');
-  const staleRefresh=app.replace(/(\n  openLocation\(\);\n)(?:  \/\/[^\n]*\n)?  rememberScenario\(\);\n(?=\}\(\)\);)/,'$1');
+  const staleRefresh=app.replace(/\n  rememberScenario\(\);\n(?=\}\(\)\);)/,'\n');
   assert.notEqual(staleRefresh,app,'Refresh-state negative control was not applied');
   for(const item of refreshCases)assert.throws(()=>verifyRefresh(item,staleRefresh),/Forward must not resurrect pre-refresh what-if/);
   console.log('PASS: isolated stale-refresh mutation rejected for both Adjustment and HOLD.');

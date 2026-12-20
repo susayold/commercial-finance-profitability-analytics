@@ -547,7 +547,9 @@
   window.addEventListener('popstate', ({state: historyState}) => {
     if (viewedSearch !== location.search) openLocation(false, restoreScenario(historyState));
   });
-  openLocation();
-  // A fresh load or refresh starts with the visible defaults or named proof, not a stale history snapshot.
+  // A cold Back/Forward can reconstruct the document after opening an evidence file.
+  // Restore the same entry's what-if before calculating, but keep reload and new links canonical.
+  const returning = window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'back_forward';
+  openLocation(false, returning ? restoreScenario(history.state) : null);
   rememberScenario();
 }());
