@@ -61,6 +61,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 .inspect dd {min-height:20px; user-select:text; white-space:pre-wrap; overflow-wrap:anywhere;}
 .inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
 .inspect .formula {background:#edf3f4; padding:7px; border-radius:5px; max-height:181px; overflow:auto;}
+.inspect .formula:focus-visible {outline:3px solid var(--teal); outline-offset:2px;}
 .formula-label {display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;}
 .formula-label button:disabled {opacity:.6;}
 .inspect .formula-status {min-height:0; margin-top:5px; color:var(--muted); font-size:11px;}
@@ -116,7 +117,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <dl>
 <dt>Formatted view</dt><dd id="shown"></dd>
 <dt>Raw saved value</dt><dd id="raw" class="mono"></dd>
-<dt class="formula-label"><span>Formula (from Excel)</span><button type="button" id="copy-formula" aria-controls="formula" disabled>Copy formula</button></dt><dd id="formula" class="mono formula" tabindex="-1"></dd>
+<dt class="formula-label"><span id="formula-label">Formula (from Excel)</span><button type="button" id="copy-formula" aria-controls="formula" disabled>Copy formula</button></dt><dd id="formula" class="mono formula" tabindex="-1" aria-labelledby="formula-label"></dd>
 <dd class="formula-status" id="formula-status" role="status"></dd>
 <dt>Number format</dt><dd id="mask" class="mono"></dd>
 </dl>
@@ -317,6 +318,7 @@ function inspect(a) {
   if (changed) {
     const formulaBox = el("formula");
     formulaBox.textContent = formula === null ? "(no formula)" : "="+formula;
+    formulaBox.tabIndex = typeof formula === "string" && formula.length > 0 ? 0 : -1;
     formulaBox.scrollTop = 0;
     el("copy-formula").disabled = formula === null;
     el("formula-status").textContent = "";
