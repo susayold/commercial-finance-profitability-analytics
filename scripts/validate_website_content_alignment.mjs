@@ -43,6 +43,19 @@ need(/page1Data\.questions\.map\s*\(\s*\(\s*\[\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\]\
 need(/separate from the canonical FY2025 Base scenario/.test(p2), 'Page 2 comparator boundary missing');
 const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x.channel).sort();
 need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
+// Page 3 deduction bars represent shares of deductions; zero modeled inputs must not render positive bars.
+const gtnView = p3.slice(p3.indexOf('function GtnBridge()'), p3.indexOf('function commercialPvmChain()'));
+const gtnFields = ['discount', 'returns', 'rebates', 'voucherSupport'];
+const grossToNetDeductions = d3.channels.reduce((sum, row) => sum + gtnFields.reduce((subtotal, key) => subtotal + row[key], 0), 0);
+need(Number.isFinite(grossToNetDeductions) &&
+  Math.abs(d3.totals.grossSales - d3.totals.revenue - grossToNetDeductions) < 1e-7 &&
+  Math.abs(d3.totals.gtnLeakage - grossToNetDeductions) < 1e-7,
+  'Page 3 gross-to-net deduction source does not reconcile');
+need(gtnFields.every((key) => gtnView.includes('c.' + key)) &&
+  /deductions > 0 \? amount \/ deductions \* 100 : null/.test(gtnView) &&
+  gtnView.includes('width: `${share ?? 0}%`') && !gtnView.includes('Math.max(58,') &&
+  gtnView.includes('share of total modeled deductions') && gtnView.includes('do not establish that real deductions were absent'),
+  'Page 3 gross-to-net chart must use deduction shares and distinguish modeled zero');
 const conclusions = read('site/app/finance-conclusions.tsx');
 need(/General Trade and Wholesale clear the modeled 25%/.test(conclusions) && /Modern Trade \(24.71%\) and D2C \(22.97%\) also fall below/.test(conclusions) && /Marketplace 9.48% CM/.test(conclusions), 'Page 3 channel conclusion mismatch');
 for (const [source, id] of [[p1,'executive'],[p2,'performance'],[p3,'commercial'],[p4,'profitability'],[p5,'costing'],[p6,'resources'],[p7,'cash'],[p8,'forecast'],[p9,'controls'],[p10,'dashboard']]) need(source.includes('report="'+id+'"'), 'Detailed conclusion missing: '+id);

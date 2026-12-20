@@ -38,7 +38,38 @@ function ChannelEconomics() { const max = Math.max(...data.channels.map((c) => c
       <p className="comm3-note"><b>Channel ledger total:</b> VND {f(summary.netRevenue, 3)}bn net revenue · VND {f(summary.contribution, 3)}bn after-cost contribution · {summary.cm === null ? 'n/a' : `${f(summary.cm, 2)}%`} weighted CM.</p>
       {summary.leader && <p className="comm3-note"><b>{summary.leader.channel}:</b> VND {f(summary.leader.netRevenue, 3)}bn net revenue ({f(summary.leader.netRevenueShare, 2)}% of ledger net revenue) and VND {f(summary.leader.contribution, 3)}bn contribution ({f(summary.leader.contributionShare, 2)}% of ledger contribution).</p>}
       <p className="comm3-note">Channel rows reconcile Net Revenue − COGS − Fee − Trade Spend − Variable Fulfilment within the detailed operating ledger, before OPEX and any working-capital charge. Weighted CM is total after-cost contribution ÷ total net revenue, not an average of channel margins. This ledger does not tie to the separate canonical FY2025 Base scorecard.</p></div></div> }
-function GtnBridge() { const gross = data.totals.grossSales; const net = data.totals.revenue; const items = [['Discount', data.channels.reduce((s, c) => s + c.discount, 0)], ['Returns', data.channels.reduce((s, c) => s + c.returns, 0)], ['Rebates', data.channels.reduce((s, c) => s + c.rebates, 0)], ['Voucher Support', data.channels.reduce((s, c) => s + c.voucherSupport, 0)]]; const max = gross; return <div className="comm3-gtn"><div className="comm3-waterfall"><div className="start" style={{ height: `${Math.max(120, gross / max * 210)}px` }}><span>Gross Sales</span><b>{f(gross)}</b></div>{items.map(([name, value]) => <div key={String(name)} style={{ height: `${Math.max(58, Number(value) / max * 210)}px` }}><span>{name}</span><b>({f(Number(value))})</b></div>)}<div className="end" style={{ height: `${Math.max(120, net / max * 210)}px` }}><span>Net Revenue</span><b>{f(net)}</b></div></div><div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{f(data.totals.gtnLeakage)}bn</strong><span>Total leakage · {pct(data.totals.gtnLeakage / gross * 100)} of Gross Sales</span>{data.channels.slice().sort((a, b) => b.gtnRate - a.gtnRate).map((c) => <p key={c.channel}><span>{c.channel}</span><b>{pct(c.gtnRate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> Review Marketplace discounts: they account for 6.80 percentage points of its 7.40% modeled leakage; returns account for 0.60. In D2C, validate return credits and reasons: modeled return value is 1.80% of gross sales, the highest rate in this ledger. Neither rate identifies a cause.</div></div></div> }
+function GtnBridge() {
+  const gross = data.totals.grossSales;
+  const net = data.totals.revenue;
+  const items = [
+    ['Discount', data.channels.reduce((s, c) => s + c.discount, 0)],
+    ['Returns', data.channels.reduce((s, c) => s + c.returns, 0)],
+    ['Rebates', data.channels.reduce((s, c) => s + c.rebates, 0)],
+    ['Voucher Support', data.channels.reduce((s, c) => s + c.voucherSupport, 0)],
+  ] as const;
+  const deductions = items.reduce((sum, [, amount]) => sum + amount, 0);
+  const zeroInputs = items.slice(2).filter(([, amount]) => amount === 0).map(([name]) => name.toLowerCase());
+  return <div className="comm3-gtn">
+    <div>
+      <div className="comm3-waterfall">
+        <div className="start" style={{ height: '210px' }}><span>Gross Sales</span><b>{f(gross, 3)}</b></div>
+        {items.map(([name, amount]) => {
+          const share = deductions > 0 ? amount / deductions * 100 : null;
+          return <div key={name} style={{ background: 'transparent', color: '#4b5750' }}>
+            <span>{name}</span><b>{amount === 0 ? f(amount, 3) : `(${f(amount, 3)})`}</b>
+            <small>{share === null ? '—' : `${f(share, 2)}%`}</small>
+            <i aria-hidden="true" style={{ display: 'block', height: '4px', background: '#e9ece8', marginTop: '7px' }}>
+              <i style={{ display: 'block', height: '100%', width: `${share ?? 0}%`, background: '#b42d2d' }} />
+            </i>
+          </div>;
+        })}
+        <div className="end" style={{ height: `${gross > 0 ? net / gross * 210 : 0}px` }}><span>Net Revenue</span><b>{f(net, 3)}</b></div>
+      </div>
+      <p className="comm3-note">VND bn. Gross and net columns share a sales scale; red bars show share of total modeled deductions. {zeroInputs.length > 0 && <>Zero inputs ({zeroInputs.join(' and ')}) do not establish that real deductions were absent.</>}</p>
+    </div>
+    <div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{f(data.totals.gtnLeakage)}bn</strong><span>Total leakage · {pct(data.totals.gtnLeakage / gross * 100)} of Gross Sales</span>{data.channels.slice().sort((a, b) => b.gtnRate - a.gtnRate).map((c) => <p key={c.channel}><span>{c.channel}</span><b>{pct(c.gtnRate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> Review Marketplace discounts: they account for 6.80 percentage points of its 7.40% modeled leakage; returns account for 0.60. In D2C, validate return credits and reasons: modeled return value is 1.80% of gross sales, the highest rate in this ledger. Neither rate identifies a cause.</div></div>
+  </div>;
+}
 function commercialPvmChain() {
   const monthly = performanceData.pvm;
   const expected = new Set(['PRICE', 'VOLUME', 'MIX_RESIDUAL', 'NEW_DISCONTINUED', 'GTN_LEAKAGE']);
