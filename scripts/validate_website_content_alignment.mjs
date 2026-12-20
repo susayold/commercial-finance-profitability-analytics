@@ -82,6 +82,41 @@ if (c06Valid) {
     const actual = cells.length === 1 ? cells[0][2].trim() : null;
     need(actual === value, `Page 4 C06 ${label}: displayed ${actual ?? 'missing or duplicate'}, source ${value}; refresh the C06 account review case before release`);
   }
+  // The waterfall is a distinct, signed VND bn view: net/after-WC reconciliation alone does not tie its drivers.
+  const c06WaterfallFields = [
+    ['Gross Sales', 'gross_sales_vnd_mn', 'start'],
+    ['Discounts', 'discounts_vnd_mn', 'down'],
+    ['Rebates', 'rebates_vnd_mn', 'down'],
+    ['Returns', 'returns_vnd_mn', 'down'],
+    ['Net Sales', 'net_sales_vnd_mn', 'start'],
+    ['COGS', 'cogs_vnd_mn', 'down'],
+    ['Delivery', 'delivery_vnd_mn', 'down'],
+    ['Support', 'customer_support_vnd_mn', 'down'],
+    ['Contribution', 'contribution_vnd_mn', 'start'],
+  ];
+  const c06Amounts = c06WaterfallFields.map(([, field]) => c06Numeric(field));
+  const c06SourceOk = c06Amounts.every((n, i) => Number.isFinite(n) && (n >= 0 || c06WaterfallFields[i][1] === 'contribution_vnd_mn'));
+  need(c06SourceOk, 'Page 4 C06 waterfall: source requires nine valid driver values in VND million; restore the source breakdown before release');
+  const c06Waterfall = c06Section.match(/<div className="cust4-waterfall compact">\s*\{\s*([^]*?)\.map\(([^]*?)<\/div>\s*<div className="cust4-c06-metrics">/);
+  const c06BarTuple = /\[\s*'([^']+)'\s*,\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*'(start|down)'\s*\]/g;
+  const c06BarSeries = c06Waterfall?.[1] ?? '';
+  const c06Bars = [...c06BarSeries.matchAll(c06BarTuple)];
+  const c06BarView = c06Waterfall?.[2].replace(/\s/g, '') ?? '';
+  const c06BarShapeOk = c06BarSeries.replace(c06BarTuple, '_').replace(/\s/g, '') === '[_,_,_,_,_,_,_,_,_]' &&
+    /\baside\s*=\s*"\(VND bn\)"/.test(c06Section) &&
+    c06BarView.includes("className={`wf-col${tone}`}") &&
+    c06BarView.includes("<b>{Number(value)<0?'(':''}{Math.abs(Number(value)).toFixed(1)}{Number(value)<0?')':''}</b></div><span>{label}</span>");
+  need(c06BarShapeOk, 'Page 4 C06 waterfall: require nine visible signed bars in VND bn (one decimal); refresh the C06 case before release');
+  if (c06BarShapeOk && c06SourceOk) {
+    const display = (bn) => bn < 0 ? `(${Math.abs(bn).toFixed(1)})` : bn.toFixed(1);
+    for (const [i, [label, , tone]] of c06WaterfallFields.entries()) {
+      const [, shownLabel, shownBn, shownTone] = c06Bars[i];
+      const actual = display(Number(shownBn));
+      const expected = display(c06Amounts[i] / 1000 * (tone === 'down' ? -1 : 1));
+      need(shownLabel === label && shownTone === tone && actual === expected,
+        `Page 4 C06 waterfall ${label}: displayed ${shownLabel} ${actual} (${shownTone}), source ${expected} VND bn (${tone}); refresh the C06 waterfall before release`);
+    }
+  }
 }
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
 need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovingRows.map((r) => r.sku).sort()) === JSON.stringify(['SKU018','SKU034','SKU035']), 'Page 5 source-driven slow-moving inventory mismatch');
