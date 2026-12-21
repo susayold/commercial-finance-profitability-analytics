@@ -51,8 +51,9 @@ const passed=checks.filter(c=>c.pass).length;
 const status=passed===checks.length?(mode==="live"&&eligible.length?"LIVE_OBSERVED_READY":mode==="fixture"?"FIXTURE_PASS_NOT_LIVE":"FAIL"):"FAIL";
 let action="No live management action: fixture output only.";
 if(status==="LIVE_OBSERVED_READY"){
-  const bias=overall.bias??0,wape=overall.wape??0;
-  if(bias>0.05) action="Forecast is materially above actuals: recalibrate volume/mix assumptions and add a downside review for the over-forecast channels.";
+  const {bias,wape}=overall;
+  if(bias===null||wape===null) action="Bias and WAPE are unavailable because eligible actual revenue totals zero. Review absolute forecast error in VND before making a model decision.";
+  else if(bias>0.05) action="Forecast is materially above actuals: recalibrate volume/mix assumptions and add a downside review for the over-forecast channels.";
   else if(bias<-0.05) action="Forecast is materially below actuals: review lost-sales, distribution and promotion assumptions before increasing the next snapshot.";
   else if(wape>0.15) action="Bias is controlled but dispersion is high: increase driver granularity and add channel-level confidence bands.";
   else action="Bias and WAPE are within the current control band: retain the model and monitor the next frozen snapshot.";
