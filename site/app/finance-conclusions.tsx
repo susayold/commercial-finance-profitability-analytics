@@ -432,8 +432,8 @@ const reports = {
       ],
       [
         "Three-year operating plan",
-        "6% Base revenue growth · 5% OPEX growth assumption",
-        "The driver-based plan combines revenue, margin, expense and working-capital assumptions. The implied Base CCC is 48 days versus 84 days under the long-range downside drivers; these are planning assumptions, not observed future outcomes."
+        "Base annual revenue and OPEX growth assumptions",
+        "Read the Base rates in the annual driver table rather than the decision triggers. The driver-based plan combines revenue, margin, expense and working-capital assumptions. The implied Base CCC is 48 days versus 84 days under the long-range downside drivers; these are planning assumptions, not observed future outcomes."
       ],
       [
         "Cash outlook limitation",
