@@ -51,7 +51,82 @@ function ComparatorTable() { const rows: Array<{ label: string; actual: number; 
   const render = (value: number | null | undefined, format?: (v: number | null) => string) => value == null || (format && !Number.isFinite(value)) ? '—' : format ? format(value) : one(value);
   return <div className="perf2-comparator"><div className="perf2-legend"><span><i className="dot actual" />Actual (Simulated)</span><span><i className="dot budget" />Budget</span><span><i className="dot forecast" />Forecast</span><span><i className="dot prior" />Prior Year</span></div><div className="perf2-comparator-note">Actual values are simulated management-close observations. Budget and forecast are synthetic ledger comparators; this comparator layer is separate from the canonical FY2025 Base scenario and is not live company forecast-accuracy evidence.</div><div className="perf2-table-scroll"><table><thead><tr><th scope="col">Metric</th><th scope="col">Actual<br /><small>(Simulated)</small></th><th scope="col">Budget</th><th scope="col">Var.</th><th scope="col">Forecast</th><th scope="col">Var.</th><th scope="col">Prior Year</th><th scope="col">Var.</th></tr></thead><tbody>{rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{render(row.actual, row.format)}</td><td>{render(row.budget, row.format)}</td><ComparatorVariance actual={row.actual} comparator={row.budget} rate={Boolean(row.format)} highlight /><td>{render(row.forecast, row.format)}</td><ComparatorVariance actual={row.actual} comparator={row.forecast} rate={Boolean(row.format)} /><td>{render(row.prior, row.format)}</td><ComparatorVariance actual={row.actual} comparator={row.prior} rate={Boolean(row.format)} /></tr>)}</tbody></table></div><small className="perf2-footnote">* EBITDA Proxy is a management measure, not statutory EBITDA. Missing comparator cells are shown as — and are not treated as zero.</small></div>; }
 
-function TrendChart() { const [metric, setMetric] = useState<TrendMetric>('revenue'); const [index, setIndex] = useState(months.length - 1); const [showBudget, setShowBudget] = useState(true); const [showForecast, setShowForecast] = useState(false); const [showPrior, setShowPrior] = useState(false); const comparatorsAvailable = metric !== 'ebitdaProxyMargin'; const values = months.map((row) => metric === 'revenue' ? row.actual.revenue : metric === 'grossMargin' ? row.actual.grossMargin : row.actual.ebitdaProxy / row.actual.revenue * 100); const max = Math.max(...values) * 1.15; const min = metric === 'revenue' ? 0 : Math.min(...values) * .8; const y = (value: number) => 205 - ((value - min) / (max - min || 1)) * 155; const x = (i: number) => 38 + i * 62; const line = (series: number[]) => series.map((value, i) => `${x(i)},${y(value)}`).join(' '); return <div className="perf2-trend"><div className="perf2-trend-toolbar"><div><button className={metric === 'revenue' ? 'active' : ''} onClick={() => setMetric('revenue')}>Revenue</button><button className={metric === 'grossMargin' ? 'active' : ''} onClick={() => setMetric('grossMargin')}>Gross Margin</button><button className={metric === 'ebitdaProxyMargin' ? 'active' : ''} onClick={() => setMetric('ebitdaProxyMargin')}>EBITDA Proxy Margin</button></div>{comparatorsAvailable && <div><button className={showBudget ? 'selected' : ''} onClick={() => setShowBudget(!showBudget)}>Budget</button><button className={showForecast ? 'selected' : ''} onClick={() => setShowForecast(!showForecast)}>Forecast</button><button className={showPrior ? 'selected' : ''} onClick={() => setShowPrior(!showPrior)}>PY</button></div>}</div>{!comparatorsAvailable && <p className="perf2-comparator-note">Simulated Actual only: gross profit less detailed OPEX, divided by net revenue. No EBITDA proxy margin comparators are available. Detailed-to-core OPEX reconciliation: {page2Data.opexControls.status}.</p>}<div className="perf2-chart-legend"><span><i className="line actual" />Sim Actual</span>{comparatorsAvailable && showBudget && <span><i className="line budget" />Budget</span>}{comparatorsAvailable && showForecast && <span><i className="line forecast" />Forecast</span>}{comparatorsAvailable && showPrior && <span><i className="line prior" />Prior Year</span>}<strong><label>Inspect month · Sim Actual <select value={index} onChange={(event) => setIndex(Number(event.currentTarget.value))}>{months.map((row, i) => <option key={row.month} value={i}>{row.label} · {metric === 'revenue' ? `VND ${one(values[i])} bn` : pct(values[i])}</option>)}</select></label></strong></div><svg viewBox="0 0 780 250" role="img" aria-label="FY2025 monthly financial trend">{[45, 98, 151, 205].map((gy) => <line key={gy} x1="38" x2="742" y1={gy} y2={gy} className="perf2-grid" />)}{months.map((row, i) => <rect key={row.month} x={x(i) - 13} y={y(values[i])} width="26" height={205 - y(values[i])} className="perf2-bar" rx="3" onMouseEnter={() => setIndex(i)} />)}<polyline points={line(values)} className="perf2-line actual" fill="none" />{comparatorsAvailable && showBudget && <polyline points={line(months.map((row) => metric === 'revenue' ? row.budget.revenue : row.budget.grossProfit / row.budget.revenue * 100))} className="perf2-line budget" fill="none" />}{comparatorsAvailable && showForecast && <polyline points={line(months.map((row) => metric === 'revenue' ? row.forecast.revenue : row.forecast.grossProfit / row.forecast.revenue * 100))} className="perf2-line forecast" fill="none" />}{comparatorsAvailable && showPrior && <polyline points={line(months.map((row) => metric === 'revenue' ? row.priorYear.revenue : row.priorYear.grossMargin ?? 0))} className="perf2-line prior" fill="none" />}{months.map((row, i) => <text key={row.month} x={x(i)} y="232" className="perf2-axis" textAnchor="middle">{row.label}</text>)}</svg><div className="perf2-runrate"><span>Trailing 3M revenue run-rate <b>{one(months.slice(-3).reduce((sum, row) => sum + row.actual.revenue, 0) / 3)} bn / month</b></span><span>Peak month <b>{months.reduce((peak, row) => row.actual.revenue > peak.actual.revenue ? row : peak, months[0]).label}</b></span><span>Sim Actual = simulated management-close data</span></div></div>; }
+function TrendChart() {
+  const [metric, setMetric] = useState<TrendMetric>('revenue');
+  const [index, setIndex] = useState(months.length - 1);
+  const [showBudget, setShowBudget] = useState(true);
+  const [showForecast, setShowForecast] = useState(false);
+  const [showPrior, setShowPrior] = useState(false);
+  const comparatorsAvailable = metric !== 'ebitdaProxyMargin';
+  const finite = (value: number | null) => Number.isFinite(value) ? value : null;
+  const margin = (profit: number, revenue: number) => revenue > 0 ? finite(profit / revenue * 100) : null;
+  const values = months.map(({ actual }) => metric === 'revenue' ? finite(actual.revenue)
+    : metric === 'grossMargin' ? (actual.revenue > 0 ? finite(actual.grossMargin) : null)
+    : margin(actual.ebitdaProxy, actual.revenue));
+  const series = [
+    { key: 'actual', label: 'Sim Actual', values },
+    ...(comparatorsAvailable && showBudget ? [{ key: 'budget', label: 'Budget',
+      values: months.map(({ budget }) => metric === 'revenue' ? finite(budget.revenue) : margin(budget.grossProfit, budget.revenue)) }] : []),
+    ...(comparatorsAvailable && showForecast ? [{ key: 'forecast', label: 'Forecast',
+      values: months.map(({ forecast }) => metric === 'revenue' ? finite(forecast.revenue) : margin(forecast.grossProfit, forecast.revenue)) }] : []),
+    ...(comparatorsAvailable && showPrior ? [{ key: 'prior', label: 'Prior Year',
+      values: months.map(({ priorYear }) => metric === 'revenue' ? finite(priorYear.revenue)
+        : priorYear.revenue > 0 ? finite(priorYear.grossMargin) : null) }] : []),
+  ];
+  const visible = series.flatMap(item => item.values).filter((value): value is number => value !== null);
+  const low = visible.length ? Math.min(...visible) : 0;
+  const high = visible.length ? Math.max(...visible) : 0;
+  // Give every visible series the same axis; hiding a comparator may restore a narrower scale.
+  const min = metric === 'revenue' ? Math.min(0, low) : low < 0 ? low * 1.2 : low * .8;
+  const max = Math.max(0, high * 1.15);
+  const x = (i: number) => 38 + i * 62;
+  const y = (value: number) => 205 - ((value - min) / (max - min || 1)) * 155;
+  const gaps = series.flatMap(item => item.values.flatMap((value, i) =>
+    value === null ? [`${item.label} · ${months[i].label}`] : []));
+  const segments = (points: (number | null)[]) => {
+    const lines: [number, number][][] = [];
+    let line: [number, number][] = [];
+    for (const [i, value] of points.entries()) {
+      if (value === null) {
+        if (line.length) lines.push(line);
+        line = [];
+      } else line.push([x(i), y(value)]);
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  };
+  return <div className="perf2-trend">
+    <div className="perf2-trend-toolbar"><div>
+      <button className={metric === 'revenue' ? 'active' : ''} onClick={() => setMetric('revenue')}>Revenue</button>
+      <button className={metric === 'grossMargin' ? 'active' : ''} onClick={() => setMetric('grossMargin')}>Gross Margin</button>
+      <button className={metric === 'ebitdaProxyMargin' ? 'active' : ''} onClick={() => setMetric('ebitdaProxyMargin')}>EBITDA Proxy Margin</button>
+    </div>{comparatorsAvailable && <div>
+      <button className={showBudget ? 'selected' : ''} onClick={() => setShowBudget(!showBudget)}>Budget</button>
+      <button className={showForecast ? 'selected' : ''} onClick={() => setShowForecast(!showForecast)}>Forecast</button>
+      <button className={showPrior ? 'selected' : ''} onClick={() => setShowPrior(!showPrior)}>PY</button>
+    </div>}</div>
+    {!comparatorsAvailable && <p className="perf2-comparator-note">Simulated Actual only: gross profit less detailed OPEX, divided by net revenue. No EBITDA proxy margin comparators are available. Detailed-to-core OPEX reconciliation: {page2Data.opexControls.status}.</p>}
+    <div className="perf2-chart-legend">
+      {series.map(item => <span key={item.key}><i className={`line ${item.key}`} />{item.label}</span>)}
+      <strong><label>Inspect month · Sim Actual <select value={index} onChange={(event) => setIndex(Number(event.currentTarget.value))}>
+        {months.map((row, i) => {
+          const value = values[i];
+          return <option key={row.month} value={i}>{row.label} · {value === null ? 'Unavailable' : metric === 'revenue' ? `VND ${one(value)} bn` : pct(value)}</option>;
+        })}
+      </select></label></strong>
+    </div>
+    <svg viewBox="0 0 780 250" role="img" aria-label="FY2025 monthly financial trend">
+      {[45, 98, 151, 205].map(gy => <line key={gy} x1="38" x2="742" y1={gy} y2={gy} className="perf2-grid" />)}
+      {values.map((value, i) => value === null ? null : <rect key={months[i].month} x={x(i) - 13} y={y(value)} width="26" height={205 - y(value)} className="perf2-bar" rx="3" onMouseEnter={() => setIndex(i)} />)}
+      {series.map(item => segments(item.values).map((line, i) => line.length === 1
+        ? <circle key={`${item.key}-${i}`} cx={line[0][0]} cy={line[0][1]} r="3" className={`perf2-line ${item.key}`} fill="none" />
+        : <polyline key={`${item.key}-${i}`} points={line.map(pair => pair.join(',')).join(' ')} className={`perf2-line ${item.key}`} fill="none" />))}
+      {months.map((row, i) => <text key={row.month} x={x(i)} y="232" className="perf2-axis" textAnchor="middle">{row.label}</text>)}
+    </svg>
+    {gaps.length > 0 && <p className="perf2-comparator-note">Unavailable, not plotted: {gaps.join(', ')}. A zero revenue denominator does not mean a zero margin.</p>}
+    <div className="perf2-runrate"><span>Trailing 3M revenue run-rate <b>{one(months.slice(-3).reduce((sum, row) => sum + row.actual.revenue, 0) / 3)} bn / month</b></span><span>Peak month <b>{months.reduce((peak, row) => row.actual.revenue > peak.actual.revenue ? row : peak, months[0]).label}</b></span><span>Sim Actual = simulated management-close data</span></div>
+  </div>;
+}
 
 function performancePvmChain() {
   const monthly = page2Data.pvm;
