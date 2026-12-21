@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { selectPage2Budget } from './page2_budget_scope.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 const dataRoot = path.join(root, 'data/finance_model/final_v1');
@@ -34,7 +35,8 @@ const actualSales = source.sales.filter((row) => inYear(row.MonthStart));
 const priorSales = source.sales.filter((row) => String(row.MonthStart).startsWith('2024-'));
 const actualByMonth = groupBy(actualSales, (row) => row.MonthStart.slice(0, 7));
 const priorByMonth = groupBy(priorSales, (row) => row.MonthStart.slice(0, 7));
-const budgetByMonth = groupBy(source.budget.filter((row) => inYear(row.MonthStart)), (row) => row.MonthStart.slice(0, 7));
+const approvedBudget = selectPage2Budget(source.budget, actualSales);
+const budgetByMonth = groupBy(approvedBudget, (row) => row.MonthStart.slice(0, 7));
 const forecastByMonth = groupBy(source.forecast.filter((row) => inYear(row.TargetMonth) && row.ScenarioKey === 'BASE'), (row) => row.TargetMonth.slice(0, 7));
 const opexByMonth = groupBy(source.opex.filter((row) => row.Period.startsWith('2025-')), (row) => row.Period);
 
@@ -82,8 +84,8 @@ const opexByCategory = [
   ['Salary', 'PayrollVND'], ['Bonus', 'BonusVND'], ['Benefits', 'BenefitsVND'], ['Non-People OPEX', 'NonPayrollOPEXVND'],
 ].map(([name, field]) => ({ name, actual: bn(sum(opexRows, field)) }));
 const canonical = { revenue: 82.5138, grossProfit: 26.9150, cogs: 55.5988, opex: 14.0193, ebitdaProxy: 12.8956, contribution: 24.2074 };
-const totals = { actualRevenue: bn(sum(actualSales, 'NetRevenueVND')), actualGrossProfit: bn(sum(actualSales, 'NetRevenueVND') - sum(actualSales, 'CorrectedCOGSVND')), actualContribution: bn(sum(actualSales, 'ContributionProfitVND')), budgetRevenue: bn(sum(source.budget.filter((row) => inYear(row.MonthStart)), 'BudgetRevenueVND')), forecastRevenue: bn(sum(source.forecast.filter((row) => inYear(row.TargetMonth) && row.ScenarioKey === 'BASE'), 'ForecastRevenueVND')), priorRevenue: bn(sum(priorSales, 'NetRevenueVND')), opexActual: bn(sum(opexRows, 'OPEXActualVND')), opexBudget: bn(sum(opexRows, 'OPEXBudgetVND')) };
+const totals = { actualRevenue: bn(sum(actualSales, 'NetRevenueVND')), actualGrossProfit: bn(sum(actualSales, 'NetRevenueVND') - sum(actualSales, 'CorrectedCOGSVND')), actualContribution: bn(sum(actualSales, 'ContributionProfitVND')), budgetRevenue: bn(sum(approvedBudget, 'BudgetRevenueVND')), forecastRevenue: bn(sum(source.forecast.filter((row) => inYear(row.TargetMonth) && row.ScenarioKey === 'BASE'), 'ForecastRevenueVND')), priorRevenue: bn(sum(priorSales, 'NetRevenueVND')), opexActual: bn(sum(opexRows, 'OPEXActualVND')), opexBudget: bn(sum(opexRows, 'OPEXBudgetVND')) };
 
-const output = { period: 'FY2025', currency: 'VND bn', evidence: 'SIMULATED / DERIVED / PROXY_DERIVED', canonical, totals, monthly, pvm, opexByFunction, opexByCostCenter, opexByCategory, opexControls: { detailTotal: totals.opexActual, canonicalTotal: canonical.opex, reconciliationDelta: Number((totals.opexActual - canonical.opex).toFixed(6)), status: Math.abs(totals.opexActual - canonical.opex) <= 0.01 ? 'PASS' : 'OPEN' }, sourceRows: { fact_sales: actualSales.length, fact_budget: source.budget.filter((row) => inYear(row.MonthStart)).length, fact_forecast: source.forecast.filter((row) => inYear(row.TargetMonth) && row.ScenarioKey === 'BASE').length, fact_pvm_bridge: pvmRows.length, fact_opex_headcount: opexRows.length }, sourceFiles: ['fact_sales.csv', 'fact_commercial_cost.csv', 'fact_budget.csv', 'fact_forecast.csv', 'fact_pvm_bridge.csv', 'fact_opex_headcount.csv'] };
+const output = { period: 'FY2025', currency: 'VND bn', evidence: 'SIMULATED / DERIVED / PROXY_DERIVED', canonical, totals, monthly, pvm, opexByFunction, opexByCostCenter, opexByCategory, opexControls: { detailTotal: totals.opexActual, canonicalTotal: canonical.opex, reconciliationDelta: Number((totals.opexActual - canonical.opex).toFixed(6)), status: Math.abs(totals.opexActual - canonical.opex) <= 0.01 ? 'PASS' : 'OPEN' }, sourceRows: { fact_sales: actualSales.length, fact_budget: approvedBudget.length, fact_forecast: source.forecast.filter((row) => inYear(row.TargetMonth) && row.ScenarioKey === 'BASE').length, fact_pvm_bridge: pvmRows.length, fact_opex_headcount: opexRows.length }, sourceFiles: ['fact_sales.csv', 'fact_commercial_cost.csv', 'fact_budget.csv', 'fact_forecast.csv', 'fact_pvm_bridge.csv', 'fact_opex_headcount.csv'] };
 fs.writeFileSync(path.join(outDir, 'page2-performance.json'), `${JSON.stringify(output, null, 2)}\n`);
 console.log(`Wrote ${path.join(outDir, 'page2-performance.json')}`);

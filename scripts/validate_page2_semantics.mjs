@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import { selectPage2Budget } from './page2_budget_scope.mjs';
 const root = process.cwd();
 const d = JSON.parse(fs.readFileSync(`${root}/site/data/generated/page2-performance.json`, 'utf8'));
 const actual = d.totals;
@@ -15,6 +16,8 @@ function csv(relative) {
   const [header, ...rows] = fs.readFileSync(`${root}/data/finance_model/final_v1/${relative}`, 'utf8').trim().split(/\r?\n/).map(line => line.split(','));
   return rows.map(row => Object.fromEntries(header.map((field, i) => [field, row[i]])));
 }
+const sales = csv('fact_sales.csv');
+const budgetSource = selectPage2Budget(csv('fact_budget.csv'), sales);
 const forecast = csv('fact_forecast.csv').filter(row => row.ScenarioKey === 'BASE' && row.TargetMonth?.startsWith('2025-'));
 const versions = csv('dim_forecast_version.csv');
 const coverage = new Map(Array.from({ length: 12 }, (_, i) => [`2025-${String(i + 1).padStart(2, '0')}-01`, []]));
@@ -29,6 +32,29 @@ const isoDay = (date) => {
 };
 const amount = value => /^-?\d+(?:\.\d+)?$/.test(value ?? '') && Number.isFinite(Number(value));
 const bn = value => Number((value / 1e9).toFixed(6));
+
+// Compare the published budget packet to the approved source, not to the
+// generator's timestamp. An old packet that included drafts must not pass.
+const budgetMonths = new Map([...coverage.keys()].map(month => [month, { revenue: 0, cogs: 0 }]));
+let annualBudget = 0;
+for (const row of budgetSource) {
+  const month = budgetMonths.get(row.MonthStart);
+  month.revenue += Number(row.BudgetRevenueVND);
+  month.cogs += Number(row.BudgetCOGSVND);
+  annualBudget += Number(row.BudgetRevenueVND);
+}
+for (const [month, { revenue, cogs }] of budgetMonths) {
+  const matches = d.monthly.filter(row => row.month === month.slice(0, 7));
+  if (matches.length !== 1 || matches[0].budget?.revenue !== bn(revenue) ||
+      matches[0].budget?.cogs !== bn(cogs) || matches[0].budget?.grossProfit !== bn(revenue - cogs)) {
+    throw new Error(`Page 2 FY2025 BUDGET/FY_BASE: ${month} published budget differs from approved revenue/COGS/gross profit`);
+  }
+}
+if (d.monthly.length !== budgetMonths.size || d.sourceRows?.fact_budget !== budgetSource.length ||
+    actual.budgetRevenue !== bn(annualBudget)) {
+  throw new Error('Page 2 FY2025 BUDGET/FY_BASE: published annual revenue, month coverage or approved row count differs from source');
+}
+console.log('PASS: Page 2 FY2025 BUDGET/FY_BASE approved keys and published budget tie');
 let annualRevenue = 0;
 for (const [target, rows] of coverage) {
   const keys = new Set(rows.map(row => row.ForecastVersionKey));
@@ -58,7 +84,7 @@ requireForecast(d.monthly.length === coverage.size && actual.forecastRevenue ===
 const pvmFail = message => { console.error(`Page 2/3 FY2025 PVM: ${message}`); process.exit(1); };
 const pvmPeriods = ['2024-12-01', ...coverage.keys()];
 const pvmSales = new Map(pvmPeriods.map(period => [period, new Map()]));
-for (const row of csv('fact_sales.csv')) {
+for (const row of sales) {
   const period = pvmSales.get(row.MonthStart);
   if (!period) continue;
   const key = JSON.stringify([row.SKUKey, row.ChannelKey]);
