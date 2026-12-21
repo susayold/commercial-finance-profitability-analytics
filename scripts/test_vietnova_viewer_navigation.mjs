@@ -136,6 +136,32 @@ assert.equal(preset.value, choices[0], 'Exact address must not apply a pending p
 assert.equal(document.activeElement.dataset.cell, 'I45');
 console.log('PASS: '+choices.length+' presets only navigate on explicit submit; blank and exact address stay independent.');
 
+// Follow the exact copied same-sheet formula from balance-sheet cash to released cash.
+direct('Finance!O52');
+assertCell(snapshot.sheets.find(s=>s.name==='Finance'),'O52');
+assert.equal(el('formula').textContent,'=O45');
+const sameSheetFormula = el('formula').textContent;
+direct(sameSheetFormula);
+assertCell(snapshot.sheets.find(s=>s.name==='Finance'),'O45');
+assert.equal(el('raw').textContent,'32.579295004888');
+assert.equal(el('address').validation,'');
+assert.match(form('jump'), /aria-describedby=["']address-scope["']/i);
+assert.match(markup, /id="address-scope"[^>]*>[^<]*uses the current worksheet/i);
+direct("'Finance Input'!O49");
+direct('=$O$45');
+assertCell(snapshot.sheets.find(s=>s.name==='Finance Input'),'O45');
+assert.equal(el('raw').textContent,'5');
+direct("='Finance'!$O$45");
+assertCell(snapshot.sheets.find(s=>s.name==='Finance'),'O45');
+const releasedCashEvidence = evidence();
+for (const invalid of ["='[Other.xlsx]Finance'!O45",'=O45+0','=SUM(O45)','=INDIRECT("O45")','=O45:O46','=O9999999']) {
+  direct(invalid);
+  assert.ok(el('address').validation);
+  assert.deepEqual(evidence(),releasedCashEvidence,invalid+' must not move or retitle evidence');
+}
+console.log('PASS: a bare single-cell formula uses the explicit current worksheet; qualified links still work and other workbooks, dynamic formulas and ranges do not move evidence.');
+
+
 // Manager's payoff trace cites editable assumption cells; the same coordinate
 // on Finance is reported cash, and row 44 on Finance Input is a selector.
 const assertContext = (sheetName, address, expected) => {

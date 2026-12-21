@@ -108,7 +108,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 </select><button type="submit">Open preset</button>
 </form>
 <form id="jump" class="jump-group">
-<label for="address">Cell / reference</label><input id="address" placeholder="e.g. Commercial!D121" maxlength="80" autocomplete="off" spellcheck="false"><button>Open</button>
+<label for="address">Cell / reference</label><input id="address" placeholder="e.g. Commercial!D121" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="address-scope"><button>Open</button>
 </form>
 </div>
 </div>
@@ -134,7 +134,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <p class="reference-help" id="reference-help"><a id="reopen-reference" href="workbook.html">Reopen this cell</a> works within the extracted draft, not as a public link.</p>
 <p class="reference-status" id="reference-status" role="status"></p>
 </div>
-<p class="tip">Click a cell, use the arrow keys, or paste a reference like Commercial!D121 or a direct link formula like =Control!C5 into Cell / reference. In the grid, Home and End move to the row edges; add Ctrl for the sheet edges.</p>
+<p class="tip"><span id="address-scope">A cell or direct formula without a sheet name (O45 or =O45) uses the current worksheet. If copying from another worksheet, include its name, e.g. Commercial!D121 or =Control!C5.</span> In the grid, click or use the arrow keys. Home and End move to the row edges; add Ctrl for the sheet edges.</p>
 </aside>
 </div>
 <details class="about"><summary>Snapshot provenance and viewer scope</summary>
@@ -615,7 +615,7 @@ el("jump").addEventListener("submit", e => {
   const input = field.value.trim();
   const directLink = input.startsWith("=");
   const ref = /^(?:(.+)!)?(\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})$/i.exec(directLink ? input.slice(1) : input);
-  if (!ref || (directLink && ref[1] === undefined)) return fail("Enter one cell, such as J12, Commercial!D121 or =Control!C5.");
+  if (!ref) return fail("Enter one cell, such as J12 or =J12 for the current worksheet, or =Control!C5 for another worksheet.");
   let idx = active;
   if (ref[1] !== undefined) {
     const quoted = /^'((?:[^']|'')+)'$/.exec(ref[1]);
