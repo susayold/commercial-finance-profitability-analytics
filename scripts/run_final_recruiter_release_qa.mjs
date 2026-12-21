@@ -7,6 +7,8 @@ const run = (cmd, args) => {
 };
 
 run('python', ['scripts/reconcile_vietnova_fy25_ar_ap.py', '2025-12']);
+// Archived synthetic 36-month statement exports; distinct from the Dec FY25 subledger tie.
+run('node', ['scripts/validate_three_statement_model.mjs']);
 run('python', ['scripts/build_dashboard_snapshot.py', '--check-liquidity']);
 run('node', ['scripts/validate_three_year_operating_plan.mjs']);
 run('node', ['scripts/validate_page2_semantics.mjs']);
