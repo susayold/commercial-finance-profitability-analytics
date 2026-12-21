@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const check = path.join(root, 'scripts/validate_page6_resources.mjs');
 const roster = 'data/finance_model/final_v1/fact_opex_headcount.csv';
-const dependencies = ['data/finance_model/final_v1/fact_capex.csv', 'site/data/generated/page6-resources.json'];
+const dependencies = ['data/finance_model/final_v1/fact_capex.csv', 'site/data/generated/page6-resources.json', 'site/app/resources-page6.tsx'];
 const raw = fs.readFileSync(path.join(root, roster), 'utf8');
 const [header, ...clean] = raw.trim().split(/\r?\n/).map(line => line.split(','));
 const at = name => header.indexOf(name);

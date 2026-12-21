@@ -47,6 +47,39 @@ if (!project || f.status !== `${approval} / ${releaseDecision}` || f.paybackMont
 }
 console.log('PASS: Page 6 CAPEX contract (9 checks)');
 console.log('PASS: Page 6 P-006 Dec-2025 source-to-decision check');
+// The rank is a comparison of six FY2025 planning assumptions, not realized ROI.
+const decProjects = fact.filter(row => col(row, 'Period') === '2025-12' && col(row, 'CompanyKey') === 'VN');
+const byProject = new Map(decProjects.map(row => [col(row, 'ProjectKey'), row]));
+if (decProjects.length !== d.projects.length || byProject.size !== decProjects.length ||
+    decProjects.some(row => row.length !== header.length || !col(row, 'ProjectKey'))) {
+  fail('P6-CAPEX-RANK: expected one complete FY2025 close row per project');
+}
+for (const item of d.projects) {
+  const sourceRow = byProject.get(item.id);
+  if (!sourceRow) fail('P6-CAPEX-RANK: missing Dec-2025 source for ' + item.id);
+  const read = name => {
+    const text = col(sourceRow, name);
+    const value = Number(text);
+    return /^\d+(?:\.\d+)?$/.test(text ?? '') && Number.isFinite(value) && value > 0 ? value : null;
+  };
+  const months = read('PaybackMonths');
+  const envelope = read('BudgetCAPEXVND');
+  const contribution = read('ExpectedAnnualContributionVND');
+  if (!Number.isSafeInteger(months) || !envelope || !contribution ||
+      Math.abs(months - 12 * envelope / contribution) > 0.05 || item.paybackMonths !== months) {
+    fail('P6-CAPEX-RANK: '+item.id+' published payback does not match its FY2025 close assumption and contribution proxy');
+  }
+}
+const reportSource = fs.readFileSync(path.join(root, 'site/app/resources-page6.tsx'), 'utf8');
+const paybackView = reportSource.split('title="CAPEX Payback & Decision Gates"')[1]?.split('</S>')[0] ?? '';
+if (!/import\s+page6Resources\s+from\s+['"]\.\.\/data\/generated\/page6-resources\.json['"]/.test(reportSource) ||
+    !/page6Resources\.projects\.map\(row\s*=>\s*\[row\.id,\s*row\.paybackMonths\]\)/.test(reportSource) ||
+    !/payback:\s*verifiedPayback\(row\.id\)/.test(reportSource) ||
+    !/rankedPayback\.map\(r=>/.test(paybackView) || !/\bfocusPayback\b/.test(paybackView) ||
+    !/Assumed payback months/.test(paybackView) || !/not an independent benefit estimate or measured cash return/.test(paybackView)) {
+  fail('P6-CAPEX-RANK: website must use packet-backed durations and distinguish assumed from measured returns');
+}
+console.log('PASS: Page 6 published rank ties to six governed FY2025 modeled payback inputs');
 
 // The rendered function table and intensity cards are FY2025 resource-planning,
 // not the core P&L. Compare the amounts and the shared denominator with the
