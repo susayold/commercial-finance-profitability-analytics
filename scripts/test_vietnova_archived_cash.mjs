@@ -203,6 +203,28 @@ check('April-to-May schedule payment rephase keeps FY payments but fails monthly
 check('December net PP&E misclassified within other assets leaves BS totals but fails roll-forward', [
   december(bs, { ppe_net_closing_vnd: add(1_000_000), ar_closing_vnd: add(-1_000_000) }),
 ], 1, /PASS cash_capex_payment_tie [^\n]*\nFAIL ppe_net_roll_forward .*2025-12/);
+const openingArchiveDandA = amount => {
+  const first = '2023-01';
+  const jan = (file, fields) => [file, change(originals.get(file), first, fields)];
+  const signedExpense = { depreciation_vnd: add(amount), pat_proxy_vnd: add(-amount) };
+  const compensatedTb = change(change(originals.get(tb), first, { debit_vnd: add(amount) }, '6100'),
+    first, { debit_vnd: add(-amount) }, '3000');
+  return [
+    jan(is, { ...signedExpense, ebit_proxy_vnd: add(-amount), pbt_proxy_vnd: add(-amount) }),
+    jan(cf, signedExpense), jan(bs, { equity_opening_vnd: add(amount) }), [tb, compensatedTb],
+  ];
+};
+check('January false D&A with offsetting PAT and opening equity cannot pass on unchanged cash and closing equity',
+  openingArchiveDandA(100_000_000), 1,
+  /FAIL archived_depreciation_source [^\n]*2023-01\/IS D&A, 2023-01\/CF D&A, 2023-01\/TB 6100/);
+check('January source D&A export ties retain the existing inclusive 1 VND tolerance',
+  openingArchiveDandA(1), 0, /PASS archived_depreciation_source/);
+check('January source D&A export ties fail at 2 VND despite unchanged CFO',
+  openingArchiveDandA(2), 1, /FAIL archived_depreciation_source [^\n]*2023-01/);
+const janDepreciation = change(originals.get(tb), '2023-01', { debit_vnd: add(1_000_000) }, '6100');
+check('January balanced TB-only D&A error is caught even with unchanged income statement and cash flow', [
+  [tb, change(janDepreciation, '2023-01', { credit_vnd: add(1_000_000) }, '4000')],
+], 1, /FAIL archived_depreciation_source [^\n]*; periods: 2023-01\/TB 6100\n/);
 const novDebit = change(originals.get(tb), '2024-11', { debit_vnd: add(1_000_000) }, '6200');
 check('November 2024 stale PASS cannot mask 1m of unbalanced raw debit',
   [[tb, novDebit]], 1, /FAIL trial_balance_raw_balance [^\n]*2024-11/);

@@ -239,6 +239,7 @@ const fixedAssets = path.join(ROOT, 'data', 'finance_model', 'final_v1', 'fact_c
 const projectIds = new Set(['P-001', 'P-002', 'P-003', 'P-004', 'P-005', 'P-006']);
 const assetsByMonth = new Map(periods.map(period => [period, new Map()]));
 const assetSourceIssues = new Set(), capexPaymentIssues = [], ppeRollIssues = [];
+const assetDepreciationIssues = [];
 if (!fs.existsSync(fixedAssets)) assetSourceIssues.add('missing synthetic fact_capex.csv');
 for (const row of fs.existsSync(fixedAssets) ? readCsv(fixedAssets) : []) {
   const month = assetsByMonth.get(row.Period);
@@ -269,6 +270,20 @@ if (cashGrainOk) for (const [i, period] of periods.entries()) {
   const closing = cents(balanceByMonth.get(period).ppe_net_closing_vnd);
   if (prior === null || !cashNear(closing, prior + additions - depreciation)) ppeRollIssues.push(period);
   if (!cashNear(cents(cashByMonth.get(period).capex_vnd), paid)) capexPaymentIssues.push(period);
+  // The archive's scheduled depreciation is non-cash, and owned by the
+  // six-project schedule, not by agreement between the exported IS and CF.
+  if (!cashNear(depreciation, cents(income[i].depreciation_vnd))) {
+    assetDepreciationIssues.push(`${period}/IS D&A`);
+  }
+  if (!cashNear(depreciation, cents(cashByMonth.get(period).depreciation_vnd))) {
+    assetDepreciationIssues.push(`${period}/CF D&A`);
+  }
+  if (rawTbGrainOk) {
+    const [debit, credit] = tbByMonth.get(period).get('6100') ?? [null, null];
+    if (!cashNear(depreciation, debit === null || credit === null ? null : debit - credit)) {
+      assetDepreciationIssues.push(`${period}/TB 6100`);
+    }
+  }
 }
 const assetSourceOk = cashGrainOk && !assetSourceIssues.size;
 add('fixed_asset_source_grain', assetSourceOk,
@@ -277,6 +292,9 @@ add('cash_capex_payment_tie', assetSourceOk && !capexPaymentIssues.length,
   cashDetail('archived positive-outflow cash-flow CapEx vs same-month scheduled cash payments within 1 VND', capexPaymentIssues));
 add('ppe_net_roll_forward', assetSourceOk && !ppeRollIssues.length,
   cashDetail('archived net PP&E = prior net PP&E + additions - source depreciation within 1 VND', ppeRollIssues));
+add('archived_depreciation_source', assetSourceOk && rawTbGrainOk && !assetDepreciationIssues.length,
+  cashDetail('archived same-month scheduled depreciation vs IS expense, CF addback and signed TB 6100, within 1 VND',
+    assetSourceOk && rawTbGrainOk ? assetDepreciationIssues : ['fixed asset or raw TB grain not established']));
 
 /* Archived synthetic equity has no non-PAT movements. Account 3000
  * carries signed opening equity, not the closing balance. */
