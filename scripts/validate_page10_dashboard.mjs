@@ -104,11 +104,15 @@ const expectedPlan = p8.longRangeOutlook.filter((x) => x.scenario === 'BASE');
 if (JSON.stringify(d.plan.map((x) => [x.year, x.revenue, x.ebitda])) !== JSON.stringify(expectedPlan.map((x) => [x.year, x.revenue, x.ebitda]))) fail('P10-08 plan parity');
 // Same-unit bars on a common baseline must use one linear scale, not per-series multipliers.
 const planView = dashboardView.match(/<section\b[^>]*\bclassName="[^"]*\bp10-plan\b[^"]*"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-const sharedPlanScaler = dashboardView.match(/\bconst\s+(\w+)\s*=\s*\((\w+)\s*:\s*number\)\s*=>\s*\2\s*\/\s*planMaxBn\s*\*\s*[1-9]\d*\s*;/)?.[1];
+const sharedPlanScaler = dashboardView.match(/\bconst\s+(\w+)\s*=\s*\((\w+)\s*:\s*number\)\s*=>\s*Math\.abs\(\s*\2\s*\)\s*\/\s*planMaxBn\s*\*\s*[1-9]\d*\s*;/)?.[1];
 const planBarInputs = [...planView.matchAll(/\bheight\s*:\s*`\$\{([^}]+)\}px`/g)].map(([, expr]) => expr.replace(/\s/g, ''));
-if (!sharedPlanScaler || !planView.includes('VND bn on a shared scale') ||
+const shiftInputs = [...planView.matchAll(/\btransform:\s*planBarShift\(([^)]+)\)/g)].map(([, input]) => input.trim());
+if (!sharedPlanScaler || !dashboardView.includes('...planValues.map(Math.abs)') ||
+    !planView.includes('VND bn on a shared scale') ||
+    !planView.includes('marginBottom: negativePlanDepth + 18') ||
+    JSON.stringify(shiftInputs) !== JSON.stringify(['x.revenue', 'x.ebitda']) ||
     JSON.stringify(planBarInputs) !== JSON.stringify([`${sharedPlanScaler}(x.revenue)`, `${sharedPlanScaler}(x.ebitda)`]))
-  fail('P10-08B FY2026–FY2028 revenue and EBITDA bars must share one VND bn scale');
+  fail('P10-08B FY2026–FY2028 revenue and EBITDA bars must share one signed VND bn scale and zero baseline');
 if (d.plan.some((x) => x.cash !== null) || d.planStatus.status !== 'WITHHELD_PENDING_OPENING_STATE_RECONCILIATION') fail('P10-09/P10-10 long-range cash must be withheld');
 for (const key of ['base','performanceTrend','commercial','profitability','costing','resources','cash','plan','forecastBacktest','controls','actions','linkQA']) if (!d.sources?.[key]) fail(`P10-11 source map missing ${key}`);
 const ids = ['REC-04','REC-05','REC-01','REC-06','REC-11'];

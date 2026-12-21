@@ -7,6 +7,7 @@ import dashboardOwner from '../data/dashboard_snapshot.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
 import performanceOwner from '../data/generated/page2-performance.json';
 import costingOwner from '../data/generated/page5-costing.json';
+import dashboardPlanOwner from '../data/generated/page10-dashboard.json';
 import resourceOpexSource from '../../data/finance_model/final_v1/fact_opex_headcount.csv?raw';
 
 const costing = costingOwner.fy2025;
@@ -234,6 +235,18 @@ export const resourceOpexReport = {
   text: resourceTimingTitle + resourceTimingShare,
   action: resourceTimingAction,
 };
+
+const dashboardPlanShowsGrowth = dashboardPlanOwner.plan.length === 3 &&
+  dashboardPlanOwner.plan.every(({ year, revenue, ebitda }, i, rows) =>
+    year === String(2026 + i) && Number.isFinite(revenue) && Number.isFinite(ebitda) &&
+    (i === 0 || (revenue > rows[i-1].revenue && ebitda > rows[i-1].ebitda)));
+const dashboardPlanHasNegativeEbitda = dashboardPlanOwner.plan.some(({ ebitda }) =>
+  Number.isFinite(ebitda) && ebitda < 0);
+const dashboardPlanReadout = dashboardPlanHasNegativeEbitda
+  ? 'The Base planning path includes negative modeled EBITDA proxy. Review the annual earnings before committing funds.'
+  : dashboardPlanShowsGrowth
+    ? 'The Base planning path shows modeled revenue and earnings growth.'
+    : 'The Base planning path shows modeled revenue and EBITDA proxy by year. Check both before assuming growth.';
 
 const reports = {
   "executive": {
@@ -708,7 +721,7 @@ const reports = {
       [
         "Planning and controls",
         "FY2026–FY2028 plan; long-range cash withheld",
-        "The Base planning path shows modeled revenue and earnings growth. The live forecast accuracy and opening-cash limitations remain open; do not infer a liquidity guarantee from the earnings bars."
+        `${dashboardPlanReadout} The live forecast accuracy and opening-cash limitations remain open; do not infer a liquidity guarantee from the earnings bars.`
       ]
     ],
     "actions": [
