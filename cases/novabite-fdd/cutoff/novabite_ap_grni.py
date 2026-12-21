@@ -109,6 +109,10 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
     posted_at = stamp(purchase, "invoice_booked_at") if purchase["invoice_status"] == "POSTED_BY_SNAPSHOT" else None
     if posted_at is not None and posted_at > snapshot_at:
         raise InvalidEvidence("posted invoice status conflicts with the later AP/GRNI snapshot")
+    accrual_at = max(stamp(purchase, "physical_receipt_at"), stamp(purchase, "title_passed_at"))
+    awaiting_accrual = not entitled and accrual_at > snapshot_at
+    if awaiting_accrual and posted_at is not None:
+        raise InvalidEvidence("posted invoice before the matched inventory accrual is outside this training scope")
     settlements = purchase.get("post_close_ledger")
     if not isinstance(settlements, list) or any(not isinstance(row, dict) for row in settlements):
         raise InvalidEvidence("post-close AP/GRNI postings missing")
@@ -140,8 +144,7 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
         elif kind == "RECEIPT_ACCRUAL":
             receipts += 1
             if not (not entitled and ap == 0 and grni == invoice_cash - total_deposit and
-                    key == evidence["goods_receipt"] and at == max(stamp(purchase,"physical_receipt_at"),
-                    stamp(purchase,"title_passed_at"))):
+                    key == evidence["goods_receipt"] and at == accrual_at):
                 raise InvalidEvidence("receipt accrual needs matched post-close receipt and title evidence")
         else:
             raise InvalidEvidence(f"unsupported AP/GRNI movement type: {kind}")
@@ -150,7 +153,7 @@ def roll_back_liability(purchase, cutoff, *, entitled, outstanding_at_cutoff, ma
         parsed.append((at, kind, ap, grni))
     if reclasses != (1 if posted_at is not None and posted_at > cutoff else 0):
         raise InvalidEvidence("one invoice must not be missing or counted in both AP and GRNI")
-    if receipts != (0 if entitled else 1):
+    if receipts != (0 if entitled or awaiting_accrual else 1):
         raise InvalidEvidence("missing or duplicate post-close receipt accrual")
 
     snap_ap = require_int(snapshot, "ap")
@@ -510,6 +513,44 @@ class Regression(unittest.TestCase):
         r=review_match(self.f)
         self.assertEqual((r["inventory_reason"],r["inventory_delta"],r["purchase_liability"]["closing_grni"],
                           r["buyer_cash_payment"]),("POST_CLOSE_TITLE",0,0,26100))
+
+    def test_unbilled_late_entitlement_respects_the_ap_snapshot_window(self):
+        p = self.f["purchase"]
+        p.update(physical_receipt_at="2026-02-01T08:30:00+07:00", title_passed_at="2026-02-02T12:00:01Z",
+                 invoice_status="CONFIRMED_UNBILLED_AT_SNAPSHOT", invoice_booked_at=None, invoice_value=None,
+                 post_close_ledger=[])
+        del p["evidence"]["invoice"]
+        p["evidence"]["unbilled_confirmation"] = "SIM-PO07-UNBILLED-THROUGH-SNAPSHOT"
+
+        def assert_reconciled(observed_grni):
+            r = review_match(self.f)
+            self.assertEqual((r["status"], r["inventory_reason"], r["inventory_delta"], r["nwc_delta"],
+                              r["seller_cash_payment"], r["buyer_cash_payment"], r["true_up"]),
+                             ("RECONCILED_IN_TRAINING_ONLY", "POST_CLOSE_TITLE", 0, 0, 26450, 26100, -350))
+            sub = r["purchase_liability"]
+            self.assertEqual((sub["closing_ap"], sub["closing_grni"], sub["observed_ap"], sub["observed_grni"]),
+                             (0, 0, 0, observed_grni))
+
+        assert_reconciled(0)
+
+        # 12:00Z is the inclusive 19:00+07 observation, so its accrual is required.
+        p["title_passed_at"] = "2026-02-02T12:00:00Z"
+        missing = review_match(self.f)
+        self.assertEqual((missing["status"], missing["buyer_cash_payment"], missing["true_up"]),
+                         ("OPEN", None, None))
+        self.assertIn("missing or duplicate post-close receipt accrual", missing["exception"])
+        p["snapshot"]["grni"] = 100
+        p["post_close_ledger"] = [{
+            "id": "SIM-PO07-ACCRUAL", "at": p["snapshot"]["as_of"], "kind": "RECEIPT_ACCRUAL",
+            "ap_delta": 0, "grni_delta": 100, "support": p["evidence"]["goods_receipt"],
+        }]
+        assert_reconciled(100)
+
+        p["title_passed_at"] = "2026-02-02T12:00:01Z"
+        backdated = review_match(self.f)
+        self.assertEqual((backdated["status"], backdated["nwc_delta"], backdated["buyer_cash_payment"],
+                          backdated["true_up"]), ("OPEN", None, None, None))
+        self.assertIn("receipt accrual needs matched post-close receipt and title evidence", backdated["exception"])
 
     def test_fully_invoiced_late_receipt_cannot_remain_in_grni(self):
         p = self.f["purchase"]
