@@ -30,6 +30,47 @@ const costBucketShares = modeledCostingBuckets.map(({ label, share }) =>
 const costBucketAmounts = modeledCostingBuckets.map(({ label, amount }) =>
   `VND ${(amount / 1e6).toFixed(1)}m ${label}`).join(' · ');
 
+function costingHalfYearReadout(rows: typeof costingOwner.monthly) {
+  const unavailable = {
+    summary: 'H2 variance comparison unavailable',
+    detail: 'Reconcile all 12 FY2025 modeled COGS periods before comparing the timing of variances.',
+  };
+  if (rows.length !== 12 || !rows.every((row, i) => row?.period === `2025-${String(i + 1).padStart(2, '0')}` &&
+      [row.standardCogsVnd, row.actualCogsVnd, row.totalVarianceVnd].every(Number.isFinite) &&
+      Math.abs(row.actualCogsVnd - row.standardCogsVnd - row.totalVarianceVnd) < 1)) return unavailable;
+  const sum = (items: typeof rows) => items.reduce((total, row) => total + row.totalVarianceVnd, 0);
+  const h1 = sum(rows.slice(0, 6)), last = rows.slice(6), h2 = sum(last);
+  const change = h2 - h1;
+  const amount = (value: number) => {
+    const m = Math.abs(value) / 1e6;
+    return m > 0 && m < 0.05 ? 'less than VND 0.1m' : `VND ${m.toFixed(1)}m`;
+  };
+  const rate = h1 > 0 && change !== 0 && Math.abs(change / h1 * 100) >= 0.05
+    ? `${change > 0 ? '+' : '−'}${Math.abs(change / h1 * 100).toFixed(1)}%`
+    : null;
+  if (change <= 0) return {
+    summary: change === 0 ? 'No net H2 variance change vs H1' : `H2 variance ${rate ?? `lower by ${amount(change)}`} vs H1`,
+    detail: change === 0
+      ? 'The six-month modeled variance total is unchanged. Compare individual months before attributing causes.'
+      : 'Modeled variance is lower in H2; this is not evidence of realized savings. Compare individual months before attributing causes.',
+  };
+  const peak = Math.max(...last.map(row => row.totalVarianceVnd));
+  const peaks = last.filter(row => row.totalVarianceVnd === peak);
+  const others = last.filter(row => row.totalVarianceVnd !== peak);
+  const names = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const peakLabel = peaks.length === last.length ? 'All six H2 months'
+    : peaks.map(row => names[Number(row.period.slice(5)) - 7]).join(' and ');
+  const restGap = (sum(others) * 6 - h1 * others.length) / 6;
+  return {
+    summary: `H2 variance ${rate ?? `higher by ${amount(change)}`} vs H1`,
+    detail: `${peakLabel} ${peaks.length === 1 ? 'was' : 'were each'} ${amount(peak - h1 / 6)} above the H1 monthly average.` +
+      (others.length ? ` The remaining ${others.length} ${others.length === 1 ? 'month was' : 'months were'} ${restGap === 0
+        ? 'in line with' : `${amount(restGap)} ${restGap > 0 ? 'above' : 'below'}`} the same-length H1 benchmark.` : '') +
+      ' Check input and close timing before assigning causes.',
+  };
+}
+const costingTimeProfile = costingHalfYearReadout(costingOwner.monthly);
+
 const { actualRevenue, budgetRevenue, forecastRevenue, priorRevenue } = performanceOwner.totals;
 const salesComparisons = [
   ['budget', budgetRevenue],
@@ -411,8 +452,8 @@ const reports = {
       ],
       [
         "Time profile",
-        "H2 variance +58.7% vs H1",
-        "The worsening second-half variance suggests the issue is not confined to a single month. Compare supplier quotes, standard-cost revisions and operating assumptions before deciding on corrective measures."
+        costingTimeProfile.summary,
+        costingTimeProfile.detail
       ],
       [
         "Inventory concentration",
