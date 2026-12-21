@@ -485,7 +485,7 @@ function juneSupplierEvidence(a, data) {
 // Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
 function financeCashEvidence(a, data) {
   if (sheet.name !== "Finance" || !data?.[4]) return "";
-  const match = /^([D-O])(3[6-9]|4[0-8])$/.exec(a);
+  const match = /^([D-O])(27|3[6-9]|4[0-8])$/.exec(a);
   if (!match || cellDisplay(sheet.map.get("B7")) !== "Kỳ") return "";
   const [,column,row] = match;
   const date = sheet.map.get(column+"7");
@@ -494,6 +494,21 @@ function financeCashEvidence(a, data) {
   const month = cellDisplay(date);
   const label = cellDisplay(metric).trim();
   if (!label || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month)) return "";
+  if (row === "27") {
+    const cell = ref => sheet.map.get(ref);
+    const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+    const cutoff = source("Control","C6");
+    const amounts = [data,cell("I39"),cell("I40"),cell("I43")];
+    if (column !== "I" || label !== "CFF và lịch nợ" || month !== "Jun-27" || date[4] !== "Control!I7" ||
+        source("Control","I7")?.[3] !== date[3] || cellDisplay(cell("I8")) !== "Dự phóng" ||
+        cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+        data[4] !== "I43-I39-I40" || cellDisplay(cell("B39")) !== "Trả gốc nợ kỳ hạn" ||
+        cellDisplay(cell("B40")) !== "Trả dư nợ quay vòng" || cellDisplay(cell("B43")) !== "Rút nợ quay vòng" ||
+        !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+        !amounts.every(c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+          Number.isFinite(Number(c[3])))) return "";
+    return "Net financing cash flow (draws less principal repayments) · Jun-27 forecast · VND millions";
+  }
   if (row === "42" && label === "Hạn mức còn có thể rút" &&
       cellDisplay(sheet.map.get(column+"8")) === "Dự phóng" &&
       data[1] === "n" && data[2] === 200 && data[3] != null && String(data[3]).trim() !== "" &&

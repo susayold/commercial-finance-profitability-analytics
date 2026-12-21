@@ -327,6 +327,42 @@ for (const [name,ref,index,value,expected] of [
 console.log('PASS: unlike monthly COGS, the exact forecast/budget stock cost source is VND per modeled sales unit; no-cache, unsupported precision and changed source withhold the cue.');
 
 
+// A cash-floor draw can exceed net financing cash flow.
+const bridge = read('index.html').match(/<p\b[^>]*\bid=["']june-financing-bridge["'][^>]*>([\s\S]*?)<\/p>/i)?.[1];
+assert.ok(bridge, 'Missing saved Base June financing bridge');
+assert.match(bridge,/href="workbook\.html\?sheet=Finance&amp;cell=I43">4\.35 revolver draw/);
+assert.match(bridge,/href="workbook\.html\?sheet=Finance&amp;cell=I27">Net financing cash flow/);
+assert.match(bridge,/7\.65 after term principal[\s\S]+was \+2\.85 \(4\.35 draw less 1\.50 term principal\)/);
+const cffCue = 'Net financing cash flow (draws less principal repayments) · Jun-27 forecast · VND millions';
+assertContext('Finance','I27',cffCue);
+assert.equal(el('raw').textContent,'2.8475774215053775');
+assert.equal(el('formula').textContent,'=I43-I39-I40');
+assertContext('Finance','I43','Rút nợ quay vòng · Jun-27');
+assert.equal(el('raw').textContent,'4.3475774215053775');
+assertContext('Finance','J27','');
+assert.equal(el('raw').textContent,'-1.5');
+assertContext('Finance','J43','Rút nợ quay vòng · Jul-27');
+assert.equal(el('raw').textContent,'0');
+assertContext('Finance','J71','');
+assert.equal(el('raw').textContent,'4.3475774215053775');
+assertContext('Finance','F27',''); // closed simulated actual, not the June forecast
+for (const [name,ref,index,value] of [
+  ['Finance','I27',3,null], ['Finance','I27',3,'Infinity'],
+  ['Finance','I27',4,'I43'], ['Finance','I39',3,null],
+  ['Finance','B39',3,'Different repayment basis'],
+  ['Finance','I8',3,'Actual mô phỏng'], ['Control','C6',3,'6'],
+  ['Start Here','B14',3,'Different units'],
+]) {
+  const c = receiptCell(name,ref), old = c[index];
+  try {
+    c[index] = value; direct('Finance!I27');
+    assert.equal(el('evidence-context').textContent,'');
+    if(ref==='I27' && value === null) assert.equal(el('raw').textContent,'(none)');
+  } finally { c[index] = old; }
+}
+console.log('PASS: saved June cash bridge cites gross draw and net financing separately; later months, actual period, and missing source do not inherit its caption.');
+
+
 // The saved Finance row 42 is before a draw, not remaining capacity at closing.
 const forecastCapacity = month => 'Forecast revolver capacity before draw (not month-end headroom) · '+month+' · VND millions';
 assertContext('Finance','I42',forecastCapacity('Jun-27'));
