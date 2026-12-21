@@ -207,13 +207,38 @@ function archivedP03Matches() {
 }
 function pricingScreen(p: (typeof data.pricing)[number]) { if (p.contributionDelta <= 0) return ['REJECT', 'Modeled incremental contribution is not positive.'] as const; if (p.channel === 'Marketplace' && p.volumeChange < -marketplacePricingPolicy.volumeLossCapPct) return ['HOLD', `REC-03: modeled Marketplace volume loss exceeds ${marketplacePricingPolicy.volumeLossCapPct}%.`] as const; return ['REVIEW', 'Verify channel margin and volume guardrails before approval.'] as const; }
 function Pricing() { return <div className="comm3-pricing"><div className="comm3-table"><table><thead><tr><th>Test</th><th>Channel</th><th>Price Δ</th><th>Volume Δ</th><th>Elasticity</th><th scope="col">Contribution Δ (VND m)</th><th scope="col">Price Δ crossover</th><th>Decision screen</th></tr></thead><tbody>{data.pricing.map((p) => { const [status, reason] = pricingScreen(p); return <tr key={p.id}><th>{p.id}</th><td>{p.channel}</td><td className={p.priceChange >= 0 ? 'positive' : 'negative'}>{signed(p.priceChange)}%</td><td>{signed(p.volumeChange)}%</td><td>{f(p.elasticity, 1)}</td><td className={p.contributionDelta < 0 ? 'negative' : 'positive'}>{signed(p.contributionDelta * 1000).replace(/^-/, "−")}</td><td>{f(p.breakEven)}%</td><td><b className={status === 'REVIEW' ? undefined : 'fail'} title={reason}>{status}</b></td></tr>; })}</tbody></table><p className="comm3-note">The crossover is the other price change (besides 0%) where modeled total contribution matches its baseline, assuming a linear volume response and unchanged unit cost; it is not a price recommendation.</p>{archivedP03Matches() && <p className="comm3-note" data-pricing-case="P03"><b>Why a smaller P03 price rise still does not clear the screen.</b> In the <a href="https://github.com/susayold/commercial-finance-profitability-analytics/blob/e5535079614498cdc61d329b14afc27f9e0054bd/data/pricing_simulator_synthetic.csv?plain=1#L4" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>archived simulation</a>, with linear volume response and unchanged unit cost, the 3% volume-loss cap limits price to VND 73,200 (about +1.67%) and simple pre-fee margin to 13.93%. A 25% simple margin would need VND 84,000 and imply −30% volume. This sensitivity is not an official fee-inclusive margin test, observed demand, or a price recommendation.</p>}</div><div className="comm3-callout"><Target size={17} /> REC-03 Marketplace pricing requires net CM ≥{marketplacePricingPolicy.netCmHurdlePct}% and volume loss ≤{marketplacePricingPolicy.volumeLossCapPct}%. Check net CM on the approved channel cost basis; the simplified contribution test alone does not establish the fee-inclusive margin or approve a price change.</div></div> }
+// Modeled REC-01 funding floor (Management Recommendation Register, 2026-08-30).
+// Unlike the channel economics diagnostic, it is not set by dim_channel.CMHurdle.
+const rec01FundingCmFloor = 25;
 function allocationEvidence() {
   const held = data.budget.flatMap(proposal => {
-    const channel = data.channels.find(row => row.channel === proposal.channel);
-    if (!channel || !(proposal.delta > 0) || channelMarginCheck(channel) !== 'fail') return [];
-    return [`${channel.channel}: proposed VND ${f(proposal.delta * 1000, 0)}m increase at ${pct(proposal.marginalRoi)} modeled marginal ROI, but ${rate(channel.cm)} CM is below its ${rate(channel.hurdle, Number.isInteger(channel.hurdle) ? 0 : 2)} hurdle.`];
+    if (!Number.isFinite(proposal.delta) || proposal.delta <= 0) return [];
+    const matches = data.channels.filter(row => row.channel === proposal.channel);
+    const proposed = `${proposal.channel}: proposed VND ${f(proposal.delta * 1000, 0)}m increase`;
+    const channel = matches[0];
+    if (matches.length !== 1 || !channel || channel.netRevenue <= 0 ||
+        ![channel.netRevenue, channel.contribution, channel.cogs, channel.channelFee,
+          channel.tradeSpend, channel.variableFulfilment, channel.cm, channel.hurdle].every(Number.isFinite) ||
+        Math.abs(channel.netRevenue - channel.cogs - channel.channelFee - channel.tradeSpend -
+          channel.variableFulfilment - channel.contribution) >= 1e-9 ||
+        Math.abs(channel.cm - channel.contribution / channel.netRevenue * 100) >= 1e-8) {
+      return [`${proposed}: verify the channel contribution margin and its basis before release.`];
+    }
+    const fundingBelow = channel.cm < rec01FundingCmFloor;
+    const channelBelow = channelMarginCheck(channel) === 'fail';
+    if (!fundingBelow && !channelBelow) return [];
+    const diagnostic = rate(channel.hurdle, Number.isInteger(channel.hurdle) ? 0 : 2);
+    const applicable = [
+      ...(fundingBelow ? [`the ${rec01FundingCmFloor}% REC-01 funding floor`] : []),
+      ...(channelBelow && channel.hurdle !== rec01FundingCmFloor ? [`its ${diagnostic} modeled channel hurdle`] : []),
+    ].join(' and ');
+    const threshold = fundingBelow ? rec01FundingCmFloor : channel.hurdle;
+    const margin = rate(channel.cm) === rate(threshold) ? `<${rate(threshold)}` : rate(channel.cm);
+    const marginal = Number.isFinite(proposal.marginalRoi) ? ` at ${pct(proposal.marginalRoi)} modeled marginal ROI` : '';
+    const separate = fundingBelow && !channelBelow ? ` The separate ${diagnostic} channel screen is met.` : '';
+    return [`${proposed}${marginal}, but ${margin} CM is below ${applicable}.${separate}`];
   });
-  return held.length ? `${held.join(' ')} Hold the flagged ${held.length === 1 ? 'increase' : 'increases'} pending review.`
+  return held.length ? `${held.join(' ')} Hold the flagged ${held.length === 1 ? 'increase' : 'increases'} pending review. Verify event-level promotion ROI separately.`
     : 'Confirm both commercial gates before moving funds; this allocation is not an approval.';
 }
 function Budget() {
