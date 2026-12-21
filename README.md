@@ -1,5 +1,7 @@
 # Commercial Finance & FP&A Portfolio
 
+**[VietNova 2.0 | 25 modules and a five-year capital plan](extensions/strategic-planning/README.md)** · [Excel + Power BI](extensions/strategic-planning/Strategy-review.zip)
+
 **[VietNova | Integrated FP&A - Excel auto-sync and 15 Power BI pages with KPI trends](extensions/integrated-planning/README.md)**
 
 **[FP&A • VietNova — Excel, Power BI & analysis](extensions/commercial-review/README.md)**

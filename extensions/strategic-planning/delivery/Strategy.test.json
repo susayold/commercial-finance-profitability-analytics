@@ -1,0 +1,68 @@
+{
+  "excel": "Desktop",
+  "checks": {
+    "Outlook!B29": 0,
+    "Outlook!B38": 0,
+    "Outlook!C29": 0,
+    "Outlook!C38": 0,
+    "Outlook!D29": 0,
+    "Outlook!D38": 0,
+    "Outlook!E29": 0,
+    "Outlook!E38": 0,
+    "Outlook!F29": 0,
+    "Outlook!F38": 0,
+    "Outlook!G29": 0,
+    "Outlook!G38": 0,
+    "Bridge!B16": 0
+  },
+  "perturbations": [
+    {
+      "input": "Drivers!B4",
+      "original": "BASE",
+      "shock": "DOWNSIDE",
+      "output": "Outlook!G5",
+      "before": 130577.56305035269,
+      "after": 106060.3013160465
+    },
+    {
+      "input": "Channels!F6",
+      "original": 0.06,
+      "shock": 0.19,
+      "output": "Outlook!G5",
+      "before": 130577.56305035269,
+      "after": 134561.59788358997
+    },
+    {
+      "input": "Packages!E5",
+      "original": 1.0,
+      "shock": 0,
+      "output": "Outlook!D11",
+      "before": 4891.6935068010325,
+      "after": 5204.404258583432
+    },
+    {
+      "input": "Growth!B16",
+      "original": 55.0,
+      "shock": 80,
+      "output": "Outlook!D18",
+      "before": 3939.5598631862795,
+      "after": -3185.1147452327605
+    },
+    {
+      "input": "Policy!B5",
+      "original": 0.155,
+      "shock": 0.22,
+      "output": "Appraisal!C5",
+      "before": 88.57104058530786,
+      "after": -193.147958977057
+    },
+    {
+      "input": "Centres!I5",
+      "original": 0.18,
+      "shock": 0.3,
+      "output": "Outlook!D11",
+      "before": 4891.6935068010325,
+      "after": 4715.733681473522
+    }
+  ]
+}

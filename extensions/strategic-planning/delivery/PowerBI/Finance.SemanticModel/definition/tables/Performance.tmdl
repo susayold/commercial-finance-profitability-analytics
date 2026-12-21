@@ -1,0 +1,73 @@
+table Performance
+
+	measure 'Capital invested' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'NOPAT' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'ROIC' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C03])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'ROE' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C04])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Cash to firm' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Spread' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C06])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Discounted cash' = MAXX(TOPN(1,'Performance','Performance'[Year],DESC),'Performance'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Year
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Year
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	partition Performance = m
+		mode: import
+		source =
+				#table(type table [Year = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number], {
+					{"FY2027", 28591.235003005625913, 2108.223206537925762, 0.076870344087034, 0.084173009073237, -222.841317251124565, -0.046839655912966, -198.308564710756826},
+					{"FY2028", 29165.700883624089329, 2816.751843463424393, 0.097538132874375, 0.102441654851137, 2242.285962844962341, -0.026171867125625, 1775.752794311289563},
+					{"FY2029", 31486.149564101073338, 3406.496901831279956, 0.112329529163081, 0.119781299766637, 1086.048221354296402, -0.011380470836919, 765.396323060416876},
+					{"FY2030", 33980.111244077503216, 4054.266238291671471, 0.123858188576586, 0.133573245489396, 1560.304558315241593, 0.000148188576586, 978.571119752976188},
+					{"FY2031", 36659.931629355276527, 4765.164498213822299, 0.134913975257678, 0.143634364985099, 2085.344112936050806, 0.011203975257678, 1163.875434427265645}
+				})

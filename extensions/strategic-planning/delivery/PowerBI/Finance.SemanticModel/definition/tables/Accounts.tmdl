@@ -1,0 +1,86 @@
+table Accounts
+
+	measure 'Account sales' = SUM('Accounts'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account profit' = SUM('Accounts'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account margin' = DIVIDE(SUM('Accounts'[C02]),SUM('Accounts'[C01]),0)
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Account gap' = SUM('Accounts'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account cost' = SUM('Accounts'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account fees' = SUM('Accounts'[C06])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account trade' = SUM('Accounts'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Account delivery' = SUM('Accounts'[C08])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Segment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Segment
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	column C08
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C08
+
+	partition Accounts = m
+		mode: import
+		source =
+				#table(type table [Segment = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number, C08 = number], {
+					{"01  Alpha Mart", 7912.290999999999258, 1774.711579619998702, 0.224298067351163, -203.361170380001113, 5292.874060069999359, 483.842716400000029, 261.614501910000001, 99.248141999999987},
+					{"02  Beta Retail", 7761.361999999999171, 1672.340744189998986, 0.215470009540851, -267.999755810000806, 5264.252347139999983, 471.205758990000049, 256.380801680000047, 97.182348000000005},
+					{"03  Gamma Foods", 7723.70299999999952, 1603.624364599999353, 0.207623773803835, -327.301385400000527, 5298.253525250000166, 469.225555890000066, 256.397570260000009, 96.201983999999996},
+					{"04  Delta Online", 7699.680000000000291, 1591.536225169998033, 0.206701606452476, -333.383774830002039, 5291.3077752900017, 467.590084190000027, 253.693167349999982, 95.552747999999994},
+					{"05  Epsilon Club", 7962.802999999998974, 1722.791961660000197, 0.216354964660058, -267.908788339999546, 5387.084545499999876, 481.700171749999981, 272.461737089999929, 98.764584000000013},
+					{"06  Zeta Wholesale", 8419.185999999999694, 1978.565218550000282, 0.235006711878084, -126.231281449999642, 5539.990663239999776, 502.005123459999993, 294.628404750000016, 103.996589999999998},
+					{"07  Eta Super", 8435.342999999998938, 2027.825034269999378, 0.240396274848575, -81.010715730000356, 5495.504949909999596, 514.265390040000057, 293.687201780000009, 104.060423999999998},
+					{"08  Theta Cafe", 8132.244000000000597, 1917.565740120001465, 0.235797860974167, -115.495259879998684, 5319.146737369999755, 514.749682489999941, 278.846850019999977, 101.934989999999999},
+					{"09  Iota Grocer", 8064.82300000000123, 1901.947793340001226, 0.235832552473873, -114.257956659999081, 5289.949484499999926, 497.613787049999985, 273.422779109999965, 101.889156000000014},
+					{"10  Kappa Direct", 7999.046000000000276, 1865.608677410001292, 0.233228897222244, -134.152822589998777, 5282.062654769999426, 484.242264750000004, 266.46448107000009, 100.667922000000019}
+				})

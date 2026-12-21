@@ -1,0 +1,106 @@
+table Annual
+
+	measure 'Revenue' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'EBITDA' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Net income' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Free cash' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Debt' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Capacity left' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C06])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'CFO' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'EBITDA margin' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C08])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Cash buffer' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C09])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Gross profit' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C10])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Capital tied up' = MAXX(TOPN(1,'Annual','Annual'[Year],DESC),'Annual'[C11])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Year
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Year
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	column C08
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C08
+
+	column C09
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C09
+
+	column C10
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C10
+
+	column C11
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C11
+
+	partition Annual = m
+		mode: import
+		source =
+				#table(type table [Year = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number, C08 = number, C09 = number, C10 = number, C11 = number], {
+					{"FY2026", 86867.894153482324327, 3542.740189518744046, 1512.733482441811475, -1820.43718091476876, 8090.437180914770579, 2537.783387641462468, 399.56281908523124, 0.040783078996473, 0.000000000002274, 28361.375581696447625, 15646.810991218515483},
+					{"FY2027", 95278.509693484564195, 3935.690975572534626, 1689.739755269743682, -751.324768519304143, 9011.761949434068811, 2795.310977283534157, 1468.675231480695857, 0.041307226448376, -0.000000000002956, 30703.225598474840808, 17168.28748240769346},
+					{"FY2028", 104020.249282917910023, 4891.693506801032527, 2225.580259580549409, 1651.114378962085539, 8311.761949434068811, 6363.318570969029679, 3939.559863186279472, 0.047026358238158, 617.277340025000058, 34014.621515514154453, 16825.061581273716001},
+					{"FY2029", 112253.701422167825513, 5738.997843571144585, 2861.24531794840459, 540.796637471419672, 7611.761949434068811, 9605.231581279364036, 3010.378068759111557, 0.051125243719026, 28.887179804159132, 36706.960365048871608, 18156.805546745054016},
+					{"FY2030", 121091.359600905576372, 6667.35407994731213, 3554.934654408796632, 1060.972974432368119, 7055.141993358861328, 12946.920246483074152, 3724.982885652290861, 0.055060527042736, 0, 39596.874589496117551, 19586.27859758428167},
+					{"FY2031", 130577.563050352691789, 7683.715540346463968, 4302.347183449480326, 1622.526798171706105, 6355.141993358861328, 16696.004627680529666, 4495.233185279465033, 0.058844072142651, 277.174720654284101, 42698.863117465327377, 21120.652513333483512}
+				})

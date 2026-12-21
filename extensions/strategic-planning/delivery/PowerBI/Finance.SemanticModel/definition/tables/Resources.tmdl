@@ -1,0 +1,89 @@
+table Resources
+
+	measure 'Base FTE' = SUM('Resources'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Plan FTE' = SUM('Resources'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Payroll' = SUM('Resources'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Future pay' = SUM('Resources'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'People variance' = SUM('Resources'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Other variance' = SUM('Resources'[C06])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Budget pay' = SUM('Resources'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Budget other' = SUM('Resources'[C08])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Other expense' = SUM('Resources'[C09])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column FunctionName
+		dataType: string
+		summarizeBy: none
+		sourceColumn: FunctionName
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	column C08
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C08
+
+	column C09
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C09
+
+	partition Resources = m
+		mode: import
+		source =
+				#table(type table [FunctionName = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number, C08 = number, C09 = number], {
+					{"01  Finance", 9.541666666666666, 10, 1399.125, 1730.271615720524096, 41.973750001617191, 9.937841688382832, 1441.098750001617191, 341.199231288382862, 331.26138960000003},
+					{"02  Marketing", 15.541666666666666, 17, 2495.615000000000236, 3221.149827345844642, 74.868449999999484, 11.65086948000021, 2570.483449999999721, 400.013185480000175, 388.362315999999964},
+					{"03  Operations", 29.541666666666668, 32, 3918.275000000000091, 5008.318104372355265, 117.548249994301841, 6.214632215698828, 4035.823249994301932, 213.369039415698808, 207.15440719999998},
+					{"04  Sales", 21.541666666666668, 23, 2857.315000000000055, 3599.885296711797764, 85.719449998584878, 35.407597271415398, 2943.034449998584932, 1215.660839671415488, 1180.25324240000009},
+					{"05  Technology", 11.541666666666666, 12, 1531.115000000000009, 1878.462532851985543, 45.933449996476384, 6.211115063523494, 1577.048449996476393, 213.248283863523511, 207.037168800000018}
+				})

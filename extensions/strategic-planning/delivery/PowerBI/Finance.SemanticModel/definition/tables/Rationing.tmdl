@@ -1,0 +1,68 @@
+table Rationing
+
+	measure 'Spend' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Portfolio NPV' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Room' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Factory' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Warehouse' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Direct channel' = MAXX(TOPN(1,'Rationing','Rationing'[OptionName],ASC),'Rationing'[C06])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column OptionName
+		dataType: string
+		summarizeBy: none
+		sourceColumn: OptionName
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	partition Rationing = m
+		mode: import
+		source =
+				#table(type table [OptionName = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number], {
+					{"01  Hold", 0, 0, 3600, 0, 0, 0},
+					{"02  Factory", 2600, 88.571040585307856, 1000, 1, 0, 0},
+					{"03  Warehouse", 1800, 143.28357524188641, 1800, 0, 1, 0},
+					{"04  Factory + Warehouse", 4400, 231.854615827194266, -800, 1, 1, 0},
+					{"05  D2C", 1300, 84.609785152800214, 2300, 0, 0, 1},
+					{"06  Factory + D2C", 3900, 173.180825738108069, -300, 1, 0, 1},
+					{"07  Warehouse + D2C", 3100, 227.893360394686624, 500, 0, 1, 1},
+					{"08  Factory + Warehouse + D2C", 5700, 316.46440097999448, -2100, 1, 1, 1}
+				})

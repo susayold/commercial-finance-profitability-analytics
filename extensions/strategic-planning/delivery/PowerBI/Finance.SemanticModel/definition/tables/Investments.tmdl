@@ -1,0 +1,71 @@
+table Investments
+
+	measure 'Capital' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'NPV' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'IRR' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C03])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'MIRR' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C04])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'PI' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Required share' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C06])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Annual floor' = MAXX(TOPN(1,'Investments','Investments'[Investment],ASC),'Investments'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Investment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Investment
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	partition Investments = m
+		mode: import
+		source =
+				#table(type table [Investment = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number], {
+					{"01  Factory", 2600, 88.571040585307856, 0.136228596243605, 0.114089121755924, 1.034065784840503, 0.967056462615908, 727.906013728967196},
+					{"02  Warehouse", 1800, 143.28357524188641, 0.153159792545843, 0.123314791788596, 1.079601986245492, 0.926267284369935, 503.934932581592705},
+					{"03  D2C", 1300, 84.609785152800214, 0.14546039761572, 0.123082714437044, 1.065084450117539, 0.93889268582378, 363.953006864483598}
+				})
