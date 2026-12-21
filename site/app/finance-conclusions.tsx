@@ -441,7 +441,7 @@ const reports = {
       [
         "Stress outcome",
         "December headroom −VND 0.740bn",
-        `Downside ending cash is VND 0.460bn against the VND 1.2bn stress minimum; the first modeled breach occurs in October 2026. ${downsideCashDriverReadout()} Do not assume the modeled revolver is a real approved facility.`
+        `December 2026 Downside ending cash is VND 0.460bn against that month's modeled floor of VND 1.2bn; the first modeled breach occurs in October 2026. ${downsideCashDriverReadout()} Do not assume the modeled revolver is a real approved facility.`
       ]
     ],
     "actions": [
@@ -458,7 +458,7 @@ const reports = {
       [
         "Treasury / CFO",
         "Start contingency review before the minimum-cash breach.",
-        "Stress minimum cash VND 1.2bn; negative headroom triggers escalation; confirm facility terms before funding assumptions."
+        "Compare cash with the modeled floor for the same scenario and month. Escalate negative headroom; confirm facility terms before assuming funding."
       ]
     ],
     "note": "This 12-SKU cash snapshot and FY2026 stress model differ from the 36-SKU costing exercise and the separate VND 8.0bn long-range planning guardrail."
