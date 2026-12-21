@@ -98,14 +98,32 @@ if (mode) {
     const magnitude = cents < 0n ? -cents : cents;
     return (cents < 0n ? -1 : 1) * Number((magnitude + 50_000_000n) / 100_000_000n) / 1000;
   };
-  const ar = closingTotal('fact_ar_snapshot.csv', 'CustomerKey', 'ClosingARVND');
+  // The December Page 7 AR aging and the Page 10 drill-in use the same
+  // synthetic owner snapshot. Allocations come from build_powerbi_final_v1.py,
+  // not invoice due dates: 55%, 25%, 20%, each rounded to cents by the builder.
+  let ar = 0n, ar61Plus = 0n;
+  const arShares = [['Aging0_30VND', 55n], ['Aging31_60VND', 25n], ['Aging61PlusVND', 20n]];
+  for (const row of readCsv('fact_ar_snapshot.csv').filter(row => row.MonthStart === '2025-12-01')) {
+    const closing = unsignedCents(row.ClosingARVND);
+    if (closing === null) throw new Error(`Page 7 Dec-2025 modeled AR aging: invalid ClosingARVND for ${row.CustomerKey}`);
+    ar += closing;
+    for (const [field, share] of arShares) {
+      const amount = unsignedCents(row[field]);
+      // Compare cents × 100 as integers, allowing exactly half a cent of
+      // independent rounding (either direction) per source bucket.
+      if (amount === null || amount * 100n - closing * share > 50n || closing * share - amount * 100n > 50n) {
+        throw new Error(`Page 7 Dec-2025 modeled AR aging: ${row.CustomerKey}/${field} does not match the synthetic allocation`);
+      }
+      if (field === 'Aging61PlusVND') ar61Plus += amount;
+    }
+  }
   const ap = closingTotal('fact_ap_snapshot.csv', 'SupplierKey', 'ClosingAPVND');
-  for (const [field, raw] of [['arBn', ar], ['apBn', ap], ['operatingWcBn', ar + total - ap]]) {
+  for (const [field, raw] of [['arBn', ar], ['ar61PlusBn', ar61Plus], ['apBn', ap], ['operatingWcBn', ar + total - ap]]) {
     if (page7[field] !== roundBn(raw)) {
       console.error(`Page 7 Dec-2025 working capital: ${field} must be ${roundBn(raw)} VND bn from the simulated closing source`);
       process.exit(1);
     }
   }
-  console.log('PASS: Page 7 Dec closing reconciliation to simulated AR, inventory and AP');
+  console.log('PASS: Page 7 Dec closing reconciliation to simulated AR, modeled AR 61+, inventory and AP');
 }
 console.log('PASS: working-capital proxy semantics and CCC formula; 12 modeled source months and Dec inventory reconciliation');
