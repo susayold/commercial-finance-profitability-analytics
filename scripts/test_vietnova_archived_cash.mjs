@@ -17,6 +17,7 @@ const tb = 'data/accounting/trial_balance_monthly.csv';
 const is = 'data/financial_statements/monthly_income_statement.csv';
 const salesSource = 'data/operating_inputs/sales_fact.csv';
 const feesSource = 'data/operating_inputs/commercial_costs.csv';
+const opexSource = 'data/finance_model/final_v1/fact_opex_headcount.csv';
 const assetSource = 'data/finance_model/final_v1/fact_capex.csv';
 const originals = new Map([
   ...statements.map(name => `data/financial_statements/${name}.csv`),
@@ -25,7 +26,7 @@ const originals = new Map([
   'data/operating_inputs/receivables.csv',
   'data/operating_inputs/payables.csv',
   'data/operating_inputs/inventory.csv',
-  assetSource, salesSource, feesSource,
+  assetSource, salesSource, feesSource, opexSource,
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
 function change(source, period, updates, account, keyField = 'account') {
@@ -240,5 +241,52 @@ check('the established one-VND archive tolerance accepts an exactly one-VND publ
 check('a difference just above one VND is not permitted', [
   december(is, { cogs_vnd: '603520332.01' }),
 ], 1, /FAIL archived_income_cost_source [^\n]*2025-12\/cogs_vnd vs source/);
+
+
+// The modeled 1% example is approved in the rehearsal but was not posted to the base exports.
+const illustrative = originals.get('data/accounting/journal_adjustments.csv');
+assert.match(illustrative, /^RECLASS-2025-12,2025-12,1,6000,285352\.5,0,reclass,/m);
+assert.match(illustrative, /^RECLASS-2025-12,2025-12,2,5200,0,285352\.5,reclass,/m);
+check('illustrative balanced journal remains unposted in the archived P&L and TB basis', [],
+  0, /PASS journal_double_entry[^]*PASS archived_income_trade_opex_source/);
+for (const delta of [5_000_000, -5_000_000]) {
+  const tbTradeOpex = change(change(originals.get(tb), '2025-12', { debit_vnd: add(delta) }, '5200'),
+    '2025-12', { debit_vnd: add(-delta) }, '6000');
+  check(`December trade/OPEX reclass ${delta} VND changes contribution and project EBITDA but not PAT`, [
+    december(is, { trade_spend_vnd: add(delta), commercial_variable_costs_vnd: add(delta),
+      contribution_profit_vnd: add(-delta), controllable_opex_vnd: add(-delta),
+      ebitda_project_proxy_vnd: add(delta) }),
+    [tb, tbTradeOpex],
+  ], 1, /PASS archived_income_cost_bridge[^\n]*\nFAIL archived_income_trade_opex_source [^\n]*2025-12\/trade_spend_vnd vs source[^\n]*2025-12\/TB 5200 vs source[^\n]*2025-12\/controllable_opex_vnd vs source[^\n]*2025-12\/TB 6000 vs source/);
+}
+function changeCostDriver(file, monthField, month, field, update, old) {
+  const lines = originals.get(file).split(/\r?\n/);
+  const headers = lines[0].split(','), m = headers.indexOf(monthField), c = headers.indexOf(field);
+  assert.ok(m >= 0 && c >= 0);
+  const i = lines.findIndex(line => {
+    const row = line.split(',');
+    return row[m] === month && (old === undefined || row[c] === old);
+  });
+  assert.ok(i > 0);
+  const row = lines[i].split(',');
+  row[c] = update;
+  lines[i] = row.join(',');
+  return [file, lines.join('\n')];
+}
+check('explicit numeric zero trade rebate remains valid', [
+  changeCostDriver(feesSource, 'month', '2025-12-01', 'rebate', '0.00', '0'),
+], 0, /PASS archived_income_trade_opex_source/);
+check('missing trade rebate is not the same as a documented zero', [
+  changeCostDriver(feesSource, 'month', '2025-12-01', 'rebate', '', '0'),
+], 1, /FAIL archived_income_trade_opex_source [^\n]*commercial_costs.csv 2025-12-01[^\n]*missing or invalid signed VND: rebate/);
+check('non-numeric VN cost-center OPEX is held', [
+  changeCostDriver(opexSource, 'Period', '2025-12', 'OPEXActualVND', 'not-an-amount'),
+], 1, /FAIL archived_income_trade_opex_source [^\n]*fact_opex_headcount.csv 2025-12[^\n]*missing or invalid signed VND: OPEXActualVND/);
+check('true 1 VND trade-spend round allowance still passes', [
+  december(is, { trade_spend_vnd: '28535251.00' }),
+], 0, /PASS archived_income_trade_opex_source/);
+check('1.01 VND trade-spend difference is held', [
+  december(is, { trade_spend_vnd: '28535251.01' }),
+], 1, /FAIL archived_income_trade_opex_source [^\n]*2025-12\/trade_spend_vnd vs source/);
 
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

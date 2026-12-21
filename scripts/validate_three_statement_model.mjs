@@ -111,17 +111,19 @@ add('trial_balance_raw_balance', rawTbGrainOk && !tbBalanceIssues.length,
 /* The archived synthetic P&L maps sales_fact COGS above gross profit and
  * commission, payment fees, listing fees and freight into separate channel fees.
  * A balanced TB and unchanged PAT cannot show an erroneous cost reclassification. */
-function archivedOperatingCost(filename, fields, keyFields) {
+function archivedOperatingCost(filename, fields, keyFields, headcountPlan = false) {
   const totals = new Map(), keys = new Set(), issues = new Set();
-  const file = path.join(ROOT, 'data', 'operating_inputs', filename);
+  const folder = headcountPlan ? ['finance_model', 'final_v1'] : ['operating_inputs'];
+  const file = path.join(ROOT, 'data', ...folder, filename);
   if (!fs.existsSync(file)) return { totals, issues: new Set([`${filename} is missing`]) };
   for (const row of readCsv(file)) {
-    const period = row.month?.slice(0, 7);
+    const month = headcountPlan ? row.Period : row.month;
+    const period = month?.slice(0, 7);
     const parts = keyFields.map(field => row[field]);
     const key = JSON.stringify(parts);
-    const context = `${filename} ${row.month || 'blank month'}/${parts.join('/')}`;
-    if (!tbByMonth.has(period) || row.month !== `${period}-01` ||
-        parts.some(part => !part || part.trim() !== part)) {
+    const context = `${filename} ${month || 'blank month'}/${parts.join('/')}`;
+    if (!tbByMonth.has(period) || month !== (headcountPlan ? period : `${period}-01`) ||
+        (headcountPlan && row.CompanyKey !== 'VN') || parts.some(part => !part || part.trim() !== part)) {
       issues.add(`${context} (invalid month or source key)`); continue;
     }
     if (keys.has(key)) { issues.add(`${context} (duplicate source key)`); continue; }
@@ -140,17 +142,22 @@ const costDrivers = [
   [archivedOperatingCost('commercial_costs.csv', ['commission', 'payment_fee', 'listing_fee', 'freight'],
     ['month', 'channel_id', 'sku_id', 'cost_version']), 'channel_fee_vnd', '5100'],
 ];
-const costSourceIssues = costDrivers.flatMap(([source]) => [...source.issues]);
-if (rawTbGrainOk) for (const row of income) for (const [source, field, account] of costDrivers) {
-  const expected = source.totals.get(row.period) ?? null;
-  const [debit, credit] = tbByMonth.get(row.period).get(account) ?? [null, null];
-  const posted = debit === null || credit === null ? null : debit - credit;
-  if (!cashNear(cents(row[field]), expected)) costSourceIssues.push(`${row.period}/${field} vs source`);
-  if (!cashNear(posted, expected)) costSourceIssues.push(`${row.period}/TB ${account} vs source`);
+function operatingCostSourceIssues(drivers) {
+  const issues = drivers.flatMap(([source]) => [...source.issues]);
+  if (!rawTbGrainOk) return [...issues, 'raw TB grain not established'];
+  for (const row of income) for (const [source, field, account] of drivers) {
+    const expected = source.totals.get(row.period) ?? null;
+    const [debit, credit] = tbByMonth.get(row.period).get(account) ?? [null, null];
+    const posted = debit === null || credit === null ? null : debit - credit;
+    if (!cashNear(cents(row[field]), expected)) issues.push(`${row.period}/${field} vs source`);
+    if (!cashNear(posted, expected)) issues.push(`${row.period}/TB ${account} vs source`);
+  }
+  return issues;
 }
+const costSourceIssues = operatingCostSourceIssues(costDrivers);
 add('archived_income_cost_source', rawTbGrainOk && !costSourceIssues.length,
   cashDetail('archived synthetic COGS 5000 and channel fees 5100 vs same-month inputs, within 1 VND',
-    [...costSourceIssues, ...(!rawTbGrainOk ? ['raw TB grain not established'] : [])]));
+    costSourceIssues));
 
 const profitIssues = [];
 if (cashGrainOk) for (const row of income) {
@@ -170,6 +177,20 @@ if (cashGrainOk) for (const row of income) {
 }
 add('archived_income_cost_bridge', cashGrainOk && !profitIssues.length,
   cashDetail('archived GP, variable costs, contribution and separate EBITDA proxy bases rebuilt from P&L components, within 1 VND', profitIssues));
+
+// Tie the archived BASE export before illustrative, unposted reclass journals.
+// Trade support is sourced from commercial costs, not the separate VN
+// headcount-plan OPEX ledger. A reclassification can alter contribution and
+// project EBITDA while statement EBITDA and PAT stay fixed.
+const tradeOpexSourceIssues = operatingCostSourceIssues([
+  [archivedOperatingCost('commercial_costs.csv', ['trade_spend', 'rebate', 'writeoff'],
+    ['month', 'channel_id', 'sku_id', 'cost_version']), 'trade_spend_vnd', '5200'],
+  [archivedOperatingCost('fact_opex_headcount.csv', ['OPEXActualVND'],
+    ['Period', 'CompanyKey', 'CostCenterKey'], true), 'controllable_opex_vnd', '6000'],
+]);
+add('archived_income_trade_opex_source', rawTbGrainOk && !tradeOpexSourceIssues.length,
+  cashDetail('archived synthetic pre-journal trade spend 5200 and VN headcount OPEX 6000 vs separate same-month inputs, within 1 VND',
+    tradeOpexSourceIssues));
 add('cash_tie_controls', cashGrainOk && !failedTies.length,
   cashDetail('raw opening and closing cash flow tie to balance sheet within 1 VND', failedTies));
 add('cash_movement_controls', cashGrainOk && !failedMovement.length,
