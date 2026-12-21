@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 'use client';
 import ManagementConclusion from './finance-conclusions';
+import { buildCustomerPriority, priorityEligible } from '../lib/page4-priority.mjs';
 import customerSchedule from '../../data/customer_profitability_synthetic.csv?raw';
 
 import { useState } from 'react';
@@ -48,7 +49,11 @@ const afterWcMargin = (c: Customer) => Number.isFinite(c.net) && c.net > 0 && Nu
   ? c.after / c.net * 100
   : null;
 const formatAfterWcMargin = (margin: number | null) => margin === null ? 'n/a' : `${margin.toFixed(2)}%`;
-const priorityEligible = (c: Customer) => afterWcMargin(c) !== null && Number.isFinite(c.contribution) && Number.isFinite(c.wc) && Math.abs(c.contribution - c.wc - c.after) <= 0.5;
+const watchlistAmount = (value: number) => {
+  if (value < 0 && Math.abs(value) < 0.001) return 'Below 0 (less than 0.001m in magnitude)';
+  return value < 0 ? `−${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 3 })}`
+    : value.toLocaleString('en-US', { maximumFractionDigits: 3 });
+};
 function weightedAfterWcMargin(rows: Customer[]) {
   if (!rows.length || !rows.every(priorityEligible)) return null;
   const net = rows.reduce((sum, c) => sum + c.net, 0);
@@ -103,8 +108,7 @@ export default function ProfitabilityPageFour() {
   const strategicMargin = weightedAfterWcMargin(strategic);
   const otherCustomerMargin = weightedAfterWcMargin(otherCustomers);
   const strategicExcludingC06Margin = weightedAfterWcMargin(strategicExcludingC06);
-  const priorityRows = customers.filter(priorityEligible).sort((a,b)=>b.after-a.after).slice(0,8);
-  const priorityExceptions = customers.filter(c=>!priorityEligible(c)).map(c=>c.id);
+  const { ranked: priorityRows, watchlist, withheldIds: priorityExceptions } = buildCustomerPriority(customers);
   const c06 = customers.find(c => c.id === 'C06');
   if (!c06) return <section className="cust4-page" aria-label="Customer profitability">
     <p role="status">FY2025 synthetic customer profitability is unavailable. Verify the governed customer schedule before reviewing balances and margins.</p>
@@ -121,7 +125,26 @@ export default function ProfitabilityPageFour() {
       <Section n={5} title="Customer Concentration"><div className="cust4-two-col"><div className="cust4-card"><h3>Top 5 by Gross Sales <small>(VND bn)</small></h3><MiniBars items={topGross.map(c=>({label:`${c.id}  ${c.name}`,value:c.gross/1000}))}/><div className="cust4-share">Top-5 Gross Sales Share <b>{percent(topGrossShare,total.gross,2)}</b></div></div><div className="cust4-card"><h3>Top 5 by After-WC Contribution <small>(VND bn)</small></h3><MiniBars color="#138b68" items={topAfter.map(c=>({label:`${c.id}  ${c.name}`,value:c.after/1000}))}/><div className="cust4-share">Top-5 After-WC Value Share <b>{percent(topAfterShare,total.after,2)}</b></div></div></div></Section>
       <Section n={6} title="Strategic Account Economics"><div className="cust4-card"><div className="cust4-strategic-kpis"><span>Strategic Customers <b>{strategic.length}</b></span><span>Gross Sales <b>{bn(sum(strategic,'gross'))}bn</b></span><span>Net Sales <b>{bn(sum(strategic,'net'))}bn</b></span><span>After-WC Contribution <b>{bn(sum(strategic,'after'))}bn</b></span><span>After-WC Value Share <b>{percent(sum(strategic,'after'),total.after)}</b></span></div><p className="cust4-strategic-list">Strategic customers: <b>{strategic.map(c => c.id).join(', ')}</b></p><div className="cust4-card-note"><ShieldCheck size={16}/> Strategic importance should not exempt account economics from review.</div>{strategic.length === strategicExcludingC06.length + 1 && strategicMargin !== null && otherCustomerMargin !== null && strategicExcludingC06Margin !== null && <p className="cust4-footnote"><b>FY2025 weighted after-WC margin</b> (total after-WC contribution ÷ total net sales): <b>{formatAfterWcMargin(strategicMargin)}</b> across {strategic.length} strategic accounts vs <b>{formatAfterWcMargin(otherCustomerMargin)}</b> across {otherCustomers.length} other accounts. Excluding C06, the {strategicExcludingC06.length} strategic accounts reach <b>{formatAfterWcMargin(strategicExcludingC06Margin)}</b>. This sensitivity does not explain the gap; keep the C06 review account-specific, not a blanket repricing. <a href="https://github.com/susayold/commercial-finance-profitability-analytics/blob/5452961cdc1e5adf075d9bedda4e233f68a97b6c/data/customer_profitability_synthetic.csv?plain=1#L2-L25" style={{textDecoration:'underline'}}>Published baseline source rows</a>.</p>}</div></Section>
       <Section n={7} title="Account Review Case — C06" aside="(VND bn)"><div className="cust4-two-col"><div className="cust4-card"><div className="cust4-waterfall compact">{[['Gross Sales',c06.gross,'start'],['Discounts',-c06.discounts,'down'],['Rebates',-c06.rebates,'down'],['Returns',-c06.returns,'down'],['Net Sales',c06.net,'start'],['COGS',-c06.cogs,'down'],['Delivery',-c06.delivery,'down'],['Support',-c06.support,'down'],['Contribution',c06.contribution,'start']].map(([label,value,tone])=><div key={String(label)} className={`wf-col ${tone}`}><div className="wf-bar" style={{height:`${Math.max(12,Math.abs(Number(value))/c06.gross*100)}px`}}><b>{Number(value)<0?'(':''}{bn(Math.abs(Number(value)))}{Number(value)<0?')':''}</b></div><span>{label}</span></div>)}</div><div className="cust4-c06-metrics"><span>AR Balance <b>{bn(c06.ar)}bn</b></span><span>DSO <b>{fmtDso(c06.dso,2)}</b></span><span>WC Cost <b>{(c06.wc/1000).toFixed(2)}bn</b></span><span>After-WC Contribution <b>{(c06.after/1000).toFixed(2)}bn</b></span><span>After-WC Margin <b>{percent(c06.after,c06.net,2)}</b></span><span>Payment Terms <b>{c06.terms}d</b></span></div></div><div className="cust4-card cust4-review"><div className="cust4-review-badge"><AlertTriangle/> REVIEW TERMS</div><h3>C06 is large in revenue but weak in after-WC value.</h3><p>Review trade terms, service cost and payment terms before protecting incremental volume.</p><div className="cust4-compare"><span>Gross sales share <b>{percent(c06.gross,total.gross)}</b></span><span>After-WC value share <b>{percent(c06.after,total.after)}</b></span></div></div></div></Section>
-      <Section n={8} title="Customer Priority Table"><div className="cust4-card"><table className="cust4-table priority"><thead><tr><th>Customer</th><th>Channel</th><th>Strategic</th><th>Net Sales</th><th>CM</th><th>DSO</th><th>After-WC Margin</th><th>After-WC Contribution</th><th>Review Status</th></tr></thead><tbody>{priorityRows.map(c=><tr key={c.id} className={c.id==='C06'?'risk-row':''}><td><b>{c.id}</b> {c.name}</td><td>{c.channel}</td><td>{c.strategic?'Yes':'—'}</td><td>{bn(c.net)}</td><td>{c.margin.toFixed(2)}%</td><td>{c.dso.toFixed(1)}d</td><td>{formatAfterWcMargin(afterWcMargin(c))}</td><td><b>{bn(c.after)}</b></td><td><span className={`status ${c.id==='C06'?'review':c.after>5000?'protect':'monitor'}`}>{c.id==='C06'?'REVIEW TERMS':c.after>5000?'PROTECT':'MONITOR'}</span></td></tr>)}</tbody></table>{priorityExceptions.length > 0 && <p className="cust4-footnote" role="status">Priority ranking withheld for {priorityExceptions.join(', ')}: verify net sales and the after-working-capital contribution tie.</p>}</div></Section>
+      <Section n={8} title="Top 8 eligible customers by after-WC contribution">
+        <div className="cust4-card">
+          <p className="cust4-footnote">Ranked by contribution after the modeled working-capital charge, not by margin or credit priority. After-WC margin uses the same account’s net sales.</p>
+          <table className="cust4-table priority" aria-label="Top eight eligible accounts by after-WC contribution"><thead><tr><th>Customer</th><th>Channel</th><th>Strategic</th><th>Net Sales<br/><small>VND bn</small></th><th>Pre-WC CM</th><th>DSO</th><th>After-WC Margin</th><th>After-WC Contribution<br/><small>VND bn</small></th><th>Review Status</th></tr></thead><tbody>{priorityRows.map(c=><tr key={c.id} className={c.id==='C06'?'risk-row':''}><td><b>{c.id}</b> {c.name}</td><td>{c.channel}</td><td>{c.strategic?'Yes':'—'}</td><td>{bn(c.net)}</td><td>{c.margin.toFixed(2)}%</td><td>{c.dso.toFixed(1)}d</td><td>{formatAfterWcMargin(afterWcMargin(c))}</td><td><b>{bn(c.after)}</b></td><td><span className={`status ${c.id==='C06'?'review':c.after>5000?'protect':'monitor'}`}>{c.id==='C06'?'REVIEW TERMS':c.after>5000?'PROTECT':'MONITOR'}</span></td></tr>)}</tbody></table>
+          {priorityExceptions.length > 0 && <p className="cust4-footnote" role="status">Ranking and watchlist withheld for {priorityExceptions.join(', ')}: verify net sales and the after-working-capital contribution tie.</p>}
+        </div>
+        <div className="cust4-card" style={{marginTop:12}}>
+          <h3>Exception watchlist</h3>
+          <p className="cust4-footnote">Separate from the value ranking. It includes the existing C06 terms case and eligible accounts with a modeled after-WC loss. A loss is a review signal, not an overdue balance or a reason to change terms automatically.</p>
+          {watchlist.length > 0 ? <table className="cust4-table" aria-label="Eligible customer review exceptions">
+            <thead><tr><th>Customer</th><th>After-WC contribution (VND m)</th><th>Review</th></tr></thead>
+            <tbody>{watchlist.map(({customer:c,reviewTerms,modeledLoss}) => <tr key={c.id}>
+              <th scope="row">{c.id} {c.name}</th><td>{watchlistAmount(c.after)}</td>
+              <td>{reviewTerms && <><b>Review terms.</b> See the existing C06 case in Section 7.</>}
+              {reviewTerms && modeledLoss && <br />}
+              {modeledLoss && <><b>Review economics.</b> Verify service costs and the modeled charge before deciding on volume or terms.</>}</td>
+            </tr>)}</tbody>
+          </table> : <p className="cust4-footnote">No eligible exceptions on this schedule.</p>}
+        </div>
+      </Section>
       <Section n={9} title="Management Actions"><div className="cust4-actions-grid">{[['1','Review C06 trade terms','before protecting incremental volume.',Scale],['2','Prioritize Modern Trade','term and service-cost review.',FileText],['3','Shortlist high-after-WC-value D2C','accounts for review; verify invoice aging and receipts before protecting incremental volume.',ShieldCheck],['4','Track concentration separately','for gross sales and after-WC contribution. Rank receivables separately for credit exposure.',BarChart3]].map(([n,t,d,Icon])=><div key={String(n)}><b>{n}</b><Icon size={27}/><strong>{t}</strong><p>{d}</p></div>)}</div></Section>
       <section aria-labelledby="cust4-published-commentary">
         <h2 id="cust4-published-commentary" className="cust4-footnote">Published FY2025 baseline commentary</h2>
