@@ -149,9 +149,41 @@ assertContext('Finance Input','G45','Scheduled term-loan principal repayment · 
 assertContext('Finance Input','H45','Scheduled term-loan principal repayment · May-27 · Base input · VND millions');
 assertContext('Finance Input','G44','Scheduled term-loan principal repayment · Apr-27 · Selected scenario · VND millions');
 assertContext('Finance','H45','Tiền cuối kỳ · May-27');
-assertContext('Finance Input','G43','');
+assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX or debt driver
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
+
+// The selected CAPEX milestones are separate monthly planning drivers, not cash dates.
+assertContext('Finance Input','H32','Planned CAPEX recognition · May-27 · Selected scenario formula · VND millions');
+assert.equal(el('raw').textContent,'18');
+assertContext('Finance Input','I36','Planned CAPEX placed in service · Jun-27 · Selected scenario formula · VND millions');
+assert.equal(el('raw').textContent,'34');
+assert.equal(el('formula').textContent,'=CHOOSE($D$5,I37,I38,I39)');
+assertContext('Finance Input','I37','Planned CAPEX placed in service · Jun-27 · Base input · VND millions');
+assert.equal(el('raw').textContent,'34');
+assertContext('Finance Input','I40','Planned CAPEX cash payment · Jun-27 · Selected scenario formula · VND millions');
+assert.equal(el('raw').textContent,'14');
+assertContext('Finance Input','L40','Planned CAPEX cash payment · Sep-27 · Selected scenario formula · VND millions');
+assert.equal(el('raw').textContent,'0');
+assert.equal(el('shown').textContent,'–');
+assertContext('Finance Input','G43','Planned CAPEX cash payment · Apr-27 · Downside input · VND millions');
+assertContext('Finance Input','L64',''); // not preloaded actual CAPEX cash
+assert.equal(el('raw').textContent,'(none)');
+assertContext('Finance','I68',''); // same amount belongs to the Finance output, not the input
+const capexSelect = loadedSnapshot.sheets.find(s=>s.name==='Finance Input').cells.find(c=>c[0]==='I36');
+const capexSaved = capexSelect.slice();
+capexSelect[4] = 'SUM(I37:I39)'; // do not label an unrelated formula with the same coordinates and cache
+direct('Finance Input!I36');
+assert.equal(el('evidence-context').hidden,true);
+assert.equal(el('formula').textContent,'=SUM(I37:I39)');
+capexSelect.splice(0,capexSelect.length,...capexSaved);
+capexSelect[3] = null;
+direct('Finance Input!I36');
+assert.equal(el('evidence-context').hidden,true);
+assert.equal(el('raw').textContent,'(none)');
+capexSelect.splice(0,capexSelect.length,...capexSaved);
+console.log('PASS: CAPEX recognition, use and payment retain distinct exact archive context; an uncached formula stays unavailable.');
+
 
 // Late Sales Input captions can scroll out of view. Preserve the saved period, units and input basis.
 assertContext('Sales Input','O55','B / Retail · Dec-27 · Approved budget (simulated) · Units');

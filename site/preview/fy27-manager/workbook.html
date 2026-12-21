@@ -305,6 +305,9 @@ const financeInputDrivers = [
   [20,"DIO từ giá vốn đủ điều kiện","Days inventory outstanding (DIO)","days"],
   [24,"DPO từ mua hàng chịu","Days payable outstanding (DPO)","days"],
   [28,"Lãi suất nợ tháng","Monthly debt interest rate","% per month"],
+  [32,"CAPEX ghi nhận","Planned CAPEX recognition","VND millions"],
+  [36,"CAPEX đưa vào sử dụng","Planned CAPEX placed in service","VND millions"],
+  [40,"CAPEX chi tiền","Planned CAPEX cash payment","VND millions"],
   [44,"Trả nợ gốc kỳ hạn","Scheduled term-loan principal repayment","VND millions"],
   [48,"Hạn mức quay vòng cam kết","Committed revolver limit","VND millions"],
 ];
@@ -327,7 +330,17 @@ function financeInputEvidence(a,data) {
     const guide = snapshot.sheets.find(s => s.name === "Start Here");
     if (!cellDisplay(guide?.cells.find(cell => cell[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
   }
-  return [metric,month,row === heading ? "Selected scenario" : scenario+" input",unit].join(" · ");
+  let basis = row === heading ? "Selected scenario" : scenario+" input";
+  if (heading >= 32 && heading <= 40) {
+    const date = sheet.map.get(column+"7");
+    const selector = `CHOOSE($D$5,${column}${heading+1},${column}${heading+2},${column}${heading+3})`;
+    if (saved("B88") !== "Dự án theo tháng: ghi nhận CAPEX, đưa vào dùng, và chi tiền là ba mốc khác nhau." ||
+        date?.[1] !== "n" || date[2] !== 202 || data[2] !== 200 ||
+        !Number.isFinite(Number(data[3])) || Number(data[3]) < 0 ||
+        data[4] !== (row === heading ? selector : null)) return "";
+    if (row === heading) basis = "Selected scenario formula";
+  }
+  return [metric,month,basis,unit].join(" · ");
 }
 // Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
 function financeCashEvidence(a, data) {
