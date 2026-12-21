@@ -112,6 +112,29 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
+
+/* Re-add both sides of the archived synthetic BS, independently of its
+ * printed totals and the saved BS_BALANCE status. Negative balances are valid inputs here. */
+const rawBalanceIssues = [];
+if (cashGrainOk) for (const period of periods) {
+  const bs = balanceByMonth.get(period);
+  const [cash, ar, inventory, ppe, ap, debt, equity, assets, liabilitiesEquity, residual] =
+    ['cash_closing_vnd', 'ar_closing_vnd', 'inventory_closing_vnd', 'ppe_net_closing_vnd',
+      'ap_closing_vnd', 'debt_closing_vnd', 'equity_closing_vnd', 'total_assets_vnd',
+      'total_liabilities_equity_vnd', 'balance_check_vnd'].map(field => cents(bs[field]));
+  if ([cash, ar, inventory, ppe, ap, debt, equity, assets, liabilitiesEquity, residual].includes(null)) {
+    rawBalanceIssues.push(`${period} (missing or invalid signed VND amount)`);
+    continue;
+  }
+  const summedAssets = cash + ar + inventory + ppe, summedLiabilitiesEquity = ap + debt + equity;
+  if (!cashNear(assets, summedAssets)) rawBalanceIssues.push(`${period}/assets total`);
+  if (!cashNear(liabilitiesEquity, summedLiabilitiesEquity)) rawBalanceIssues.push(`${period}/liabilities and equity total`);
+  if (!cashNear(summedAssets - summedLiabilitiesEquity, 0n)) rawBalanceIssues.push(`${period}/component balance`);
+  if (!cashNear(assets - liabilitiesEquity, 0n) || !cashNear(residual, 0n)
+      || !cashNear(residual, assets - liabilitiesEquity)) rawBalanceIssues.push(`${period}/signed reported residual`);
+}
+add('balance_sheet_raw_totals', cashGrainOk && !rawBalanceIssues.length,
+  cashDetail('archived BS component totals, balance and signed reported residual within 1 VND', rawBalanceIssues));
 /* Match only the archived synthetic project schedule. Cash payments are a
  * separate source field from additions; net PP&E starts at zero in this case. */
 const fixedAssets = path.join(ROOT, 'data', 'finance_model', 'final_v1', 'fact_capex.csv');

@@ -57,7 +57,9 @@ class Element {
 const ids = new Map([...markup.matchAll(/<[a-z][\w:-]*\b[^>]*\sid\s*=\s*(["'])([^"']+)\1[^>]*>/gi)]
   .map(([, , id])=>[id, new Element()]));
 const el = id => ids.get(id) ?? null;
-const document = { getElementById:el, createElement:()=>new Element(), createDocumentFragment:()=>new Element() };
+const defaultTitle = markup.match(/<title>([^<]+)<\/title>/i)?.[1];
+assert.ok(defaultTitle);
+const document = { title:defaultTitle, getElementById:el, createElement:()=>new Element(), createDocumentFragment:()=>new Element() };
 const start = new Map();
 const context = createContext({
   document, URLSearchParams, atob, Blob, DecompressionStream, Response,
@@ -100,6 +102,8 @@ const assertCell = (sheet, address) => {
 };
 const financeInput = snapshot.sheets.find(s=>s.name==='Finance Input');
 assertCell(financeInput, 'I49');
+const bookmarkTitle = 'Finance Input!I49 | '+defaultTitle;
+assert.equal(document.title,bookmarkTitle);
 const original = evidence();
 const firstFocus = document.activeElement;
 submit('jump-preset'); // defensive no-op if an empty submission reaches JS despite required
@@ -178,3 +182,5 @@ delete focused.isContentEditable;
 assert.deepEqual(evidence(),beforeIgnoredKeys);
 assert.equal(document.activeElement,focused);
 console.log('PASS: Home/End move focus and cited evidence within row and sheet bounds only.');
+assert.equal(document.title,bookmarkTitle,'In-page choices must not retitle the URL bookmark');
+console.log('PASS: the validated URL’s cell remains the browser title while inspecting other cells.');

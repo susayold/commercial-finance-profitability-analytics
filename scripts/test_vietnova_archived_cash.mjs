@@ -77,7 +77,7 @@ function check(name, overrides, expected, checkDetail) {
   count++;
 }
 
-check('exact 36-month archived source', [], 0, /PASS cash_movement_controls/);
+check('exact 36-month archived source', [], 0, /PASS cash_movement_controls[^]*PASS balance_sheet_raw_totals/);
 for (const key of ['cfo_vnd', 'capex_vnd', 'debt_drawdown_vnd', 'debt_repayment_vnd', 'net_cash_change_vnd']) {
   check(`December ${key} +1m with stale reported stock/checks`, [december(cf, { [key]: add(1_000_000) })],
     1, /FAIL cash_movement_controls .*2025-12/);
@@ -188,5 +188,17 @@ const novDuplicateAccount = change(originals.get(tb), '2024-11', { account: '630
 check('November 2024 row count and raw sums unchanged but one account is missing and another duplicated',
   [[tb, novDuplicateAccount]], 1,
   /FAIL trial_balance_raw_grain [^\n]*2024-11\/6300[^\n]*duplicate[^\n]*2024-11 \(missing accounts: 6200\)/);
+check('December equal increases to both printed BS totals hide misstatements behind a zero balance', [
+  december(bs, { total_assets_vnd: add(1_000_000), total_liabilities_equity_vnd: add(1_000_000) }),
+], 1, /FAIL balance_sheet_raw_totals [^\n]*2025-12\/assets total, 2025-12\/liabilities and equity total/);
+check('December reported balance accepts 1 VND and correctly signed residual', [
+  december(bs, { total_assets_vnd: add(-1), balance_check_vnd: '-1' }),
+], 0, /PASS balance_sheet_raw_totals/);
+check('December absolute residual cannot replace the signed balance difference', [
+  december(bs, { total_assets_vnd: add(-1), balance_check_vnd: '1' }),
+], 1, /FAIL balance_sheet_raw_totals [^\n]*2025-12\/signed reported residual/);
+check('December blank balance residual is not a verified zero', [
+  december(bs, { balance_check_vnd: '' }),
+], 1, /FAIL balance_sheet_raw_totals [^\n]*2025-12 \(missing or invalid signed VND amount\)/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);
