@@ -434,6 +434,52 @@ for (const [name,ref,index,value,expected] of [
 console.log('PASS: facility capacity timing has an exact forecast/source guard; late zero, missing cache, and native labels stay separate.');
 
 
+// The saved March DIO target is not the inventory balance carried into April.
+const closeGuide = read('index.html').match(/<li\b[^>]*\bid=["']inventory-close-handoff["'][^>]*>([\s\S]*?)<\/li>/i)?.[1];
+assert.ok(closeGuide, 'Missing March stock handoff to April');
+assert.match(closeGuide,/href="workbook\.html\?sheet=Finance&amp;cell=F54">March’s simulated closing inventory/);
+assert.match(closeGuide,/href="workbook\.html\?sheet=Finance&amp;cell=F77">March’s DIO target/);
+assert.match(closeGuide,/VND 20\.05m[\s\S]+VND 48\.76m[\s\S]+diagnostic[\s\S]+Finance!G31[\s\S]+VND 87\.16m[\s\S]+Finance!G65/);
+assert.match(closeGuide,/href="workbook\.html\?sheet=Finance&amp;cell=G31"><code>Finance!G31<\/code>/);
+assert.match(closeGuide,/href="workbook\.html\?sheet=Finance&amp;cell=G65"><code>Finance!G65<\/code>/);
+const inventoryClose = 'Simulated closing inventory carried into April · Mar-27 · VND millions';
+const inventoryTarget = 'DIO target only (not simulated closing inventory or April opening stock) · Mar-27 · VND millions';
+assertContext('Finance','F54',inventoryClose);
+assert.equal(el('raw').textContent,'20.050999999999988');
+assertContext('Finance','F77',inventoryTarget);
+assert.equal(el('raw').textContent,'48.76451612903226');
+assertContext('Finance','G31','');
+assert.equal(el('raw').textContent,'20.050999999999988');
+assert.equal(el('formula').textContent,'=F54');
+assertContext('Finance','G65','');
+assert.equal(el('raw').textContent,'87.15500000000002');
+assertContext('Finance','H77',''); // a forecast-month target is not the March diagnostic
+for (const [name,ref,index,value] of [
+  ['Finance','F54',3,null], ['Finance','F77',3,'Infinity'],
+  ['Finance','F8',3,'Dự phóng'], ['Finance','F65',4,'F77'],
+  ['Finance','G31',4,'F77'], ['Finance','G31',3,'48.76451612903226'],
+  ['Finance','G65',4,'G77'], ['Finance','B77',3,'Tồn kho cuối kỳ'],
+  ['Control','C6',3,'4'], ['Start Here','B14',3,'Different unit'],
+]) {
+  const c = receiptCell(name,ref), old = c[index];
+  try {
+    c[index]=value;
+    direct('Finance!F54'); assert.equal(el('evidence-context').textContent,'');
+    if(ref==='F54' && value===null) assert.equal(el('raw').textContent,'(none)');
+    direct('Finance!F77'); assert.equal(el('evidence-context').textContent,'');
+  } finally { c[index]=old; }
+}
+const f54=receiptCell('Finance','F54'), g31=receiptCell('Finance','G31');
+const savedClose=f54[3], savedOpening=g31[3];
+try {
+  f54[3]=g31[3]='0';
+  direct('Finance!F54');
+  assert.equal(el('evidence-context').textContent,inventoryClose);
+  assert.equal(el('raw').textContent,'0');
+} finally { f54[3]=savedClose; g31[3]=savedOpening; }
+console.log('PASS: the saved March target is not the simulated close carried into April purchases; missing data, other scope and true zero remain separate.');
+
+
 // The December inventory cost basis excludes the off-inventory adjustment in P&L COGS.
 const stockBasis = 'Inventory-eligible COGS (excludes off-inventory adjustment) · Dec-27 · Forecast';
 const financeStockBadge = stockBasis+' · Source: Commercial!O20 · VND millions';

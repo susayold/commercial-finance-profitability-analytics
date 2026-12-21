@@ -397,6 +397,31 @@ function inventoryCogsEvidence(a) {
   const link = financeSelection ? "Source: Commercial!O20" : "Feeds Finance!O74";
   return ["Inventory-eligible COGS (excludes off-inventory adjustment)","Dec-27","Forecast",link,"VND millions"].join(" · ");
 }
+// The closed March stock carried into April is not the March DIO target.
+function inventoryCloseEvidence(a,data) {
+  if (sheet.name !== "Finance" || !["F54","F77"].includes(a)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const nativeUnit = cellDisplay(source("Start Here","B14"));
+  const cutoff = source("Control","C6");
+  const march = cell("F7"), april = cell("G7");
+  const amounts = [data,cell("F54"),cell("F77"),cell("G31"),cell("G65")];
+  if (cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null || cellDisplay(source("Control","C5")) !== "Base" ||
+      march?.[1] !== "n" || march[2] !== 202 || march[4] !== "Control!F7" || cellDisplay(march) !== "Mar-27" ||
+      april?.[1] !== "n" || april[2] !== 202 || april[4] !== "Control!G7" || cellDisplay(april) !== "Apr-27" ||
+      source("Control","F7")?.[3] !== march[3] || source("Control","G7")?.[3] !== april[3] ||
+      cellDisplay(cell("F8")) !== "Actual mô phỏng" || cellDisplay(cell("G8")) !== "Dự phóng" ||
+      cellDisplay(cell("B54")) !== "Tồn kho cuối kỳ" || cellDisplay(cell("B77")) !== "Tồn kho mục tiêu" ||
+      !nativeUnit.includes("số tiền tính bằng VND triệu") ||
+      !amounts.every(c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+        Number.isFinite(Number(c[3])) && Number(c[3]) >= 0) ||
+      cell("F54")[4] !== "F31+F65-N(F74)" || cell("F77")[4] !== "N(F74)*'Finance Input'!F20/'Finance Input'!F9" ||
+      cell("F65")?.[4] !== "IF(3<=Control!$C$6,'Finance Input'!F59,MAX(0,N(F74)+F77-F31))" ||
+      cell("G31")[4] !== "F54" || cell("G31")[3] !== cell("F54")[3] ||
+      cell("G65")[4] !== "IF(4<=Control!$C$6,'Finance Input'!G59,MAX(0,N(G74)+G77-G31))") return "";
+  return (a === "F54" ? "Simulated closing inventory carried into April"
+    : "DIO target only (not simulated closing inventory or April opening stock)")+" · Mar-27 · VND millions";
+}
 // The Finance interest output is an amount; its booked and forecast branches use different sources.
 function financeInterestEvidence(a, data) {
   const match = /^([D-O])20$/.exec(a);
@@ -619,7 +644,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
