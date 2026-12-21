@@ -106,6 +106,70 @@ add('trial_balance_raw_grain', rawTbGrainOk,
 add('trial_balance_raw_balance', rawTbGrainOk && !tbBalanceIssues.length,
   rawTbGrainOk ? cashDetail('raw signed debits less credits within 1 VND', tbBalanceIssues)
     : 'not assessed: raw TB account/month coverage failed');
+
+
+/* The archived synthetic P&L maps sales_fact COGS above gross profit and
+ * commission, payment fees, listing fees and freight into separate channel fees.
+ * A balanced TB and unchanged PAT cannot show an erroneous cost reclassification. */
+function archivedOperatingCost(filename, fields, keyFields) {
+  const totals = new Map(), keys = new Set(), issues = new Set();
+  const file = path.join(ROOT, 'data', 'operating_inputs', filename);
+  if (!fs.existsSync(file)) return { totals, issues: new Set([`${filename} is missing`]) };
+  for (const row of readCsv(file)) {
+    const period = row.month?.slice(0, 7);
+    const parts = keyFields.map(field => row[field]);
+    const key = JSON.stringify(parts);
+    const context = `${filename} ${row.month || 'blank month'}/${parts.join('/')}`;
+    if (!tbByMonth.has(period) || row.month !== `${period}-01` ||
+        parts.some(part => !part || part.trim() !== part)) {
+      issues.add(`${context} (invalid month or source key)`); continue;
+    }
+    if (keys.has(key)) { issues.add(`${context} (duplicate source key)`); continue; }
+    keys.add(key);
+    const amounts = fields.map(field => cents(row[field]));
+    if (amounts.includes(null)) {
+      issues.add(`${context} (missing or invalid signed VND: ${fields.filter((_, i) => amounts[i] === null).join('/')})`);
+      continue;
+    }
+    totals.set(period, (totals.get(period) ?? 0n) + amounts.reduce((sum, amount) => sum + amount, 0n));
+  }
+  return { totals, issues };
+}
+const costDrivers = [
+  [archivedOperatingCost('sales_fact.csv', ['cogs'], ['line_id']), 'cogs_vnd', '5000'],
+  [archivedOperatingCost('commercial_costs.csv', ['commission', 'payment_fee', 'listing_fee', 'freight'],
+    ['month', 'channel_id', 'sku_id', 'cost_version']), 'channel_fee_vnd', '5100'],
+];
+const costSourceIssues = costDrivers.flatMap(([source]) => [...source.issues]);
+if (rawTbGrainOk) for (const row of income) for (const [source, field, account] of costDrivers) {
+  const expected = source.totals.get(row.period) ?? null;
+  const [debit, credit] = tbByMonth.get(row.period).get(account) ?? [null, null];
+  const posted = debit === null || credit === null ? null : debit - credit;
+  if (!cashNear(cents(row[field]), expected)) costSourceIssues.push(`${row.period}/${field} vs source`);
+  if (!cashNear(posted, expected)) costSourceIssues.push(`${row.period}/TB ${account} vs source`);
+}
+add('archived_income_cost_source', rawTbGrainOk && !costSourceIssues.length,
+  cashDetail('archived synthetic COGS 5000 and channel fees 5100 vs same-month inputs, within 1 VND',
+    [...costSourceIssues, ...(!rawTbGrainOk ? ['raw TB grain not established'] : [])]));
+
+const profitIssues = [];
+if (cashGrainOk) for (const row of income) {
+  const components = ['net_revenue_vnd', 'cogs_vnd', 'channel_fee_vnd', 'trade_spend_vnd',
+    'variable_fulfilment_vnd', 'controllable_opex_vnd'];
+  const [revenue, cost, fee, trade, fulfil, opex] = components.map(field => cents(row[field]));
+  if ([revenue, cost, fee, trade, fulfil, opex].includes(null)) {
+    profitIssues.push(`${row.period} (missing or invalid signed P&L component)`);
+    continue;
+  }
+  const gross = revenue - cost, variable = fee + trade + fulfil, contribution = gross - variable;
+  for (const [field, value] of Object.entries({
+    gross_profit_vnd: gross, commercial_variable_costs_vnd: variable,
+    contribution_profit_vnd: contribution, ebitda_project_proxy_vnd: gross - opex,
+    ebitda_statement_proxy_vnd: contribution - opex,
+  })) if (!cashNear(cents(row[field]), value)) profitIssues.push(`${row.period}/${field}`);
+}
+add('archived_income_cost_bridge', cashGrainOk && !profitIssues.length,
+  cashDetail('archived GP, variable costs, contribution and separate EBITDA proxy bases rebuilt from P&L components, within 1 VND', profitIssues));
 add('cash_tie_controls', cashGrainOk && !failedTies.length,
   cashDetail('raw opening and closing cash flow tie to balance sheet within 1 VND', failedTies));
 add('cash_movement_controls', cashGrainOk && !failedMovement.length,

@@ -14,6 +14,9 @@ const accounting = ['trial_balance_monthly', 'trial_balance_checks', 'journal_ad
 const cf = 'data/financial_statements/monthly_cash_flow.csv';
 const bs = 'data/financial_statements/monthly_balance_sheet.csv';
 const tb = 'data/accounting/trial_balance_monthly.csv';
+const is = 'data/financial_statements/monthly_income_statement.csv';
+const salesSource = 'data/operating_inputs/sales_fact.csv';
+const feesSource = 'data/operating_inputs/commercial_costs.csv';
 const assetSource = 'data/finance_model/final_v1/fact_capex.csv';
 const originals = new Map([
   ...statements.map(name => `data/financial_statements/${name}.csv`),
@@ -22,7 +25,7 @@ const originals = new Map([
   'data/operating_inputs/receivables.csv',
   'data/operating_inputs/payables.csv',
   'data/operating_inputs/inventory.csv',
-  assetSource,
+  assetSource, salesSource, feesSource,
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
 function change(source, period, updates, account, keyField = 'account') {
@@ -201,4 +204,41 @@ check('December blank balance residual is not a verified zero', [
   december(bs, { balance_check_vnd: '' }),
 ], 1, /FAIL balance_sheet_raw_totals [^\n]*2025-12 \(missing or invalid signed VND amount\)/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
+
+const feeToCogs = 10_000_000;
+const reclassedTb = change(change(originals.get(tb), '2025-12', { debit_vnd: add(feeToCogs) }, '5000'),
+  '2025-12', { debit_vnd: add(-feeToCogs) }, '5100');
+check('December fee-to-COGS reclass preserves PAT and TB balance but misstates the expense source', [
+  december(is, { cogs_vnd: add(feeToCogs), channel_fee_vnd: add(-feeToCogs),
+    gross_profit_vnd: add(-feeToCogs), commercial_variable_costs_vnd: add(-feeToCogs),
+    ebitda_project_proxy_vnd: add(-feeToCogs) }),
+  [tb, reclassedTb],
+], 1, /FAIL archived_income_cost_source [^\n]*2025-12\/cogs_vnd vs source[^\n]*2025-12\/TB 5000 vs source[^\n]*2025-12\/channel_fee_vnd vs source[^\n]*2025-12\/TB 5100 vs source\nPASS archived_income_cost_bridge/);
+check('project EBITDA cannot use the post-channel-expense statement proxy', [
+  december(is, { ebitda_project_proxy_vnd: '-1103450181' }),
+], 1, /PASS archived_income_cost_source[^]*FAIL archived_income_cost_bridge [^\n]*2025-12\/ebitda_project_proxy_vnd/);
+function changeZeroListingFee(value) {
+  const lines = originals.get(feesSource).split(/\r?\n/);
+  const header = lines[0].split(','), month = header.indexOf('month'), fee = header.indexOf('listing_fee');
+  const idx = lines.findIndex(line => {
+    const row = line.split(',');
+    return row[month] === '2025-12-01' && row[fee] === '0';
+  });
+  assert.ok(idx > 0);
+  const row = lines[idx].split(',');
+  row[fee] = value;
+  lines[idx] = row.join(',');
+  return [feesSource, lines.join('\n')];
+}
+check('a documented numeric zero listing fee is still a source amount', [changeZeroListingFee('0.00')],
+  0, /PASS archived_income_cost_source/);
+check('a missing listing fee cannot stand in for that numeric zero', [changeZeroListingFee('')],
+  1, /FAIL archived_income_cost_source [^\n]*commercial_costs.csv 2025-12-01[^\n]*missing or invalid signed VND: listing_fee/);
+check('the established one-VND archive tolerance accepts an exactly one-VND published difference', [
+  december(is, { cogs_vnd: '603520332.00' }),
+], 0, /PASS archived_income_cost_source/);
+check('a difference just above one VND is not permitted', [
+  december(is, { cogs_vnd: '603520332.01' }),
+], 1, /FAIL archived_income_cost_source [^\n]*2025-12\/cogs_vnd vs source/);
+
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);
