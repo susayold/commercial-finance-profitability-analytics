@@ -328,12 +328,14 @@ add('cash_cfo_composition', cashGrainOk && !cfoCompositionIssues.length,
   cashDetail('indirect CFO = PAT + D&A - change in AR - change in inventory + change in AP within 1 VND', cfoCompositionIssues));
 
 /* Test reported working-capital legs separately: compensating changes can
- * leave reported CFO and cash unchanged. Use same-month synthetic source
- * closing less opening, not net receipts/payments or a separate TB tie. */
-for (const [leg, filename, keyFields, expectedCount] of [
-  ['ar', 'receivables.csv', ['customer_id'], 24],
-  ['ap', 'payables.csv', ['supplier_id'], 4],
-  ['inventory', 'inventory.csv', ['warehouse_id', 'sku_id'], 72],
+ * leave CFO, cash and total NWC unchanged. Same-month source movements tie
+ * to CF; closing stocks tie separately to BS and raw TB (not saved PASS flags).
+ * Scope is the archived synthetic ledger, not Page 7 or physical stock. */
+const wcClosingIssues = [];
+for (const [leg, filename, keyFields, expectedCount, account, normalSign] of [
+  ['ar', 'receivables.csv', ['customer_id'], 24, '1100', 1n],
+  ['ap', 'payables.csv', ['supplier_id'], 4, '2000', -1n],
+  ['inventory', 'inventory.csv', ['warehouse_id', 'sku_id'], 72, '1200', 1n],
 ]) {
   const file = path.join(ROOT, 'data', 'operating_inputs', filename);
   const source = fs.existsSync(file) ? readCsv(file) : [];
@@ -362,25 +364,41 @@ for (const [leg, filename, keyFields, expectedCount] of [
       close = cents(row[`closing_${leg}`]);
     }
     if (open === null || close === null) issues.add(`${period}/${displayKey} (invalid source amount)`);
-    bucket.set(key, open === null || close === null ? null : close - open);
+    bucket.set(key, open === null || close === null ? null : [close - open, close]);
   }
   const firstKeys = buckets.get(periods[0]) ?? new Map();
+  let sourceValid = !issues.size;
   for (const [period, bucket] of buckets) {
     if (bucket.size !== expectedCount || [...bucket.keys()].some(key => !firstKeys.has(key))) {
       issues.add(`${period} (missing or unexpected source key)`);
+      sourceValid = false;
       continue;
     }
-    const movements = [...bucket.values()];
-    if (movements.includes(null)) continue;
+    const stocks = [...bucket.values()];
+    if (stocks.includes(null)) continue;
     const reported = cents(cashByMonth.get(period)?.[`change_${leg}_vnd`]);
-    if (!cashNear(movements.reduce((total, movement) => total + movement, 0n), reported)) {
+    if (!cashNear(stocks.reduce((total, [movement]) => total + movement, 0n), reported)) {
       issues.add(`${period} (cash-flow attribution mismatch)`);
     }
+    if (!rawTbGrainOk) continue;
+    const closing = stocks.reduce((total, [, close]) => total + close, 0n);
+    if (!cashNear(closing, cents(balanceByMonth.get(period)[`${leg}_closing_vnd`]))) {
+      wcClosingIssues.push(`${period}/BS closing ${leg}`);
+    }
+    const [debit, credit] = tbByMonth.get(period).get(account) ?? [null, null];
+    const posted = debit === null || credit === null ? null : (debit - credit) * normalSign;
+    if (!cashNear(closing, posted)) wcClosingIssues.push(`${period}/TB ${account}`);
+  }
+  if (!sourceValid) {
+    wcClosingIssues.push(`${filename} (source coverage or amount invalid)`);
   }
   add(`cash_${leg}_movement_source`, cashGrainOk && !issues.size,
     'archived synthetic same-month closing less opening vs separate cash-flow movement, within 1 VND'
       + (issues.size ? `; ${[...issues].join(', ')}` : ''));
 }
+add('working_capital_closing_stock_ties', rawTbGrainOk && !wcClosingIssues.length,
+  cashDetail('same-month archived AR, inventory and AP closing source vs BS and signed TB 1100/1200/2000, within 1 VND',
+    rawTbGrainOk ? wcClosingIssues : ['raw TB grain not established']));
 /* Archived synthetic financing only. Match each source facility and month to the
  * exports, not the stored DEBT_TIE/PASS rows and not the FY26/FY27 schedules. */
 const debtFile = path.join(ROOT, 'data', 'operating_inputs', 'debt.csv');

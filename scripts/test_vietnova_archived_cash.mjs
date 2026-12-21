@@ -107,6 +107,24 @@ check('December matching BS and TB debt +1m with offsetting equity still fails t
   december(bs, { debt_closing_vnd: add(1_000_000), equity_opening_vnd: add(-1_000_000), equity_closing_vnd: add(-1_000_000) }),
   [tb, balancedTb],
 ], 1, /FAIL debt_export_balance_ties .*2025-12/);
+const assetReclass = amount => [
+  december(bs, { ar_closing_vnd: add(-amount), inventory_closing_vnd: add(amount) }),
+  [tb, change(change(originals.get(tb), '2025-12', { debit_vnd: add(-amount) }, '1100'),
+    '2025-12', { debit_vnd: add(amount) }, '1200')],
+];
+check('December AR to inventory reclass preserves NWC, CF and both balanced exports but changes source stocks',
+  assetReclass(100_000_000), 1,
+  /FAIL working_capital_closing_stock_ties [^\n]*2025-12\/BS closing ar[^\n]*2025-12\/TB 1100[^\n]*2025-12\/BS closing inventory[^\n]*2025-12\/TB 1200/);
+check('December stock ties allow 1 VND inclusive per closing leg', assetReclass(1), 0,
+  /PASS working_capital_closing_stock_ties/);
+check('December stock ties reject more than 1 VND per closing leg', assetReclass(2), 1,
+  /FAIL working_capital_closing_stock_ties [^\n]*2025-12/);
+
+const apAsAsset = change(originals.get(tb), '2025-12', { credit_vnd: add(1_000_000) }, '2000');
+check('December AP credit and inventory debit gross-up keeps TB balanced; independently reject TB with BS intact', [
+  [tb, change(apAsAsset, '2025-12', { debit_vnd: add(1_000_000) }, '1200')],
+], 1, /FAIL working_capital_closing_stock_ties [^\n]*2025-12\/TB 2000[^\n]*2025-12\/TB 1200/);
+
 const attributionFailure = /FAIL cash_ar_movement_source [^\n]*2025-12[^\n]*\nFAIL cash_ap_movement_source [^\n]*2025-12/;
 check('December paired AR/AP changes keep net CFO but fail both source movements', [
   december(cf, { change_ar_vnd: add(1_000_000), change_ap_vnd: add(1_000_000) }),
