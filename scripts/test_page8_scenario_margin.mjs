@@ -105,3 +105,41 @@ for (const margin of [0, -0.0001, 0.0001]) test(`producer accepts coherent signe
   f.run(builder, 0);
   assert.equal(downside(f.read(packet)).margin, margin);
 });
+
+const historicalPrimary = (payload, month = 1) => payload.historicalBacktest.results.find(r => r.horizonMonths === month);
+const horizonSource = 'data/forecast/rolling_origin_revenue_backtest_summary.json';
+
+test('Page 8 transmits exact MAE in whole VND units (with cents) and the matched primary model', (t) => {
+  const f = fixture(t);
+  f.run(builder, 0);
+  f.run(validator, 0);
+  const raw = f.read(horizonSource);
+  const data = f.read(packet);
+  for (const horizon of [1, 3, 6]) {
+    const source = raw.results.find(r => r.horizon_months === horizon && r.model_id === raw.primary_model);
+    const published = historicalPrimary(data, horizon);
+    assert.deepEqual([published.modelId,published.maeVnd],[source.model_id,source.mae_vnd]);
+  }
+});
+
+for (const [description, edit] of [
+  ['MAE scaled to another unit before display', d => { historicalPrimary(d).maeVnd /= 1000; }],
+  ['a correct MAE attached to the wrong horizon', d => { historicalPrimary(d).maeVnd = historicalPrimary(d, 6).maeVnd; }],
+  ['a challenger label on an unchanged primary result', d => { historicalPrimary(d).modelId = 'LINEAR_TREND_12'; }],
+  ['a numeric-looking MAE instead of a numeric amount', d => { const row = historicalPrimary(d); row.maeVnd = String(row.maeVnd); }],
+]) test(`Page 8 historical handoff rejects ${description}`, (t) => {
+  const f = fixture(t);
+  f.run(builder, 0);
+  f.edit(packet, edit);
+  f.run(validator, 1, /1M Page 8 primary model and MAE \(VND\) must match the validated horizon source/);
+});
+
+test('Page 8 historical handoff requires a unique matched source horizon', (t) => {
+  const f = fixture(t);
+  f.run(builder, 0);
+  f.edit(horizonSource, raw => {
+    const match = raw.results.find(r => r.horizon_months === 3 && r.model_id === raw.primary_model);
+    raw.results.push({ ...match });
+  });
+  f.run(validator, 1, /3M Page 8 primary model and MAE \(VND\) must match the validated horizon source/);
+});

@@ -23,6 +23,14 @@ if (data.historicalBacktest.primaryModel !== 'SEASONAL_NAIVE_12' || data.histori
 for (const expected of [{h:1,n:24,b:0.251,w:1.1734},{h:3,n:22,b:0.1558,w:1.1554},{h:6,n:19,b:0.1125,w:1.1782}]) {
   const row = data.historicalBacktest.results.find((r) => r.horizonMonths === expected.h);
   if (!row || row.eligibleForecasts !== expected.n || Math.abs(row.biasPct-expected.b)>.0002 || Math.abs(row.wapePct-expected.w)>.0002) fails.push(`${expected.h}M OOS metrics mismatch`);
+  // The rolling-origin validator has recomputed the source MAE in VND.
+  // Page 8 receives raw VND and only its display renderer converts to VND m.
+  const sourceRows = backtest.results.filter((r) =>
+    r.horizon_months === expected.h && r.model_id === backtest.primary_model);
+  if (!row || sourceRows.length !== 1 || row.modelId !== sourceRows[0].model_id ||
+      !Number.isFinite(row.maeVnd) || row.maeVnd < 0 || row.maeVnd !== sourceRows[0].mae_vnd) {
+    fails.push(`${expected.h}M Page 8 primary model and MAE (VND) must match the validated horizon source`);
+  }
 }
 if (data.historicalBacktest.approvedClaim !== backtest.approved_claim || data.historicalBacktest.prohibitedClaim !== backtest.prohibited_claim) fails.push('historical backtest claim boundary mismatch');
 // The recommendation uses error and bias for separate decisions on a common 1M cohort.
