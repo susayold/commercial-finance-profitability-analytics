@@ -179,6 +179,47 @@ assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX o
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// A preloaded April input is not used until the declared actual cutoff reaches April.
+const practiceReceiptCue = 'Preloaded simulated customer receipts · Apr-27 · Not used at saved cutoff (3 closed months) · VND millions';
+const forecastReceiptCue = 'Forecast customer receipts (opening AR, credit sales and selected DSO) · Apr-27 · VND millions';
+const quickStart = read('index.html').match(/<details\b[^>]*\bid=["']workbook-quick-start["'][^>]*>([\s\S]*?)<\/details>/i)?.[1];
+assert.ok(quickStart);
+assert.match(quickStart,/href="workbook\.html\?sheet=Finance%20Input&amp;cell=G58">preloaded simulated receipts input/);
+assert.match(quickStart,/href="workbook\.html\?sheet=Finance&amp;cell=G64">saved forecast receipts/);
+assert.match(quickStart,/VND 40\.00m[^<]+not used at the saved cutoff/);
+assert.match(quickStart,/VND 41\.73m instead/);
+assertContext('Finance Input','G58',practiceReceiptCue);
+assert.equal(el('raw').textContent,'40');
+assertContext('Finance','G64',forecastReceiptCue);
+assert.equal(el('raw').textContent,'41.72991953333333');
+assertContext('Finance Input','H58','');
+assert.equal(el('raw').textContent,'(none)');
+assertContext('Finance','F64','');
+assert.equal(el('raw').textContent,'39');
+const receiptCell = (name,ref) => loadedSnapshot.sheets.find(s=>s.name===name).cells.find(c=>c[0]===ref);
+for (const [name,ref,index,value,inputCue,resultCue] of [
+  ['Finance Input','G58',3,'0',practiceReceiptCue,forecastReceiptCue],
+  ['Finance Input','G58',3,null,'',''],
+  ['Finance Input','G58',3,'Infinity','',''],
+  ['Finance Input','G58',4,'40','',''],
+  ['Finance','G64',3,null,'',''],
+  ['Finance','G64',4,"'Finance Input'!G58",'',''],
+  ['Finance','G8',3,'Actual mô phỏng','',''],
+  ['Control','C6',3,'4','',''],
+  ['Finance Input','B56',3,'Actual closed in April','',''],
+  ['Start Here','B14',3,'Different units','',''],
+]) {
+  const c = receiptCell(name,ref), old = c[index];
+  try {
+    c[index] = value;
+    direct('Finance Input!G58'); assert.equal(el('evidence-context').textContent,inputCue);
+    if (name === 'Finance Input' && ref === 'G58' && value === null) assert.equal(el('raw').textContent,'(none)');
+    direct('Finance!G64'); assert.equal(el('evidence-context').textContent,resultCue);
+  } finally { c[index] = old; }
+}
+console.log('PASS: the Manager distinguishes April preload vs saved forecast receipts; closed March and blank May stay separate.');
+
+
 // The Manager unit-contribution handoff needs both April volume denominators on the correct basis.
 const marketplaceDetail = read('index.html').match(/<details\b[^>]*\bid=["']b-marketplace-run-rate["'][^>]*>([\s\S]*?)<\/details>/i)?.[1];
 assert.ok(marketplaceDetail);

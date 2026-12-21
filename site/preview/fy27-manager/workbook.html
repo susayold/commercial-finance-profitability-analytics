@@ -433,6 +433,32 @@ function financeInterestEvidence(a, data) {
       !isSavedNumber(cell(col+"36")) || !isSavedNumber(cell(col+"37")) || !isSavedNumber(rate) || rate[2] !== 201) return "";
   return ["Forecast interest", month, "(Opening term + revolver debt) × monthly rate", "VND millions"].join(" · ");
 }
+// The populated April practice input is not the receipts amount used by saved Base.
+function aprilReceiptsEvidence(a, data) {
+  const input = sheet.name === "Finance Input" && a === "G58";
+  if (!input && !(sheet.name === "Finance" && a === "G64")) return "";
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] !== null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  if (!number(data)) return "";
+  const cell = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const saved = (name,ref) => cellDisplay(cell(name,ref));
+  const cutoff = cell("Control","C6");
+  const date = cell("Finance","G7");
+  const preloaded = cell("Finance Input","G58");
+  const result = cell("Finance","G64");
+  if (saved("Control","C5") !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!G7" || cellDisplay(date) !== "Apr-27" ||
+      cell("Control","G7")?.[3] !== date[3] || cell("Finance Input","G7")?.[3] !== date[3] ||
+      saved("Finance","G8") !== "Dự phóng" || saved("Finance Input","B58") !== "Thu nợ khách hàng actual" ||
+      !saved("Finance Input","B56").includes("Đã nạp đến tháng 04 để thực hành lần chốt kế tiếp") ||
+      saved("Finance","B64") !== "Thu tiền từ bán chịu" ||
+      !saved("Start Here","B14").includes("số tiền tính bằng VND triệu") ||
+      !number(preloaded) || preloaded[4] !== null || !number(result) ||
+      result[4] !== "IF(4<=Control!$C$6,'Finance Input'!G58,G30+N(G76)-N(G76)*'Finance Input'!G16/'Finance Input'!G9)") return "";
+  const role = input ? "Preloaded simulated customer receipts · Apr-27 · Not used at saved cutoff (3 closed months)"
+    : "Forecast customer receipts (opening AR, credit sales and selected DSO) · Apr-27";
+  return role+" · VND millions";
+}
 // Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
 function financeCashEvidence(a, data) {
   if (sheet.name !== "Finance" || !data?.[4]) return "";
@@ -555,7 +581,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
