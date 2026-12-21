@@ -50,6 +50,22 @@ eq(d.commercial.incrementalContribution, p3.budget.reduce((s, x) => s + x.increm
 eq(d.cash.operatingWc, p7.operatingWcBn, 'P10-05 cash operating WC');
 eq(d.cash.ar61Plus, p7.ar61PlusBn, 'P10-05 AR 61+');
 eq(d.cash.slowInventory, p7.slowInventoryBn, 'P10-05 slow inventory');
+// Dec-2025 core WC: Page 7 holds positive asset/payable amounts; payables offset WC.
+const ownerWc = [p7.arBn, p7.inventoryBn, p7.apBn, p7.operatingWcBn];
+if (!ownerWc.every(Number.isFinite)) fail('P10-05B Page 7 working-capital amounts must be finite numbers');
+const expectedWcBridge = [['AR', ownerWc[0]], ['Inventory', ownerWc[1]], ['AP', -ownerWc[2]]];
+const waterfall = d.cash.waterfall;
+if (!Array.isArray(waterfall) || waterfall.length !== expectedWcBridge.length) fail('P10-05B working-capital bridge needs exactly AR, Inventory and AP');
+for (const [i, [label, value]] of expectedWcBridge.entries()) {
+  if (waterfall[i]?.label !== label || !Number.isFinite(waterfall[i]?.value) || waterfall[i].value !== value) {
+    fail(`P10-05B working-capital bridge ${label}: expected signed ${value} VND bn in position ${i + 1}`);
+  }
+}
+const signedWc = waterfall.reduce((sum, leg) => sum + leg.value, 0);
+// Each of three legs and the printed total can independently round by half 0.001bn.
+if (d.cash.operatingWc !== ownerWc[3] || Math.abs(signedWc - ownerWc[3]) > 0.002 + 1e-12) {
+  fail('P10-05B operating working capital does not reconcile to the signed bridge at 0.001bn precision');
+}
 eq(d.costResource.costVariance, p5.costVarianceM, 'P10-06 cost variance');
 eq(d.costResource.materialShare, p5.materialPriceSharePct, 'P10-06 material share');
 eq(d.costResource.opexBridge, p6.opexBridgeM, 'P10-07 OPEX bridge');
@@ -97,4 +113,4 @@ if (d.cashRoute !== '#cash') fail('P10-16 cashRoute');
 if (p9.gateA !== 'OPEN' || d.controls.find((x) => x.label === 'Live Gate A')?.status !== 'OPEN') fail('P10-17 live Gate A must remain OPEN');
 if (d.forecastBacktest?.status !== 'PASS' || d.forecastBacktest?.evidenceClass !== 'SIMULATED_HISTORICAL_BACKTEST' || d.forecastBacktest?.liveAccuracyClaimAllowed !== false) fail('P10-18 historical OOS evidence boundary');
 if (d.controls.find((x) => x.label === 'Historical OOS')?.status !== 'PASS') fail('P10-19 historical OOS control must PASS');
-console.log('PASS: Page 10 synthesis contract (21 checks)');
+console.log('PASS: Page 10 synthesis contract (22 checks)');

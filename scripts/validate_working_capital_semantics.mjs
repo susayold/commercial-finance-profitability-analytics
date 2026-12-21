@@ -56,11 +56,14 @@ function requireInventory(condition, message) {
 const inventory = readCsv('fact_inventory_snapshot.csv').filter(row => row.MonthStart === '2025-12-01');
 const inventoryKeys = new Set(inventory.map(row => row.SKUKey));
 requireInventory(inventory.length === skuKeys.size && inventoryKeys.size === skuKeys.size && inventory.every(row => skuKeys.has(row.SKUKey)), 'missing, duplicate or unknown SKU in closing snapshot');
-function closingCents(row) {
-  const amount = row.ClosingInventoryVND;
-  requireInventory(row.EvidenceClass === 'SIMULATED' && /^\d+(?:\.\d{1,2})?$/.test(amount ?? '') && /^(true|false)$/.test(row.SlowMovingFlag ?? ''), `invalid closing value, modeled evidence or slow flag for ${row.SKUKey}`);
+function unsignedCents(amount) {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(amount ?? '')) return null;
   const [whole, fraction = ''] = amount.split('.');
-  const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+}
+function closingCents(row) {
+  const value = unsignedCents(row.ClosingInventoryVND);
+  requireInventory(row.EvidenceClass === 'SIMULATED' && value !== null && /^(true|false)$/.test(row.SlowMovingFlag ?? ''), `invalid closing value, modeled evidence or slow flag for ${row.SKUKey}`);
   requireInventory(value <= BigInt(Number.MAX_SAFE_INTEGER), `closing amount outside supported precision for ${row.SKUKey}`);
   return value;
 }
@@ -81,5 +84,28 @@ if (mode) {
 } else {
   requireTrend(JSON.stringify(page7.cccTrend) === JSON.stringify(expectedTrend), 'published trend does not reconcile to the 12 modeled source months');
   requireInventory(JSON.stringify(page7.inventoryDec) === JSON.stringify(expectedInventory), 'published top-five or slow flags are stale versus the modeled closing snapshot');
+
+  // DSO/DPO controls above already validate the exact customer/supplier months and keys.
+  function closingTotal(file, key, field) {
+    return readCsv(file).filter(row => row.MonthStart === '2025-12-01').reduce((sum, row) => {
+      const amount = unsignedCents(row[field]);
+      if (amount === null) throw new Error(`Page 7 Dec-2025 working capital: invalid modeled ${field} for ${row[key]}`);
+      return sum + amount;
+    }, 0n);
+  }
+  // Sum raw cents before rounding once to the Page 7's public 0.001bn (VND 1m) precision.
+  const roundBn = cents => {
+    const magnitude = cents < 0n ? -cents : cents;
+    return (cents < 0n ? -1 : 1) * Number((magnitude + 50_000_000n) / 100_000_000n) / 1000;
+  };
+  const ar = closingTotal('fact_ar_snapshot.csv', 'CustomerKey', 'ClosingARVND');
+  const ap = closingTotal('fact_ap_snapshot.csv', 'SupplierKey', 'ClosingAPVND');
+  for (const [field, raw] of [['arBn', ar], ['apBn', ap], ['operatingWcBn', ar + total - ap]]) {
+    if (page7[field] !== roundBn(raw)) {
+      console.error(`Page 7 Dec-2025 working capital: ${field} must be ${roundBn(raw)} VND bn from the simulated closing source`);
+      process.exit(1);
+    }
+  }
+  console.log('PASS: Page 7 Dec closing reconciliation to simulated AR, inventory and AP');
 }
 console.log('PASS: working-capital proxy semantics and CCC formula; 12 modeled source months and Dec inventory reconciliation');
