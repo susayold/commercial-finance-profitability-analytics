@@ -213,6 +213,41 @@ for (const [name,ref,index,value] of [
 console.log('PASS: Manager B Marketplace forecast/budget links resolve exact volume denominators, with zero, month, formula and source guards.');
 
 
+// Forecast/budget cost per unit can look like zero in the workbook's compact format.
+const unitCostBadge = (period,basis,amount) => 'B / Marketplace · '+period+' · '+basis+' · Product cost: '+amount+' VND per unit · Raw in VND millions per unit';
+assertContext('Commercial','G237',unitCostBadge('Apr-27','Base forecast','48,500'));
+assert.equal(el('shown').textContent,'0.0');
+assert.equal(el('raw').textContent,'0.0485');
+assertContext('Commercial','G261',unitCostBadge('Apr-27','Budget','48,000'));
+assert.equal(el('raw').textContent,'0.048');
+assertContext('Commercial','O261',unitCostBadge('Dec-27','Budget','48,000'));
+assertContext('Commercial','G264','B / Marketplace · Apr-27 · Budget · VND millions');
+assert.equal(el('raw').textContent,'7.824');
+assertContext('Commercial','G248','B / Marketplace · Apr-27 · Base forecast · VND millions');
+assert.equal(el('raw').textContent,'9.489');
+assertContext('Commercial','D237',''); // closed simulated actual is not the forecast case
+assertContext('Commercial','G238',''); // adjustment is not a unit cost
+for (const [name,ref,index,value,expected] of [
+  ['Commercial','G261',3,'0',unitCostBadge('Apr-27','Budget','0')],
+  ['Commercial','G261',3,'0.000001',unitCostBadge('Apr-27','Budget','1')],
+  ['Commercial','G261',3,null,''],
+  ['Commercial','G261',3,'Infinity',''],
+  ['Commercial','G261',3,'0.0000001',''],
+  ['Commercial','G261',4,"'Sales Input'!S24",''],
+  ['Commercial','B261',3,'Budget giá vốn',''],
+  ['Sales Input','S8',3,'Sản lượng',''],
+]) {
+  const cell = volumeCell(name,ref), original = cell[index];
+  try {
+    cell[index] = value; direct('Commercial!G261');
+    assert.equal(el('evidence-context').textContent,expected,name+'!'+ref);
+    if(value === null) assert.equal(el('raw').textContent,'(none)');
+    if(value === '0') assert.equal(el('raw').textContent,'0');
+  } finally { cell[index] = original; }
+}
+console.log('PASS: unlike monthly COGS, the exact forecast/budget stock cost source is VND per modeled sales unit; no-cache, unsupported precision and changed source withhold the cue.');
+
+
 // The saved Finance row 42 is before a draw, not remaining capacity at closing.
 const forecastCapacity = month => 'Forecast revolver capacity before draw (not month-end headroom) · '+month+' · VND millions';
 assertContext('Finance','I42',forecastCapacity('Jun-27'));
