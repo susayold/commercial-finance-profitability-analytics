@@ -415,7 +415,19 @@ function financeCashEvidence(a, data) {
   if (date?.[1] !== "n" || date[2] !== 202 || !["s","str"].includes(metric?.[1])) return "";
   const month = cellDisplay(date);
   const label = cellDisplay(metric).trim();
-  return label && /^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ? label+" · "+month : "";
+  if (!label || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month)) return "";
+  if (row === "42" && label === "Hạn mức còn có thể rút" &&
+      cellDisplay(sheet.map.get(column+"8")) === "Dự phóng" &&
+      data[1] === "n" && data[2] === 200 && data[3] != null && String(data[3]).trim() !== "" &&
+      Number.isFinite(Number(data[3])) && Number(data[3]) >= 0 &&
+      data[4] === `MAX(0,'Finance Input'!${column}48-${column}37+${column}40)`) {
+    const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+    if (cellDisplay(source("Finance Input","B48")) === "Hạn mức quay vòng cam kết" &&
+        cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu")) {
+      return "Forecast revolver capacity before draw (not month-end headroom) · "+month+" · VND millions";
+    }
+  }
+  return label+" · "+month;
 }
 // Sales Input has three different volume sources at the same month/SKU/channel grain.
 function salesVolumeEvidence(a, data) {

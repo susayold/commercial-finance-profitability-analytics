@@ -179,6 +179,40 @@ assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX o
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// The saved Finance row 42 is before a draw, not remaining capacity at closing.
+const forecastCapacity = month => 'Forecast revolver capacity before draw (not month-end headroom) · '+month+' · VND millions';
+assertContext('Finance','I42',forecastCapacity('Jun-27'));
+assert.equal(el('raw').textContent,'22');
+assert.equal(el('formula').textContent,"=MAX(0,'Finance Input'!I48-I37+I40)");
+assertContext('Finance','O42',forecastCapacity('Dec-27'));
+assert.equal(el('raw').textContent,'17.652422578494622');
+assertContext('Finance','D42','Hạn mức còn có thể rút · Jan-27');
+assertContext('Finance','I43','Rút nợ quay vòng · Jun-27');
+assert.equal(el('raw').textContent,'4.3475774215053775');
+assertContext('Finance Input','I48','Committed revolver limit · Jun-27 · Selected scenario · VND millions');
+assert.equal(el('raw').textContent,'22');
+const capacityCell = (name,ref) => loadedSnapshot.sheets.find(s => s.name === name).cells.find(c => c[0] === ref);
+for (const [name,ref,index,value,expected] of [
+  ['Finance','I42',3,'0',forecastCapacity('Jun-27')],
+  ['Finance','I42',3,null,'Hạn mức còn có thể rút · Jun-27'],
+  ['Finance','I42',3,' ','Hạn mức còn có thể rút · Jun-27'],
+  ['Finance','I42',4,"MAX(0,'Finance Input'!I48-I71)",'Hạn mức còn có thể rút · Jun-27'],
+  ['Finance','I8',3,'Actual mô phỏng','Hạn mức còn có thể rút · Jun-27'],
+  ['Finance Input','B48',3,'Different basis','Hạn mức còn có thể rút · Jun-27'],
+  ['Start Here','B14',3,'Different units','Hạn mức còn có thể rút · Jun-27'],
+]) {
+  const cell = capacityCell(name,ref), saved = cell[index];
+  try {
+    cell[index] = value;
+    direct('Finance!I42');
+    assert.equal(el('evidence-context').textContent,expected);
+    if (value === null) assert.equal(el('raw').textContent,'(none)');
+    if (value === '0') assert.equal(el('raw').textContent,'0');
+  } finally { cell[index] = saved; }
+}
+console.log('PASS: facility capacity timing has an exact forecast/source guard; late zero, missing cache, and native labels stay separate.');
+
+
 // The December inventory cost basis excludes the off-inventory adjustment in P&L COGS.
 const stockBasis = 'Inventory-eligible COGS (excludes off-inventory adjustment) · Dec-27 · Forecast';
 const financeStockBadge = stockBasis+' · Source: Commercial!O20 · VND millions';
