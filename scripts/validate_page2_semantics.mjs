@@ -53,6 +53,66 @@ for (const [target, rows] of coverage) {
 }
 requireForecast(d.monthly.length === coverage.size && actual.forecastRevenue === bn(annualRevenue), 'published period coverage or annual Base revenue differs from the frozen source');
 
+// Page 2's packet also drives the Page 3 chain. A bridge that adds to the
+// right total can still assign the movement to the wrong driver.
+const pvmFail = message => { console.error(`Page 2/3 FY2025 PVM: ${message}`); process.exit(1); };
+const pvmPeriods = ['2024-12-01', ...coverage.keys()];
+const pvmSales = new Map(pvmPeriods.map(period => [period, new Map()]));
+for (const row of csv('fact_sales.csv')) {
+  const period = pvmSales.get(row.MonthStart);
+  if (!period) continue;
+  const key = JSON.stringify([row.SKUKey, row.ChannelKey]);
+  const units = Number(row.UnitsCorrected);
+  const net = Number(row.NetRevenueVND);
+  if (!row.SKUKey || !row.ChannelKey || period.has(key) ||
+      !amount(row.UnitsCorrected) || !Number.isSafeInteger(units) || units <= 0 || !amount(row.NetRevenueVND) || net < 0) {
+    pvmFail(`${row.MonthStart}: expected one row per SKU/channel with positive units and nonnegative net revenue; invalid ${key}`);
+  }
+  period.set(key, { units, net });
+}
+if (!Array.isArray(d.pvm) || d.pvm.length !== 12) pvmFail('expected twelve published monthly bridges');
+const pvmMatches = (value, expectedVnd, sourceRoundingVnd = 0) => Number.isFinite(value) &&
+  value === bn(value * 1e9) && Math.abs(value * 1e9 - expectedVnd) <= 500 + sourceRoundingVnd + 0.0001;
+for (const [index, currentPeriod] of pvmPeriods.slice(1).entries()) {
+  const prior = pvmSales.get(pvmPeriods[index]);
+  const current = pvmSales.get(currentPeriod);
+  const month = currentPeriod.slice(0, 7);
+  if (!prior.size || current.size !== prior.size || [...current.keys()].some(key => !prior.has(key))) {
+    pvmFail(`${month}: expected the same SKU/channel keys in current and prior months for the archived matched-scope bridge`);
+  }
+  let baseNet = 0, currentNet = 0;
+  // Net price and volume use prior bases; MIX_RESIDUAL is the finite
+  // price × volume interaction here, not a portfolio mix or isolated GTN effect.
+  const expected = { PRICE: 0, VOLUME: 0, MIX_RESIDUAL: 0, NEW_DISCONTINUED: 0, GTN_LEAKAGE: 0 };
+  for (const [key, now] of current) {
+    const before = prior.get(key);
+    const priorPrice = before.net / before.units;
+    const priceChange = now.net / now.units - priorPrice;
+    const unitChange = now.units - before.units;
+    baseNet += before.net;
+    currentNet += now.net;
+    expected.PRICE += priceChange * before.units;
+    expected.VOLUME += unitChange * priorPrice;
+    expected.MIX_RESIDUAL += priceChange * unitChange;
+  }
+  const published = d.pvm[index];
+  if (published?.month !== month || ![pvmMatches(published.baseRevenue, baseNet),
+      pvmMatches(published.currentRevenue, currentNet), pvmMatches(published.delta, currentNet - baseNet)].every(Boolean)) {
+    pvmFail(`${month}: bridge endpoints differ from the source net revenue`);
+  }
+  if (!Array.isArray(published.components) || published.components.length !== Object.keys(expected).length) {
+    pvmFail(`${month}: expected five driver fields`);
+  }
+  for (const [component, value] of Object.entries(expected)) {
+    const rows = published.components.filter(row => row?.component === component);
+    // The archived driver rows round per key to cent-VND; the site rounds the aggregate to 1,000 VND.
+    if (rows.length !== 1 || !pvmMatches(rows[0].amount, value, current.size * 0.005)) {
+      pvmFail(`${month}/${component}: published driver differs from the sales-ledger amount at displayed precision`);
+    }
+  }
+}
+console.log('PASS: Page 2/3 FY2025 price and volume drivers tied to the same sales ledger');
+
 // The pinned December fixture has different closing and average headcounts across five cost centers.
 const decemberOpex = csv('fact_opex_headcount.csv').filter(row => row.Period === '2025-12');
 const decemberKeys = new Set(decemberOpex.map(row => JSON.stringify([row.CompanyKey, row.CostCenterKey])));
