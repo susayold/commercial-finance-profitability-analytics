@@ -3,6 +3,8 @@
 import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
 import cashOwner from '../data/generated/page7-cash-wc.json';
+import coreReceivables from '../../data/finance_model/final_v1/fact_ar_snapshot.csv?raw';
+import corePayables from '../../data/finance_model/final_v1/fact_ap_snapshot.csv?raw';
 import dashboardOwner from '../data/dashboard_snapshot.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
 import performanceOwner from '../data/generated/page2-performance.json';
@@ -40,6 +42,83 @@ function readResourceCapexClose(csv: string) {
 }
 
 export const resourceCapexClose = readResourceCapexClose(resourceCapexSource);
+
+// REC-04: the published FY2025 Base DSO (38 days) plus five days, not the replayed closing assumption.
+export const rec04DsoCeiling = 38 + 5;
+export const cashReceivablesDec = (() => {
+  const fields = ['MonthStart', 'CustomerKey', 'ClosingARVND', 'Aging0_30VND', 'Aging31_60VND', 'Aging61PlusVND', 'DSODays', 'EvidenceClass'];
+  const [header, ...records] = coreReceivables.trim().split(/\r?\n/).map(line => line.split(','));
+  if (fields.some(field => header.filter(col => col === field).length !== 1)) return null;
+  const ix = Object.fromEntries(fields.map(field => [field, header.indexOf(field)]));
+  const pending = new Set(Array.from({length:10}, (_, i) => `CUS${String(i+1).padStart(2,'0')}`));
+  const money = (text: string) => {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(text ?? '')) return null;
+    const [vnd, cents = ''] = text.split('.');
+    return BigInt(vnd + cents.padEnd(2, '0'));
+  };
+  const toBn = (cents: bigint) => cents < 0n
+    ? -Number((-cents + 50_000_000n) / 100_000_000n) / 1000
+    : Number((cents + 50_000_000n) / 100_000_000n) / 1000;
+  let ar = 0n, ar0 = 0n, ar31 = 0n, ar61 = 0n;
+  for (const row of records) {
+    if (row[ix.MonthStart] !== '2025-12-01') continue;
+    if (row.length !== header.length || !pending.delete(row[ix.CustomerKey]) || row[ix.EvidenceClass] !== 'SIMULATED' ||
+        !/^\d+$/.test(row[ix.DSODays]) || Number(row[ix.DSODays]) !== cashOwner.dso) return null;
+    const first = money(row[ix.Aging0_30VND]), second = money(row[ix.Aging31_60VND]), last = money(row[ix.Aging61PlusVND]), total = money(row[ix.ClosingARVND]);
+    if (first === null || second === null || last === null || total === null ||
+        [[first, 55n], [second, 25n], [last, 20n]].some(([amount, share]) =>
+          amount * 100n - total * share > 50n || total * share - amount * 100n > 50n)) return null;
+    ar += total; ar0 += first; ar31 += second; ar61 += last;
+  }
+  const {dso, dioProxy, dpo, ccc, operatingWcBn} = cashOwner;
+  const dec = Array.isArray(cashOwner.cccTrend) ? cashOwner.cccTrend.at(-1) : undefined;
+  // Match the separate December inventory owner (already tied to 12 raw SKUs at release)
+  // plus the four exact supplier closing rows before using the net position.
+  const baseRevenue = dashboardPlanOwner.base.revenue, inventory = cashOwner.inventoryDec;
+  const inv = inventory?.totalVnd;
+  const apFields = ['MonthStart', 'SupplierKey', 'ClosingAPVND', 'EvidenceClass'];
+  const [apHead, ...apRows] = corePayables.trim().split(/\r?\n/).map(line => line.split(','));
+  if (apFields.some(field => apHead.filter(col => col === field).length !== 1)) return null;
+  const apIx = Object.fromEntries(apFields.map(field => [field, apHead.indexOf(field)]));
+  const suppliers = new Set(['SUP1', 'SUP2', 'SUP3', 'SUP4']);
+  let ap = 0n;
+  for (const row of apRows) {
+    if (row[apIx.MonthStart] !== '2025-12-01') continue;
+    const amount = money(row[apIx.ClosingAPVND]);
+    if (row.length !== apHead.length || !suppliers.delete(row[apIx.SupplierKey]) ||
+        row[apIx.EvidenceClass] !== 'SIMULATED' || amount === null) return null;
+    ap += amount;
+  }
+  if (pending.size || suppliers.size || ar > BigInt(Number.MAX_SAFE_INTEGER) || ap > BigInt(Number.MAX_SAFE_INTEGER) ||
+      [dso, dioProxy, dpo, ccc, operatingWcBn, baseRevenue, inv].some(value => !Number.isFinite(value)) ||
+      baseRevenue <= 0 || inv < 0 || !Number.isSafeInteger(Math.round(inv * 100)) ||
+      inventory?.period !== '2025-12' || inventory.skuCount !== 12 ||
+      toBn(ar) !== cashOwner.arBn || toBn(ar61) !== cashOwner.ar61PlusBn || toBn(ap) !== cashOwner.apBn ||
+      ccc !== dso + dioProxy - dpo || dec?.month !== '2025-12' || dec.dso !== dso || dec.dioProxy !== dioProxy ||
+      dec.dpo !== dpo || dec.ccc !== ccc) return null;
+  const inventoryCents = BigInt(Math.round(inv * 100));
+  if (toBn(inventoryCents) !== cashOwner.inventoryBn || toBn(ar+inventoryCents-ap) !== operatingWcBn) return null;
+  return {dso, dioProxy, dpo, ccc, arBn: toBn(ar), ar0Bn: toBn(ar0), ar31Bn: toBn(ar31), ar61Bn: toBn(ar61),
+    inventoryBn: toBn(inventoryCents), apBn: toBn(ap), ar31PlusBn: toBn(ar31+ar61),
+    operatingWcBn, assetsBn: toBn(ar + inventoryCents),
+    wcRevenuePct: operatingWcBn / baseRevenue * 100};
+})();
+// Page 10 drills into the same December closing position. Do not show a stale
+// copied packet beside its verified Page 7 source.
+export const dashboardWorkingCapitalClose = (() => {
+  const close = cashReceivablesDec, packet = dashboardPlanOwner.cash;
+  if (!close || packet?.operatingWc !== close.operatingWcBn || packet?.ar61Plus !== close.ar61Bn ||
+      !Array.isArray(packet.waterfall) || packet.waterfall.length !== 3) return null;
+  const bridge = [['AR', close.arBn], ['Inventory', close.inventoryBn], ['AP', -close.apBn]] as const;
+  return bridge.every(([label,value], i) => packet.waterfall[i]?.label === label && packet.waterfall[i]?.value === value)
+    ? close : null;
+})();
+export const cashReceivablesReview = !cashReceivablesDec ? 'December modeled DSO is unavailable; verify the closing inputs.'
+  : cashReceivablesDec.dso > rec04DsoCeiling
+    ? `December modeled DSO is ${cashReceivablesDec.dso} days, ${cashReceivablesDec.dso - rec04DsoCeiling} above the ${rec04DsoCeiling}-day ceiling. Review the model assumption at the weekly cash call.`
+    : cashReceivablesDec.dso === rec04DsoCeiling
+      ? `December modeled DSO is at the ${rec04DsoCeiling}-day ceiling, not above it.`
+      : `December modeled DSO is ${cashReceivablesDec.dso} days, below the ${rec04DsoCeiling}-day ceiling; this does not clear invoice follow-up.`;
 
 const costing = costingOwner.fy2025;
 const displayedCostVarianceM = Number.isFinite(costing.totalVarianceVnd)
@@ -615,13 +694,15 @@ const reports = {
     "findings": [
       [
         "Cash tied up",
-        "VND 13.337bn operating working capital",
-        "At Dec-2025, planning receivables of VND 10.789bn plus inventory of VND 8.753bn less payables of VND 6.205bn give this closing balance, not FY2025 cash used or a cash-release target. The separate balance sheet and cash flow statement use different operating inputs."
+        cashReceivablesDec ? `VND ${cashReceivablesDec.operatingWcBn.toFixed(3)}bn operating working capital` : "December operating working capital unavailable",
+        cashReceivablesDec
+          ? `At Dec-2025, planning receivables of VND ${cashReceivablesDec.arBn.toFixed(3)}bn plus inventory of VND ${cashReceivablesDec.inventoryBn.toFixed(3)}bn less payables of VND ${cashReceivablesDec.apBn.toFixed(3)}bn give this closing balance, not FY2025 cash used or a cash-release target. The separate balance sheet and cash flow statement use different operating inputs.`
+          : "Reconcile the December receivable snapshot before reporting the modeled closing position."
       ],
       [
         "Collection priority",
-        "VND 2.158bn in the modeled AR 61+ bucket (20%)",
-        "About 45% is allocated to the 31+ buckets by assumption, not measured invoice age or days past due. DSO is 38 days versus a 43-day guardrail. Verify invoice due dates and receipts before setting collection or credit priorities."
+        cashReceivablesDec ? `VND ${cashReceivablesDec.ar61Bn.toFixed(3)}bn in the modeled AR 61+ bucket (20%)` : "December modeled AR buckets unavailable",
+        `The 31+ buckets receive a fixed 45% allocation, not measured invoice age or days past due. ${cashReceivablesReview} Verify invoice due dates and cleared receipts before setting collection or credit priorities.`
       ],
       [
         "Inventory discipline",
@@ -776,7 +857,9 @@ const reports = {
       ],
       [
         "Working capital",
-        "VND 13.337bn operating WC · VND 2.158bn modeled AR 61+",
+        dashboardWorkingCapitalClose
+          ? `VND ${dashboardWorkingCapitalClose.operatingWcBn.toFixed(3)}bn operating WC · VND ${dashboardWorkingCapitalClose.ar61Bn.toFixed(3)}bn modeled AR 61+`
+          : "December operating WC and modeled AR 61+ unavailable",
         "The modeled 61+ allocation flags balances for review; it is not confirmed overdue AR. The separate FY2026 Downside rehearsal turns headroom negative in October, supporting early contingency planning."
       ],
       [
