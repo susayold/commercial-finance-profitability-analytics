@@ -114,3 +114,90 @@ test('matched raw and archived net changes cannot hide a broken monthly gross-to
   const statementEdit = copyWith(income, 'period', '2023-01', (r) => { r.net_revenue_vnd = String(BigInt(r.net_revenue_vnd) + 1n); });
   withheld(t, [sourceEdit, statementEdit], /2023-01: net sales do not equal gross less discounts and returns/);
 });
+
+const backtestValidator = fileURLToPath(new URL('./validate_rolling_origin_revenue_backtest.mjs', import.meta.url));
+const detailPath = 'data/forecast/rolling_origin_revenue_backtest.csv';
+function validateBenchmark(call) {
+  assert.equal(call.status, 0, call.stderr);
+  const verify = spawnSync(process.execPath, [backtestValidator], { cwd: call.temp, encoding: 'utf8' });
+  assert.ifError(verify.error);
+  assert.equal(verify.signal, null);
+  return { exit: verify.status, ...JSON.parse(verify.stdout) };
+}
+function changeDetail(call, mutate) {
+  const file = path.join(call.temp, detailPath);
+  const [header, ...data] = fs.readFileSync(file, 'utf8').trimEnd().split(/\r?\n/);
+  const columns = header.split(',');
+  const rows = data.map((line) => {
+    const values = line.split(',');
+    assert.equal(values.length, columns.length);
+    return Object.fromEntries(columns.map((key, i) => [key, values[i]]));
+  });
+  const changed = mutate(rows);
+  fs.writeFileSync(file, [header, ...changed.map((row) => columns.map((key) => row[key]).join(',')), ''].join('\n'));
+}
+const trend6 = (row, month) => row.horizon_months === '6' && row.model_id === 'LINEAR_TREND_12' && row.target_period === month;
+const cohort = (results, horizon) => results.checks.find((row) => row.name === `${horizon}M comparable benchmark cohort`);
+function expectBenchmarkHold(call, reason) {
+  const result = validateBenchmark(call);
+  assert.equal(result.exit, 1);
+  assert.equal(cohort(result, 6).status, 'FAIL');
+  assert.match(cohort(result, 6).detail, reason);
+  assert.equal(cohort(result, 1).status, 'PASS');
+  assert.equal(cohort(result, 3).status, 'PASS');
+}
+test('all benchmark models use complete matched observations; detail row order is immaterial', (t) => {
+  const call = run(t);
+  const first = validateBenchmark(call);
+  assert.equal(first.exit, 0);
+  assert.deepEqual([1, 3, 6].map(h => cohort(first, h).status), ['PASS', 'PASS', 'PASS']);
+  changeDetail(call, (rows) => rows.reverse());
+  assert.equal(validateBenchmark(call).exit, 0);
+});
+test('same-length 6M challenger tape replacing December with November is not comparable', (t) => {
+  const call = run(t);
+  changeDetail(call, (rows) => {
+    const replacement = rows.find(r => trend6(r, '2025-11'));
+    assert.ok(replacement);
+    return rows.map(r => trend6(r, '2025-12') ? replacement : r);
+  });
+  expectBenchmarkHold(call, /duplicate 2025-05\/2025-11; .*missing 2025-06\/2025-12/);
+});
+test('dates can be ordered but shift the 6M model out of the eligible origin window', (t) => {
+  const call = run(t);
+  changeDetail(call, (rows) => rows.map(r => trend6(r, '2024-06') ? { ...r, origin_period: '2023-11',
+    target_period: '2024-05', training_start_period: '2022-12', training_end_period: '2023-11',
+    seasonal_reference_period: '2023-05' } : r));
+  expectBenchmarkHold(call, /unexpected 2023-11\/2024-05/);
+});
+test('same dates and count cannot mix a different actual or a missing actual', (t) => {
+  const call = run(t);
+  changeDetail(call, rows => rows.map(r => trend6(r, '2025-12') ?
+    { ...r, actual_value_vnd: String(Number(r.actual_value_vnd) + 1_000_000) } : r));
+  expectBenchmarkHold(call, /2025-06\/2025-12: actual must equal the same-month archived net revenue/);
+  changeDetail(call, rows => rows.map(r => trend6(r, '2025-12') ? { ...r, actual_value_vnd: '' } : r));
+  expectBenchmarkHold(call, /2025-06\/2025-12: actual must equal the same-month archived net revenue/);
+});
+test('a stale challenger actual-total denominator is held even with unchanged valid date pairs and WAPE', (t) => {
+  const call = run(t);
+  const file = path.join(call.temp, summary);
+  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const row = json.results.find(r => r.horizon_months === 6 && r.model_id === 'LINEAR_TREND_12');
+  row.actual_total_vnd -= 7_244_531;
+  fs.writeFileSync(file, JSON.stringify(json));
+  expectBenchmarkHold(call, /LINEAR_TREND_12: summary count or actual denominator not tied/);
+});
+test('explicit zero from the same archived month remains an observed target in all horizons', (t) => {
+  // A synthetic full-credit December source replay, not actuals for the published benchmark.
+  const sourceEdit = modify(sales, rows => rows.map(r => r.month === '2025-12-01'
+    ? { ...r, returns: String(BigInt(r.returns) + BigInt(r.net_sales)), net_sales: '0' } : r));
+  const archiveEdit = copyWith(income, 'period', '2025-12', r => {
+    r.returns_vnd = String(BigInt(r.returns_vnd) + BigInt(r.net_revenue_vnd));
+    r.net_revenue_vnd = '0';
+  });
+  const call = run(t, [sourceEdit, archiveEdit]);
+  const result = validateBenchmark(call);
+  assert.equal(result.exit, 1, 'the published historical accuracy pins do not change');
+  assert.deepEqual([1, 3, 6].map(h => cohort(result, h).status), ['PASS', 'PASS', 'PASS']);
+  assert.equal(result.checks.find(row => row.name === '6M primary metrics').status, 'FAIL');
+});

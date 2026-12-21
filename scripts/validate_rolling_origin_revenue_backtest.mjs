@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
+const ARCHIVE = path.join(ROOT, 'data', 'financial_statements', 'monthly_income_statement.csv');
 const DETAIL = path.join(ROOT, 'data', 'forecast', 'rolling_origin_revenue_backtest.csv');
 const SUMMARY = path.join(ROOT, 'data', 'forecast', 'rolling_origin_revenue_backtest_summary.json');
 const REPORT = path.join(ROOT, 'reports', 'ROLLING_ORIGIN_FORECAST_BACKTEST_2026-09-08.md');
@@ -66,11 +67,56 @@ for (const r of detail) {
 add('time ordering is leakage-safe', leakageSafe, 'training/reference periods precede every target');
 add('detail claim boundary', evidenceSafe, 'all rows are simulated historical evidence; live claim false');
 
+// A challenger can keep its row count while silently replacing an observation.
+// Separately tie all three models to the complete, same actual cohort within each horizon.
+function vndCents(raw) {
+  const match = /^(-?)([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(raw ?? '');
+  if (!match) return null;
+  const value = BigInt(match[2]) * 100n + BigInt((match[3] ?? '').padEnd(2, '0'));
+  return match[1] ? -value : value;
+}
+const archivedActual = new Map();
+for (const row of parseCsv(fs.readFileSync(ARCHIVE, 'utf8'))) {
+  archivedActual.set(row.period, archivedActual.has(row.period) ? null : vndCents(row.net_revenue_vnd));
+}
+
 const expectedCounts = { 1: 24, 3: 22, 6: 19 };
 for (const [h, expected] of Object.entries(expectedCounts)) {
   const rows = detail.filter((r) => Number(r.horizon_months) === Number(h));
   const models = ['SEASONAL_NAIVE_12', 'ENSEMBLE_50_50', 'LINEAR_TREND_12'];
   add(`${h}M row count`, rows.length === expected * 3 && models.every((m) => rows.filter((r) => r.model_id === m).length === expected), `rows=${rows.length}`);
+  // The released 36-month history starts January 2023; origin 12 is December 2023.
+  const pairs = new Map(Array.from({ length: expected }, (_, i) => {
+    const origin = addMonths('2023-12', i);
+    const target = addMonths(origin, Number(h));
+    return [`${origin}/${target}`, target];
+  }));
+  const actuals = [...pairs.values()].map((target) => archivedActual.get(target));
+  const denominator = actuals.some((value) => value == null) ? null : actuals.reduce((total, value) => total + value, 0n);
+  const issues = [];
+  for (const model of models) {
+    const seen = new Set();
+    for (const row of rows.filter((row) => row.model_id === model)) {
+      const key = `${row.origin_period}/${row.target_period}`;
+      if (!pairs.has(key)) issues.push(`${model}: unexpected ${key}`);
+      if (seen.has(key)) issues.push(`${model}: duplicate ${key}`);
+      seen.add(key);
+      const archiveValue = archivedActual.get(row.target_period);
+      const actual = vndCents(row.actual_value_vnd);
+      if (archiveValue == null || actual === null || actual !== archiveValue) {
+        issues.push(`${model} ${key}: actual must equal the same-month archived net revenue`);
+      }
+    }
+    for (const key of pairs.keys()) if (!seen.has(key)) issues.push(`${model}: missing ${key}`);
+    const metrics = summary.results.filter((row) => row.horizon_months === Number(h) && row.model_id === model);
+    if (metrics.length !== 1 || metrics[0].eligible_forecasts !== expected ||
+        !Number.isFinite(metrics[0].actual_total_vnd) || denominator === null ||
+        vndCents(String(metrics[0].actual_total_vnd)) !== denominator) {
+      issues.push(`${model}: summary count or actual denominator not tied to the common cohort`);
+    }
+  }
+  add(`${h}M comparable benchmark cohort`, issues.length === 0,
+    issues.length ? issues.slice(0, 8).join('; ') : `${expected} unique matched origin-target pairs per model`);
 }
 
 const expectedPrimary = {
