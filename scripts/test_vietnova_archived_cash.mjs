@@ -289,4 +289,26 @@ check('1.01 VND trade-spend difference is held', [
   december(is, { trade_spend_vnd: '28535251.01' }),
 ], 1, /FAIL archived_income_trade_opex_source [^\n]*2025-12\/trade_spend_vnd vs source/);
 
+
+const cashReclassTb = (cash, ppe) => [tb, change(change(originals.get(tb), '2025-12', { debit_vnd: cash }, '1000'),
+  '2025-12', { debit_vnd: ppe }, '1500')];
+check('balanced December raw TB cash-to-PP&E misclassification cannot pass cash ownership', [
+  cashReclassTb(add(500_000_000), add(-500_000_000)),
+], 1, /PASS trial_balance_raw_balance[^]*PASS cash_tie_controls[^\n]*\nFAIL cash_tb_closing_tie [^\n]*2025-12\/TB 1000 vs BS cash[^\n]*2025-12\/TB 1000 vs CF cash/);
+check('equivalent zero debit and credit balance preserves signed negative closing cash', [
+  [tb, change(originals.get(tb), '2025-12', {
+    debit_vnd: '0.00', credit_vnd: '30756981747.00',
+  }, '1000')],
+], 0, /PASS cash_tb_closing_tie/);
+check('the cash-to-TB archive tolerance accepts an exactly one-VND difference', [
+  cashReclassTb(add(1), add(-1)),
+], 0, /PASS cash_tb_closing_tie/);
+check('the cash-to-TB archive tolerance rejects a 1.01-VND difference', [
+  cashReclassTb('-30756981745.99', '3783374998.99'),
+], 1, /FAIL cash_tb_closing_tie [^\n]*2025-12\/TB 1000 vs BS cash[^\n]*2025-12\/TB 1000 vs CF cash/);
+check('one-VND BS and CF agreement does not hide a two-VND TB-to-BS gap', [
+  cashReclassTb(add(-1), add(1)),
+  december(bs, { cash_closing_vnd: add(1), total_assets_vnd: add(1), balance_check_vnd: add(1) }),
+], 1, /PASS cash_tie_controls[^\n]*\nFAIL cash_tb_closing_tie [^\n]*2025-12\/TB 1000 vs BS cash\n/);
+
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

@@ -193,6 +193,19 @@ add('archived_income_trade_opex_source', rawTbGrainOk && !tradeOpexSourceIssues.
     tradeOpexSourceIssues));
 add('cash_tie_controls', cashGrainOk && !failedTies.length,
   cashDetail('raw opening and closing cash flow tie to balance sheet within 1 VND', failedTies));
+
+// Same-builder archived cash ownership, not bank evidence or a funding test.
+// Compare signed TB net independently to both closes so tolerances cannot stack.
+const cashTbIssues = [];
+if (rawTbGrainOk) for (const period of periods) {
+  const [debit, credit] = tbByMonth.get(period).get('1000') ?? [null, null];
+  const net = debit === null || credit === null ? null : debit - credit;
+  if (!cashNear(net, cents(balanceByMonth.get(period).cash_closing_vnd))) cashTbIssues.push(`${period}/TB 1000 vs BS cash`);
+  if (!cashNear(net, cents(cashByMonth.get(period).cash_closing_vnd))) cashTbIssues.push(`${period}/TB 1000 vs CF cash`);
+}
+add('cash_tb_closing_tie', rawTbGrainOk && !cashTbIssues.length,
+  cashDetail('archived signed TB 1000 debits less credits vs same-month BS and CF closing cash, within 1 VND',
+    rawTbGrainOk ? cashTbIssues : ['raw TB grain not established']));
 add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
