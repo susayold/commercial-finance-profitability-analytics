@@ -181,5 +181,12 @@ check('April-to-May schedule payment rephase keeps FY payments but fails monthly
 check('December net PP&E misclassified within other assets leaves BS totals but fails roll-forward', [
   december(bs, { ppe_net_closing_vnd: add(1_000_000), ar_closing_vnd: add(-1_000_000) }),
 ], 1, /PASS cash_capex_payment_tie [^\n]*\nFAIL ppe_net_roll_forward .*2025-12/);
+const novDebit = change(originals.get(tb), '2024-11', { debit_vnd: add(1_000_000) }, '6200');
+check('November 2024 stale PASS cannot mask 1m of unbalanced raw debit',
+  [[tb, novDebit]], 1, /FAIL trial_balance_raw_balance [^\n]*2024-11/);
+const novDuplicateAccount = change(originals.get(tb), '2024-11', { account: '6300' }, '6200');
+check('November 2024 row count and raw sums unchanged but one account is missing and another duplicated',
+  [[tb, novDuplicateAccount]], 1,
+  /FAIL trial_balance_raw_grain [^\n]*2024-11\/6300[^\n]*duplicate[^\n]*2024-11 \(missing accounts: 6200\)/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

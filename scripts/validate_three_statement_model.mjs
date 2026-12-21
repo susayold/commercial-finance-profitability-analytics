@@ -70,6 +70,42 @@ if (cashGrainOk) periods.forEach((period, i) => {
 });
 const cashDetail = (label, bad) => cashGrainOk
   ? label + (bad.length ? `; periods: ${bad.join(', ')}` : '') : `${label}; period-grain check failed`;
+/* Validate the archived raw TB, not just its stored control rows. Signed
+ * amounts are allowed (e.g. the synthetic cash and equity positions). */
+const expectedAccounts = new Set(mapping.map(row => row.account));
+const tbByMonth = new Map(periods.map(period => [period, new Map()]));
+const tbGrainIssues = new Set(), tbBalanceIssues = [];
+if (expectedAccounts.size !== 20 || [...expectedAccounts].some(key => !key || key.trim() !== key)) {
+  tbGrainIssues.add('invalid or duplicate account in the archived GL mapping');
+}
+for (const row of tb) {
+  const month = tbByMonth.get(row.period);
+  if (!month || !expectedAccounts.has(row.account) || month.has(row.account)) {
+    tbGrainIssues.add(`${row.period || 'blank month'}/${row.account || 'blank account'} (invalid or duplicate raw TB key)`);
+    continue;
+  }
+  month.set(row.account, [cents(row.debit_vnd), cents(row.credit_vnd)]);
+}
+for (const [period, month] of tbByMonth) {
+  if (month.size !== expectedAccounts.size) {
+    const missing = [...expectedAccounts].filter(key => !month.has(key));
+    tbGrainIssues.add(`${period} (missing accounts: ${missing.join(', ')})`);
+    continue;
+  }
+  const amounts = [...month.values()];
+  if (amounts.some(([debit, credit]) => debit === null || credit === null)) {
+    tbBalanceIssues.push(`${period} (invalid signed amount)`);
+    continue;
+  }
+  const residual = amounts.reduce((total, [debit, credit]) => total + debit - credit, 0n);
+  if (!cashNear(residual, 0n)) tbBalanceIssues.push(`${period} (debit less credit: ${residual} hundredths of VND)`);
+}
+const rawTbGrainOk = cashGrainOk && !tbGrainIssues.size;
+add('trial_balance_raw_grain', rawTbGrainOk,
+  cashDetail('one raw TB row per archived mapped account and statement month', [...tbGrainIssues]));
+add('trial_balance_raw_balance', rawTbGrainOk && !tbBalanceIssues.length,
+  rawTbGrainOk ? cashDetail('raw signed debits less credits within 1 VND', tbBalanceIssues)
+    : 'not assessed: raw TB account/month coverage failed');
 add('cash_tie_controls', cashGrainOk && !failedTies.length,
   cashDetail('raw opening and closing cash flow tie to balance sheet within 1 VND', failedTies));
 add('cash_movement_controls', cashGrainOk && !failedMovement.length,
