@@ -13,6 +13,7 @@ import copy
 import datetime as dt
 import json
 from io import StringIO
+import re
 import sys
 import unittest
 
@@ -104,6 +105,10 @@ def stamp(record, key):
         raise InvalidEvidence(f"invalid timestamp: {key}") from exc
     if value.utcoffset() is None:
         raise InvalidEvidence(f"missing timezone: {key}")
+    # fromisoformat may truncate beyond six decimal places. Never let lossy
+    # parsing change cutoff ordering or make independent source times match.
+    if re.search(r"[.,][0-9]{6}[0-9]*[1-9]", raw):
+        raise InvalidEvidence(f"unsupported sub-microsecond timestamp precision: {key}")
     return value
 
 def calculate_lot(row, cutoff, used_event_ids):
@@ -400,6 +405,29 @@ class Regression(unittest.TestCase):
     def test_at_count_timestamp_is_included(self):
         self.f["lots"][1]["post_close"][0]["at"] = COUNT_AT
         self.assertEqual(calculate(self.f)["lots"][1]["units_at_cutoff"],0)
+
+    def test_unrepresentable_timestamp_precision_cannot_move_an_event_inside_cutoff(self):
+        movement = self.f["lots"][0]["post_close"][-1]
+        movement["at"] = "2026-02-01T05:00:00.000000+00:00"
+        r = calculate(self.f)
+        self.assertEqual((r["seller"]["cash_payment"], r["buyer"]["cash_payment"], r["true_up"]),
+                         (26450, 26100, -350))
+
+        trailing_zero = "2026-02-02T02:00:00.012345000+00:00"
+        try:
+            dt.datetime.fromisoformat(trailing_zero)
+        except ValueError:  # Preserve the runtime's existing timestamp grammar.
+            with self.assertRaisesRegex(InvalidEvidence, "invalid timestamp: at"):
+                stamp({"at": trailing_zero}, "at")
+        else:
+            self.assertEqual(stamp({"at": trailing_zero}, "at"),
+                             stamp({"at": "2026-02-02T09:00:00.012345+07:00"}, "at"))
+
+        # Still after the noon +07 count, even on parsers that truncate it.
+        movement["at"] = "2026-02-01T05:00:00.000000100+00:00"
+        with self.assertRaisesRegex(InvalidEvidence,
+                                    "(unsupported sub-microsecond timestamp precision|invalid timestamp): at"):
+            calculate(self.f)
 
     def test_event_order_must_support_physical_stock_between_cutoff_and_count(self):
         lot = self.f["lots"][2]
