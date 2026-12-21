@@ -20,6 +20,8 @@ run('node', ['scripts/build_rolling_origin_revenue_backtest.mjs']);
 run('node', ['scripts/validate_rolling_origin_revenue_backtest.mjs']);
 run('node', ['scripts/build_page8_forecast_data.mjs']);
 run('node', ['scripts/validate_page8_forecast.mjs']);
+run('node', ['scripts/test_gate_a_close_chronology.mjs']);
+run('node', ['scripts/test_gate_a_required_revenue.mjs']);
 run('python', ['scripts/build_page10_dashboard_data.py']);
 // Link QA is source/built-output/public validation, then Page 10 consumes its fresh result.
 run('node', ['scripts/run_true_link_qa.mjs']);
