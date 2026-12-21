@@ -60,6 +60,32 @@ const otherChannelsBelow = commercialOwner.channels.filter(row => row.channelKey
 const clearedChannelNames = channelsMeetingHurdle.map(row => row.channel).join(' and ');
 const remainingChannelNames = otherChannelsBelow.map(row => row.channel).join(', ');
 
+function pricingCaseReadout(rows: typeof commercialOwner.pricing) {
+  if (!Array.isArray(rows) || !rows.length || new Set(rows.map(row => row?.id)).size !== rows.length ||
+      !rows.every(row => row && typeof row.id === 'string' && row.id.trim() &&
+        typeof row.channel === 'string' && row.channel.trim() && Number.isFinite(row.contributionDelta * 1000) &&
+        Number.isFinite(row.contributionDelta))) {
+    return { summary: 'Modeled pricing contributions unavailable', detail: 'Verify the pricing cases above before comparing outcomes or making a price decision.' };
+  }
+  const positive = rows.filter(row => row.contributionDelta > 0);
+  const negative = rows.filter(row => row.contributionDelta < 0);
+  const netZero = rows.length - positive.length - negative.length;
+  const describe = (label: string, extreme: number, cases: typeof rows) => {
+    const names = cases.filter(row => row.contributionDelta === extreme).map(row => `${row.id} ${row.channel}`).join(' and ');
+    const amount = Math.abs(extreme) * 1000;
+    const value = amount < 0.05 ? 'less than VND 0.1m' : `VND ${amount.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}m`;
+    return `${label}: ${names} (${value}). `;
+  };
+  const extrema = (positive.length ? describe('Largest modeled increase', Math.max(...positive.map(row => row.contributionDelta)), positive) : '')
+    + (negative.length ? describe('Largest modeled decline', Math.min(...negative.map(row => row.contributionDelta)), negative) : '');
+  return {
+    summary: `${positive.length} positive · ${negative.length} negative${netZero ? ` · ${netZero} unchanged` : ''} modeled contribution changes`,
+    detail: `${extrema}This comparison is not a price recommendation. Apply the case screens above and verify realized volume and fee-inclusive costs before rollout.`,
+  };
+}
+const pricingCases = pricingCaseReadout(commercialOwner.pricing);
+
+
 const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
 const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
 
@@ -187,8 +213,8 @@ const reports = {
       ],
       [
         "Pricing trade-offs",
-        "Four positive modeled contribution changes; two negative",
-        "The P04 Wholesale price test gives the largest modeled increase (~VND 376m), while the P05 Marketplace discount test destroys about VND 265m. Use controlled pricing tests and realized volume response before rolling out changes."
+        pricingCases.summary,
+        pricingCases.detail
       ],
       [
         "Budget decision",
