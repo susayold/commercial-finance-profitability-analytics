@@ -342,6 +342,42 @@ function financeInputEvidence(a,data) {
   }
   return [metric,month,basis,unit].join(" · ");
 }
+// The Finance interest output is an amount; its booked and forecast branches use different sources.
+function financeInterestEvidence(a, data) {
+  const match = /^([D-O])20$/.exec(a);
+  const isSavedNumber = c => c?.[1] === "n" && c[3] !== null && c[3] !== "" && Number.isFinite(Number(c[3]));
+  if (sheet.name !== "Finance" || !match || !isSavedNumber(data) || data[2] !== 200) return "";
+  const [,col] = match;
+  const monthNumber = col.charCodeAt(0)-67;
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const date = cell(col+"7");
+  const month = cellDisplay(date);
+  if (saved("B7") !== "Kỳ" || saved("B8") !== "Nguồn kỳ" || saved("B20") !== "Chi phí lãi đã trả" ||
+      !isSavedNumber(date) || date[2] !== 202 || date[4] !== "Control!"+col+"7" ||
+      !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month)) return "";
+  const source = (sheetName,ref) => snapshot.sheets.find(s => s.name === sheetName)?.cells.find(c => c[0] === ref);
+  const cutoff = source("Control","C6");
+  const closed = Number(cutoff?.[3]);
+  if (!isSavedNumber(cutoff) || cutoff[4] !== null || !Number.isInteger(closed) || closed < 0 || closed > 12 ||
+      source("Control",col+"7")?.[3] !== date[3] ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const ref = row => "'Finance Input'!"+col+row;
+  const booked = ref(66);
+  const rates = [29,30,31].map(row => `AND(COUNT(${ref(row)})=1,TYPE(${ref(row)})=1,${ref(row)}>=0)`).join(",");
+  const formula = `IF(${monthNumber}<=Control!$C$6,IF(IFERROR(AND(COUNT(${booked})=1,TYPE(${booked})=1),FALSE),${booked},""),IF(IFERROR(CHOOSE(Control!$D$5,${rates}),FALSE),(${col}36+${col}37)*${ref(28)},""))`;
+  if (data[4] !== formula) return "";
+  if (monthNumber <= closed) {
+    if (saved(col+"8") !== "Actual mô phỏng" || cellDisplay(source("Finance Input","B66")) !== "Lãi đã trả actual" ||
+        !isSavedNumber(source("Finance Input",col+"66"))) return "";
+    return ["Booked interest (simulated)", month, "VND millions"].join(" · ");
+  }
+  const rate = source("Finance Input",col+"28");
+  if (saved(col+"8") !== "Dự phóng" || saved("B36") !== "Nợ kỳ hạn đầu kỳ" ||
+      saved("B37") !== "Nợ quay vòng đầu kỳ" || cellDisplay(source("Finance Input","B28")) !== "Lãi suất nợ tháng" ||
+      !isSavedNumber(cell(col+"36")) || !isSavedNumber(cell(col+"37")) || !isSavedNumber(rate) || rate[2] !== 201) return "";
+  return ["Forecast interest", month, "(Opening term + revolver debt) × monthly rate", "VND millions"].join(" · ");
+}
 // Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
 function financeCashEvidence(a, data) {
   if (sheet.name !== "Finance" || !data?.[4]) return "";
@@ -415,7 +451,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;

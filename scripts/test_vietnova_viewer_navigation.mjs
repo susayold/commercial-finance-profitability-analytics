@@ -153,6 +153,58 @@ assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX o
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// Finance interest is a monthly VND amount, not the monthly rate or a payment date.
+const bookedInterestBadge = 'Booked interest (simulated) · Jan-27 · VND millions';
+const forecastInterestBadge = 'Forecast interest · Dec-27 · (Opening term + revolver debt) × monthly rate · VND millions';
+assertContext('Finance','D20',bookedInterestBadge);
+assert.equal(el('raw').textContent,'0.32');
+assertContext('Finance','O20',forecastInterestBadge);
+assert.equal(el('raw').textContent,'0.17862819679354838');
+assertContext('Finance Input','O28','Monthly debt interest rate · Dec-27 · Selected scenario · % per month');
+assertContext('Finance Input','O20','Days inventory outstanding (DIO) · Dec-27 · Selected scenario · days');
+assertContext('Finance','O21',''); // tax is not interest
+const savedInterestCell = (name,ref) => loadedSnapshot.sheets.find(s=>s.name===name).cells.find(c=>c[0]===ref);
+function withLocalInterestChanges(changes,run) {
+  const originals = changes.map(([cell,index,value])=>[cell,index,cell[index]]);
+  try {
+    for (const [cell,index,value] of changes) cell[index] = value;
+    run();
+  } finally { for (const [cell,index,value] of originals) cell[index] = value; }
+}
+const expectInterestBadge = (ref,label) => {
+  direct('Finance!'+ref);
+  assert.equal(el('evidence-context').hidden,!label);
+  assert.equal(el('evidence-context').textContent,label);
+};
+const bookedInterest = savedInterestCell('Finance','D20');
+const simulatedPaid = savedInterestCell('Finance Input','D66');
+const forecastInterest = savedInterestCell('Finance','O20');
+const monthlyRate = savedInterestCell('Finance Input','O28');
+const periodPhase = savedInterestCell('Finance','O8');
+withLocalInterestChanges([[bookedInterest,3,'0'],[simulatedPaid,3,'0']],()=>{
+  expectInterestBadge('D20',bookedInterestBadge);
+  assert.equal(el('raw').textContent,'0');
+  assert.equal(el('shown').textContent,'–');
+});
+withLocalInterestChanges([[forecastInterest,3,'0'],[monthlyRate,3,'0']],()=>{
+  expectInterestBadge('O20',forecastInterestBadge);
+  assert.equal(el('raw').textContent,'0');
+});
+withLocalInterestChanges([[forecastInterest,3,null]],()=>{
+  expectInterestBadge('O20','');
+  assert.equal(el('raw').textContent,'(none)');
+});
+withLocalInterestChanges([[forecastInterest,1,'str'],[forecastInterest,3,'']],()=>{
+  expectInterestBadge('O20','');
+  assert.equal(el('shown').textContent,'(empty text)');
+});
+withLocalInterestChanges([[monthlyRate,3,null]],()=>expectInterestBadge('O20',''));
+withLocalInterestChanges([[simulatedPaid,3,null]],()=>expectInterestBadge('D20',''));
+withLocalInterestChanges([[periodPhase,3,'Actual mô phỏng']],()=>expectInterestBadge('O20',''));
+withLocalInterestChanges([[forecastInterest,4,"(O39+O40)*'Finance Input'!O28"]],()=>expectInterestBadge('O20',''));
+console.log('PASS: booked and forecast interest keep distinct sources, true zero, empty/missing caches, and the exact modeled forecast formula.');
+
+
 // The selected CAPEX milestones are separate monthly planning drivers, not cash dates.
 assertContext('Finance Input','H32','Planned CAPEX recognition · May-27 · Selected scenario formula · VND millions');
 assert.equal(el('raw').textContent,'18');
