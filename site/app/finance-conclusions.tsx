@@ -2,6 +2,7 @@
 import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
 import cashOwner from '../data/generated/page7-cash-wc.json';
+import dashboardOwner from '../data/dashboard_snapshot.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
 import performanceOwner from '../data/generated/page2-performance.json';
 import costingOwner from '../data/generated/page5-costing.json';
@@ -85,6 +86,31 @@ function pricingCaseReadout(rows: typeof commercialOwner.pricing) {
 }
 const pricingCases = pricingCaseReadout(commercialOwner.pricing);
 
+
+function downsideCashDriverReadout() {
+  const bridge = dashboardOwner.liquidityCashBridge;
+  const unavailable = 'Reconcile the FY2026 Base-to-Downside cash bridge before ranking adverse drivers.';
+  if (!bridge || !Array.isArray(dashboardOwner.liquidity) || ![bridge.baseEndingCashVndM, bridge.downsideEndingCashVndM, bridge.netRevolverVndM].every(Number.isFinite)) return unavailable;
+  const drivers = [
+    ['operating cash before separate working-capital use', bridge.operatingCashVndM],
+    ['additional CAPEX', bridge.capexVndM],
+    ['additional working-capital use', bridge.workingCapitalVndM],
+    ['additional interest', bridge.interestVndM],
+    ['additional scheduled principal', bridge.termPrincipalVndM],
+  ] as const;
+  const endings = ['Base', 'Downside'].map(scenario => dashboardOwner.liquidity.find(row =>
+    row.scenario === scenario && row.month === '2026-12')?.endingCash ?? NaN);
+  const driverTotal = drivers.reduce((sum, [, value]) => sum + value, 0);
+  if (!drivers.every(([, value]) => Number.isFinite(value)) ||
+      !endings.every(Number.isFinite) ||
+      Math.abs(bridge.baseEndingCashVndM - endings[0]) > 0.01 ||
+      Math.abs(bridge.downsideEndingCashVndM - endings[1]) > 0.01 ||
+      Math.abs(bridge.baseEndingCashVndM + driverTotal + bridge.netRevolverVndM - bridge.downsideEndingCashVndM) > 0.01) return unavailable;
+  const largest = Math.min(0, ...drivers.map(([, value]) => value));
+  if (!largest) return 'No adverse item appears in the reconciled modeled FY2026 bridge before revolver financing.';
+  const names = drivers.filter(([, value]) => value === largest).map(([label]) => label);
+  return `Largest adverse modeled ${names.length === 1 ? 'item' : 'items'} before revolver financing: ${names.join(' and ')} (${names.length > 1 ? 'each ' : ''}−VND ${(Math.abs(largest) / 1000).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 5 })}bn).`;
+}
 
 const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
 const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
@@ -415,7 +441,7 @@ const reports = {
       [
         "Stress outcome",
         "December headroom −VND 0.740bn",
-        "Downside ending cash is VND 0.460bn against the VND 1.2bn stress minimum; the first modeled breach occurs in October 2026. Additional working-capital use of VND 3.6bn is the largest adverse bridge item. Do not assume the modeled revolver is a real approved facility."
+        `Downside ending cash is VND 0.460bn against the VND 1.2bn stress minimum; the first modeled breach occurs in October 2026. ${downsideCashDriverReadout()} Do not assume the modeled revolver is a real approved facility.`
       ]
     ],
     "actions": [
