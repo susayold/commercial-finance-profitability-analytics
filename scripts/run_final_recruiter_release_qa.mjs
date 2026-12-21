@@ -10,6 +10,7 @@ run('python', ['scripts/reconcile_vietnova_fy25_ar_ap.py', '2025-12']);
 run('python', ['scripts/build_dashboard_snapshot.py', '--check-liquidity']);
 run('node', ['scripts/validate_three_year_operating_plan.mjs']);
 run('node', ['scripts/validate_page2_semantics.mjs']);
+run('node', ['scripts/validate_page2_performance.mjs', '--check-evidence-only']);
 run('node', ['scripts/build_page3_data.mjs', '--check-input-only']);
 run('node', ['scripts/build_page5_costing_data.mjs']);
 run('node', ['scripts/validate_page5_costing.mjs']);
