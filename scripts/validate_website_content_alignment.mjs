@@ -200,6 +200,10 @@ need(d5.inventory?.slowMovingCount === 3 && JSON.stringify(d5.inventory.slowMovi
 need(/page5-costing\.json/.test(p5) && !/72\.8 days/.test(p5) && !/SKU033.*SKU033/s.test(p5), 'Page 5 still contains stale inventory snapshot');
 need(/Non-payroll share of increase/.test(p6) && /Non-payroll Share <b>15.9%/.test(p6), 'Page 6 OPEX share semantics mismatch');
 need(!/Actuals \/ Modeled \/ Simulated/.test(p7) && /Simulated \/ Derived \+ Stress Rehearsal/.test(p7), 'Page 7 evidence label mismatch');
+const cashFloorTrigger = p7.match(/<tr>\s*<td>Month-end cash<\/td>\s*<td[^>]*>([^<]+)<\/td>/)?.[1] ?? '';
+const cashTriggerTerms = new Set(cashFloorTrigger.toLowerCase().split(/\W+/));
+need(['below', 'modeled', 'floor', 'scenario', 'month'].every(term => cashTriggerTerms.has(term)) && !/\d/.test(cashFloorTrigger),
+  'Page 7 cash trigger must compare the same scenario/month against its modeled floor, not a fixed amount');
 need(d8.historicalBacktest?.status === 'PASS' && d8.historicalBacktest?.evidenceClass === 'SIMULATED_HISTORICAL_BACKTEST', 'Page 8 historical backtest contract mismatch');
 need(/Historical Out-of-Sample Forecast Backtest/.test(p8) && /SIMULATED_HISTORICAL_BACKTEST/.test(p8) && /Live Accuracy Gate<\/b>OPEN/.test(p8) && !/Favorable assumptions proven/.test(p8), 'Page 8 display/wording mismatch');
 need(d9.historicalBacktest?.status === 'PASS' && d9.gateA === 'OPEN', 'Page 9 evidence contract mismatch');
