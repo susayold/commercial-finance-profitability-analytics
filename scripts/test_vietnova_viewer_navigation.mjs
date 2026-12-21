@@ -146,6 +146,21 @@ assertContext('Finance Input','G43','');
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// Late Sales Input captions can scroll out of view. Preserve the saved period, units and input basis.
+assertContext('Sales Input','O55','B / Retail · Dec-27 · Approved budget (simulated) · Units');
+assert.equal(el('raw').textContent,'384');
+assertContext('Sales Input','Y55','B / Retail · Dec-27 · Original forecast driver · Units');
+assert.equal(el('raw').textContent,'358');
+assertContext('Sales Input','E55','B / Retail · Dec-27 · Simulated actual input · Units');
+assert.equal(el('raw').textContent,'(none)');
+assert.equal(el('shown').textContent,'(blank)');
+assertContext('Sales Input','E11','B / Retail · Jan-27 · Simulated actual input · Units');
+assert.equal(el('raw').textContent,'0');
+assert.equal(el('shown').textContent,'0');
+assertContext('Sales Input','Z55',''); // price per unit is not a volume input
+assertContext('Finance','O55',''); // same coordinate, different worksheet
+console.log('PASS: Sales Input volume evidence distinguishes approved budget, original forecast driver, blank actual and genuine zero.');
+
 // Standard grid boundary keys must move both cell focus and reviewed evidence.
 direct("'Sales Input'!AB40");
 const gridKey = (key, options = {}, target = document.activeElement) =>

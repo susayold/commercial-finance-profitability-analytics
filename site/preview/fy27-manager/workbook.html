@@ -342,6 +342,25 @@ function financeCashEvidence(a, data) {
   const label = cellDisplay(metric).trim();
   return label && /^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ? label+" · "+month : "";
 }
+// Sales Input has three different volume sources at the same month/SKU/channel grain.
+function salesVolumeEvidence(a, data) {
+  if (sheet.name !== "Sales Input" || data?.[1] !== "n" || data[2] !== 204 || data[4] !== null) return "";
+  const point = /^([EOY])([1-9][0-9]?)$/.exec(a);
+  if (!point || +point[2] < 9 || +point[2] > 56) return "";
+  const [, column, row] = point;
+  const source = {
+    E: ["ACTUAL", "Simulated actual input"],
+    O: ["APPROVED BUDGET (MÔ PHỎNG)", "Approved budget (simulated)"],
+    Y: ["DRIVER FORECAST GỐC", "Original forecast driver"],
+  }[column];
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const date = sheet.map.get("A"+row);
+  const month = cellDisplay(date), sku = saved("B"+row), channel = saved("C"+row);
+  if (date?.[1] !== "n" || date[2] !== 202 || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      !sku || !channel || saved("D"+row) !== sku+"-"+channel ||
+      saved(column+"6") !== source[0] || saved(column+"8") !== "Sản lượng") return "";
+  return [sku+" / "+channel,month,source[1],"Units"].join(" · ");
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -357,7 +376,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
