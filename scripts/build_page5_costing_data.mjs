@@ -54,6 +54,18 @@ for (const r of fy25Recon) {
   if (monthDetail.length !== 36 || monthDetail.some((row) => !row.sku) || new Set(monthDetail.map((row) => row.sku)).size !== 36) {
     throw new Error('Page 5 requires 36 distinct cost-detail SKUs for ' + r.period);
   }
+  // Rankings use recorded SKU variances; monthly ties cannot certify an individual row.
+  for (const row of monthDetail) {
+    const [standard, actual, price, yieldVariance, conversionVariance] = reconciledFields.map(field => amount(row, field));
+    const recorded = amount(row, 'total_cogs_variance_vnd');
+    const key = row.period + ' / ' + row.sku;
+    if (Math.abs(actual - standard - recorded) >= 1) {
+      throw new Error('Page 5 SKU variance tie failed for ' + key + ': recorded variance differs from actual less standard COGS');
+    }
+    if (Math.abs(price + yieldVariance + conversionVariance - recorded) >= 1) {
+      throw new Error('Page 5 SKU driver tie failed for ' + key + ': signed components differ from recorded variance');
+    }
+  }
   // Recalculate the monthly bridge and source-to-summary ties in raw VND; a saved PASS cannot certify a reclassified driver.
   const [standard, actual, price, yieldVariance, conversionVariance] = reconciledFields.map((field) => {
     const summary = amount(r, field);

@@ -65,6 +65,19 @@ try {
   });
   reject('same-total Dec material-to-usage reclassification', run({ summary: moved }, true),
     /cost-detail tie failed for 2025-12 \/ material_price_variance_vnd/, true);
+  const replaceCell = (line, column, value) => {
+    const fields = line.split(',');
+    fields[column] = String(value(Number(fields[column])));
+    return fields.join(',');
+  };
+  const badSkuTotal = rewrite(sources.detail, '2025-12,SKU036,', line => replaceCell(line, 11, total => total + 100000000));
+  reject('invented December SKU036 variance with unchanged COGS and monthly totals', run({ detail: badSkuTotal }, true),
+    /SKU variance tie failed for 2025-12 \/ SKU036/, true);
+  const balancedMoney = rewrite(
+    rewrite(sources.detail, '2025-12,SKU035,', line => replaceCell(line, 8, amount => amount + 1000000)),
+    '2025-12,SKU036,', line => replaceCell(line, 8, amount => amount - 1000000));
+  reject('offsetting SKU driver discrepancies that net to the same monthly driver', run({ detail: balancedMoney }),
+    /SKU driver tie failed for 2025-12 \/ SKU035/);
   accept('same FY2025 months in reverse physical order', run({ summary: reverseRows(sources.summary) }));
   const duplicateMonth = rewrite(sources.summary, '2025-11,', (line) => line.replace(/^2025-11/, '2025-12'));
   reject('duplicate Dec / missing Nov with 12 monthly rows', run({ summary: duplicateMonth }),
