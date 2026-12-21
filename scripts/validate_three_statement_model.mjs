@@ -76,6 +76,36 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
+/* Archived synthetic equity has no non-PAT movements. Account 3000
+ * carries signed opening equity, not the closing balance. */
+const equityTb = new Map(), equityTbIssues = new Set();
+const equityPatIssues = [], equityCarryIssues = [];
+for (const row of tb.filter(row => row.account === '3000')) {
+  if (!balanceByMonth.has(row.period) || equityTb.has(row.period)) {
+    equityTbIssues.add(`${row.period || 'blank month'}/3000 (duplicate or unexpected)`);
+    continue;
+  }
+  const debit = cents(row.debit_vnd), credit = cents(row.credit_vnd);
+  equityTb.set(row.period, debit === null || credit === null ? null : credit - debit);
+}
+if (cashGrainOk) for (const [i, incomeRow] of income.entries()) {
+  const period = incomeRow.period, bs = balanceByMonth.get(period);
+  const opening = cents(bs.equity_opening_vnd), closing = cents(bs.equity_closing_vnd);
+  if (opening === null || closing === null
+      || !cashNear(closing - opening, cents(incomeRow.pat_proxy_vnd))) equityPatIssues.push(period);
+  if (i && !cashNear(opening, cents(balanceByMonth.get(periods[i - 1]).equity_closing_vnd))) {
+    equityCarryIssues.push(period);
+  }
+  if (!equityTb.has(period)) equityTbIssues.add(`${period}/3000 (missing)`);
+  else if (!cashNear(opening, equityTb.get(period))) equityTbIssues.add(`${period}/3000`);
+}
+add('equity_pat_movement', cashGrainOk && !equityPatIssues.length,
+  cashDetail('archived signed equity closing less opening = same-month PAT within 1 VND', equityPatIssues));
+add('equity_prior_close', cashGrainOk && !equityCarryIssues.length,
+  cashDetail('archived equity opening = prior closing within 1 VND', equityCarryIssues));
+add('equity_tb_opening_tie', cashGrainOk && !equityTbIssues.size,
+  cashDetail('archived opening equity = same-month TB 3000 credit less debit within 1 VND', [...equityTbIssues]));
+
 /* Same-month cross-export ties within the synthetic archive. Test PAT and
  * depreciation separately before independently recomposing indirect CFO from
  * the cash-flow lines; a net cash roll-forward alone cannot establish either. */

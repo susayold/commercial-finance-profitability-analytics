@@ -149,5 +149,21 @@ check('December offsetting PAT and D&A preserve CFO but fail both income stateme
 check('December equal CFO and CAPEX increases preserve net cash but fail indirect CFO composition', [
   december(cf, { cfo_vnd: add(1_000_000), capex_vnd: add(1_000_000) }),
 ], 1, /PASS cash_income_start_ties [^\n]*\nFAIL cash_cfo_composition .*2025-12/);
+const balancingAssets = {
+  ppe_net_closing_vnd: add(1_000_000), total_assets_vnd: add(1_000_000),
+  equity_closing_vnd: add(1_000_000), total_liabilities_equity_vnd: add(1_000_000),
+};
+check('December balanced assets and closing equity still fail the independent PAT movement tie',
+  [december(bs, balancingAssets)], 1,
+  /FAIL equity_pat_movement [^\n]*2025-12\nPASS equity_prior_close [^\n]*\nPASS equity_tb_opening_tie/);
+const ppeRaised = change(originals.get(tb), '2025-12', { debit_vnd: add(1_000_000) }, '1500');
+const carryBalancedTb = change(ppeRaised, '2025-12', { debit_vnd: add(-1_000_000) }, '3000');
+check('December balanced BS and TB retain PAT movement but fail equity carry from November', [
+  december(bs, { ...balancingAssets, equity_opening_vnd: add(1_000_000) }), [tb, carryBalancedTb],
+], 1, /PASS equity_pat_movement [^\n]*\nFAIL equity_prior_close [^\n]*2025-12\nPASS equity_tb_opening_tie/);
+const ppeLowered = change(originals.get(tb), '2025-12', { debit_vnd: add(-1_000_000) }, '1500');
+const equityMisclassifiedTb = change(ppeLowered, '2025-12', { debit_vnd: add(1_000_000) }, '3000');
+check('December TB still balances but its signed 3000 no longer matches opening equity',
+  [[tb, equityMisclassifiedTb]], 1, /FAIL equity_tb_opening_tie .*2025-12\/3000/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);
