@@ -1,0 +1,161 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "5ada24946a63656922a1",
+  "position": {
+    "x": 726,
+    "y": 567,
+    "width": 698,
+    "height": 267,
+    "z": 23,
+    "tabOrder": 23
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Concentration"
+                    }
+                  },
+                  "Property": "Account"
+                }
+              },
+              "queryRef": "Concentration.Account",
+              "nativeQueryRef": "Account",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Concentration"
+                    }
+                  },
+                  "Property": "Weight"
+                }
+              },
+              "queryRef": "Concentration.Weight",
+              "nativeQueryRef": "Weight",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Concentration"
+                    }
+                  },
+                  "Property": "Scenario revenue"
+                }
+              },
+              "queryRef": "Concentration.Scenario revenue",
+              "nativeQueryRef": "Scenario revenue",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Concentration"
+                    }
+                  },
+                  "Property": "Gross contribution"
+                }
+              },
+              "queryRef": "Concentration.Gross contribution",
+              "nativeQueryRef": "Gross contribution",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Concentration"
+                    }
+                  },
+                  "Property": "At risk"
+                }
+              },
+              "queryRef": "Concentration.At risk",
+              "nativeQueryRef": "At risk",
+              "active": true
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Concentration"
+                  }
+                },
+                "Property": "Account"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    }
+  }
+}

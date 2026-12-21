@@ -1,8 +1,10 @@
 # NovaBite Foods | Deal lead briefing
 
-## Run the tested draft locally
+**[Earnings and settlement review](review/README.md)** · [Editable Excel and five-page Power BI](review/NovaBite-review.zip)
 
-1. [Download the current draft ZIP](https://codeload.github.com/susayold/commercial-finance-profitability-analytics/zip/refs/heads/portfolio/novabite-fdd). Extract it and open a terminal in the extracted repository folder, the one containing `cases/`.
+## Run the case locally
+
+1. [Download the repository ZIP](https://codeload.github.com/susayold/commercial-finance-profitability-analytics/zip/refs/heads/main). Extract it and open a terminal in the extracted repository folder, the one containing `cases/`.
 2. Start the local server:
 
    ```sh
@@ -12,9 +14,9 @@
    If your Windows Python launcher is `py`, use `py -3 -m http.server 8000 --bind 127.0.0.1` instead.
 3. Open [the local site](http://127.0.0.1:8000/cases/novabite-fdd/web/) in a desktop browser and choose **Review the decision**.
 
-[Draft site HTML source](web/index.html) shows the code on GitHub. Use the local address above to run the site.
+[Site HTML source](web/index.html) shows the code on GitHub. Use the local address above to run the site.
 
-[Power BI decision review (draft source)](powerbi/README.md) adds two desktop report pages for the modeled decision and PO evidence. Microsoft JSON schemas and source reconciliation pass; [Desktop engine tests](runtime/desktop.csv) pass. Visual interaction remains unverified.
+[Power BI decision review (source)](powerbi/README.md) adds two desktop report pages for the modeled decision and PO evidence. Microsoft JSON schemas and source reconciliation pass; [Desktop engine tests](runtime/desktop.csv) pass. Visual interaction remains unverified.
 
 **Continue diligence. Hold price approval. RQ-05 is OPEN.** Under signed terms, the modeled buyer payment is **VND 26.100bn** versus the **VND 26.450bn** seller estimate: a modeled **VND 0.350bn downward true-up**. No payment is approved. Obtain count and reserve evidence for the **VND 250m inventory adjustment** before approving settlement.
 

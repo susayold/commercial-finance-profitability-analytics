@@ -1,0 +1,58 @@
+table Concentration
+
+	measure 'Weight' = SUM('Concentration'[C01])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Scenario revenue' = SUM('Concentration'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Gross contribution' = SUM('Concentration'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'HHI' = SUM('Concentration'[C04])
+		formatString: 0.000
+
+	measure 'At risk' = SUM('Concentration'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Account
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Account
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	partition Concentration = m
+		mode: import
+		source =
+				#table(type table [Account = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number], {
+					{"01  Anchor A", 0.32, 5760, 2246.400000000000091, 0.1024, 2015.999999999999773},
+					{"02  Anchor B", 0.22, 3960, 1544.400000000000091, 0.0484, 1386},
+					{"03  Retail C", 0.18, 3240, 1263.600000000000136, 0.0324, 1134},
+					{"04  Outlet D", 0.12, 2160, 842.399999999999977, 0.0144, 756},
+					{"05  Outlet E", 0.1, 1800, 702, 0.01, 630},
+					{"06  Outlet F", 0.06, 1080, 421.199999999999989, 0.0036, 378}
+				})

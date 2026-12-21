@@ -1,0 +1,50 @@
+table Adjustments
+
+	measure 'Proposed' = SUM('Adjustments'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Included' = SUM('Adjustments'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Standalone' = MAXX(TOPN(1,'Adjustments','Adjustments'[Adjustment],DESC),'Adjustments'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Largest item' = MAX('Adjustments'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Adjustment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Adjustment
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	partition Adjustments = m
+		mode: import
+		source =
+				#table(type table [Adjustment = text, C01 = number, C02 = number, C03 = number, C04 = number], {
+					{"01  Seller EBITDA", 3599.999996000000465, 3599.999996000000465, 3599.999996000000465, 3599.999996000000465},
+					{"02  Clean-up invoice", 250, 250, 3849.999996000000465, 250},
+					{"03  Claim settlement", -120, -120, 3729.999996000000465, -120},
+					{"04  Standalone service", -80, -80, 3649.999996000000465, -80},
+					{"05  Seller add-back", 150, 0, 3649.999996000000465, 150},
+					{"06  Buyer sourcing", 200, 0, 3649.999996000000465, 200}
+				})

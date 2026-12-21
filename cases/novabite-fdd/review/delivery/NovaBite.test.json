@@ -1,0 +1,53 @@
+{
+  "excel": "Desktop",
+  "checks": {
+    "Bridge!C11": 26100,
+    "Gate!B12": -350,
+    "Gate!B13": 0,
+    "Gate!B14": 0,
+    "Gate!B16": 0,
+    "Adjustments!D10": 3650
+  },
+  "perturbations": [
+    {
+      "input": "Evidence!D6",
+      "original": 2950.0,
+      "shock": 2800,
+      "output": "Bridge!C11",
+      "before": 26100.0,
+      "after": 25950.0
+    },
+    {
+      "input": "Evidence!D13",
+      "original": 300.0,
+      "shock": 550,
+      "output": "Gate!B12",
+      "before": -350.0,
+      "after": -600.0
+    },
+    {
+      "input": "Customers!B5",
+      "original": 32.0,
+      "shock": 60,
+      "output": "Loss!B10",
+      "before": 2863.7599960000007,
+      "after": 2498.2812460000005
+    },
+    {
+      "input": "Adjustments!B10",
+      "original": 200.0,
+      "shock": 250,
+      "output": "Gate!B10",
+      "before": 145.3459821428571,
+      "after": 226.69392310495618
+    },
+    {
+      "input": "Gate!B6",
+      "original": 8.5,
+      "shock": 10,
+      "output": "Gate!B11",
+      "before": 26524.999966000003,
+      "after": 31999.99996
+    }
+  ]
+}
