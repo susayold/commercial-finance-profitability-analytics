@@ -220,6 +220,44 @@ for (const [name,ref,index,value,inputCue,resultCue] of [
 console.log('PASS: the Manager distinguishes April preload vs saved forecast receipts; closed March and blank May stay separate.');
 
 
+// In saved Base, June inventory purchases are not cash paid to suppliers.
+const supplierNote = read('index.html').match(/<p\b[^>]*\bid=["']supplier-payment-basis["'][^>]*>([\s\S]*?)<\/p>/i)?.[1];
+assert.ok(supplierNote, 'Missing saved Base supplier handoff');
+assert.match(supplierNote,/href="workbook\.html\?sheet=Finance&amp;cell=I65">credit purchases/);
+assert.match(supplierNote,/href="workbook\.html\?sheet=Finance&amp;cell=I66">supplier cash payments/);
+assert.match(supplierNote,/VND 63\.40m[\s\S]+VND 59\.61m[\s\S]+VND 3\.79m in higher modeled trade payables/);
+const purchaseCue = 'Forecast credit purchases (not supplier cash paid) · Jun-27 · VND millions';
+const paymentCue = 'Forecast supplier cash paid (uses modeled trade payables) · Jun-27 · VND millions';
+assertContext('Finance','I65',purchaseCue);
+assert.equal(el('raw').textContent,'63.39876612903226');
+assertContext('Finance','I66',paymentCue);
+assert.equal(el('raw').textContent,'59.61234883801594');
+assertContext('Finance Input','I60','');
+assert.equal(el('raw').textContent,'(none)');
+assertContext('Finance','F66',''); // closed simulated period does not get the June forecast cue
+assert.equal(el('raw').textContent,'50');
+assertContext('Finance','J66',''); // July is a separate period
+for (const [name,ref,index,value,expected] of [
+  ['Finance','I65',3,'0',purchaseCue],
+  ['Finance','I65',3,'Infinity',''],
+  ['Finance','I66',3,null,''],
+  ['Finance','I66',4,'I65',''],
+  ['Finance','I72',4,'I65',''],
+  ['Finance','I8',3,'Actual mô phỏng',''],
+  ['Finance Input','B24',3,'Wrong driver',''],
+  ['Start Here','B14',3,'Different unit',''],
+]) {
+  const c = receiptCell(name,ref), old = c[index];
+  try {
+    c[index] = value; direct('Finance!I65');
+    assert.equal(el('evidence-context').textContent,expected);
+    if (value === '0') assert.equal(el('raw').textContent,'0');
+    if (value === null) {direct('Finance!I66');assert.equal(el('raw').textContent,'(none)');}
+  } finally { c[index] = old; }
+}
+console.log('PASS: the saved June purchase and payment proof distinguishes purchase versus cash timing, source and units without showing booked or unavailable figures as forecast.');
+
+
 // The Manager unit-contribution handoff needs both April volume denominators on the correct basis.
 const marketplaceDetail = read('index.html').match(/<details\b[^>]*\bid=["']b-marketplace-run-rate["'][^>]*>([\s\S]*?)<\/details>/i)?.[1];
 assert.ok(marketplaceDetail);

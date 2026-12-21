@@ -459,6 +459,29 @@ function aprilReceiptsEvidence(a, data) {
     : "Forecast customer receipts (opening AR, credit sales and selected DSO) · Apr-27";
   return role+" · VND millions";
 }
+// Saved June credit purchases and supplier cash payments are distinct forecast amounts.
+function juneSupplierEvidence(a, data) {
+  if (sheet.name !== "Finance" || !["I65","I66"].includes(a)) return "";
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  if (!number(data)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const date = cell("I7"), cutoff = source("Control","C6");
+  if (cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!I7" ||
+      cellDisplay(date) !== "Jun-27" || source("Control","I7")?.[3] !== date[3] || saved("I8") !== "Dự phóng" ||
+      saved("B65") !== "Mua hàng chịu" || saved("B66") !== "Chi trả nhà cung cấp" ||
+      saved("B72") !== "Phải trả nhà cung cấp cuối kỳ" || cell("I72")?.[4] !== "I32+I65-I66" ||
+      cellDisplay(source("Finance Input","B24")) !== "DPO từ mua hàng chịu" ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+      !number(cell("I65")) || cell("I65")[4] !== "IF(6<=Control!$C$6,'Finance Input'!I59,MAX(0,N(I74)+I77-I31))" ||
+      !number(cell("I66")) || cell("I66")[4] !== "IF(6<=Control!$C$6,'Finance Input'!I60,I32+I65-I65*'Finance Input'!I24/'Finance Input'!I9)") return "";
+  const role = a === "I65" ? "Forecast credit purchases (not supplier cash paid)"
+    : "Forecast supplier cash paid (uses modeled trade payables)";
+  return role+" · Jun-27 · VND millions";
+}
 // Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
 function financeCashEvidence(a, data) {
   if (sheet.name !== "Finance" || !data?.[4]) return "";
@@ -581,7 +604,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
