@@ -4,6 +4,20 @@ import './finance-conclusions.css';
 import cashOwner from '../data/generated/page7-cash-wc.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
 import performanceOwner from '../data/generated/page2-performance.json';
+import costingOwner from '../data/generated/page5-costing.json';
+
+const costing = costingOwner.fy2025;
+const modeledCostingBuckets = [
+  { label: 'material price', amount: costing.materialPriceVarianceVnd, share: costing.materialSharePct },
+  { label: 'usage/yield', amount: costing.usageYieldVarianceVnd, share: costing.usageSharePct },
+  { label: 'conversion residual', amount: costing.conversionVarianceVnd, share: costing.conversionSharePct },
+];
+const largestModeledCostingBucket = modeledCostingBuckets.reduce((largest, current) =>
+  Math.abs(current.amount) > Math.abs(largest.amount) ? current : largest);
+const costBucketShares = modeledCostingBuckets.map(({ label, share }) =>
+  `${share.toLocaleString('en-US', { maximumFractionDigits: 2 })}% ${label}`).join(' · ');
+const costBucketAmounts = modeledCostingBuckets.map(({ label, amount }) =>
+  `VND ${(amount / 1e6).toFixed(1)}m ${label}`).join(' · ');
 
 const { actualRevenue, budgetRevenue, forecastRevenue, priorRevenue } = performanceOwner.totals;
 const salesComparisons = [
@@ -243,7 +257,7 @@ const reports = {
     "note": "This is a separate 24-customer synthetic rehearsal. Its results must not be aggregated with or forced to reconcile to the core management P&L."
   },
   "costing": {
-    "headline": "The material-price bucket is the largest modeled allocation; inventory exposure requires a separate review.",
+    "headline": "Review the modeled cost split before attributing causes. Assess inventory exposure separately.",
     "verdict": "Verify supplier quotes, invoices and standard costs before attributing the cost variance or deciding on cuts. The inventory snapshot also warrants a targeted stock-quality action plan rather than an across-the-board inventory cut.",
     "findings": [
       [
@@ -253,8 +267,8 @@ const reports = {
       ],
       [
         "Driver decomposition",
-        "82% material price · 11.23% usage/yield · 6.77% conversion",
-        "The model assigns 82% of the total unit-cost gap to material price: approximately VND 204.5m of variance, versus VND 28.0m usage/yield and VND 16.9m conversion. This split does not establish supplier inflation or the largest measured operational cause."
+        costBucketShares,
+        `${costBucketAmounts}. The largest modeled bucket by magnitude is ${largestModeledCostingBucket.label}. Conversion is the balance after the modeled price and yield allocations; it does not measure labor, overhead or procurement performance.`
       ],
       [
         "Time profile",
