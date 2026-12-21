@@ -16,9 +16,17 @@ requested_source = root / "data/capex_fixed_asset_planning_synthetic.csv"
 source = requested_source
 if not requested_source.exists() or not any("P-006" in line for line in requested_source.read_text(encoding="utf-8").splitlines()[1:]):
     source = root / "data/finance_model/final_v1/fact_capex.csv"
-rows = list(csv.DictReader(source.open(encoding="utf-8", newline="")))
-if not rows:
-    raise SystemExit("CAPEX source is empty")
+# The source archives FY2023–25, but this deployment view is FY2025 / VN.
+months = {f"2025-{month:02d}" for month in range(1, 13)}
+project_ids = {f"P-{project:03d}" for project in range(1, 7)}
+rows = [
+    row for row in csv.DictReader(source.open(encoding="utf-8", newline=""))
+    if row["CompanyKey"] == "VN" and row["Period"] in months
+]
+expected = {(month, project) for month in months for project in project_ids}
+actual_keys = [(row["Period"], row["ProjectKey"]) for row in rows]
+if len(actual_keys) != len(expected) or set(actual_keys) != expected:
+    raise SystemExit("Page 6 CAPEX requires one FY2025/VN row per month and project P-001 through P-006")
 
 projects = {}
 for row in rows:

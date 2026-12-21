@@ -70,6 +70,38 @@ for (const item of d.projects) {
     fail('P6-CAPEX-RANK: '+item.id+' published payback does not match its FY2025 close assumption and contribution proxy');
   }
 }
+// Tie each displayed FY2025 deployment independently, not only the portfolio sum.
+const deploymentMonths = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
+const projectIds = Array.from({ length: 6 }, (_, i) => `P-${String(i + 1).padStart(3, '0')}`);
+const pendingDeployment = new Set(deploymentMonths.flatMap(month => projectIds.map(id => `${month}/${id}`)));
+const deployed = new Map(projectIds.map(id => [id, { envelope: 0, actual: 0 }]));
+if (header.filter(name => name === 'ActualCAPEXVND').length !== 1) fail('P6-CAPEX-DEPLOYMENT: missing or duplicate ActualCAPEXVND');
+for (const row of fact) {
+  const month = col(row, 'Period'), id = col(row, 'ProjectKey');
+  if (!month?.startsWith('2025-') || col(row, 'CompanyKey') !== 'VN') continue;
+  if (row.length !== header.length || !pendingDeployment.delete(`${month}/${id}`)) {
+    fail(`P6-CAPEX-DEPLOYMENT: unexpected, duplicate or malformed row ${month}/${id}`);
+  }
+  const amounts = ['BudgetCAPEXVND', 'ActualCAPEXVND'].map(key => {
+    const raw = col(row, key);
+    return /^-?\d+(?:\.\d{1,2})?$/.test(raw ?? '') ? Number(raw) : NaN;
+  });
+  if (!amounts.every(Number.isFinite) || amounts[0] <= 0) fail(`P6-CAPEX-DEPLOYMENT: invalid amount at ${month}/${id}`);
+  const totals = deployed.get(id);
+  totals.envelope = Math.max(totals.envelope, amounts[0]);
+  totals.actual += amounts[1];
+}
+if (pendingDeployment.size) fail(`P6-CAPEX-DEPLOYMENT: missing FY2025 rows ${[...pendingDeployment].join(', ')}`);
+for (const [id, totals] of deployed) {
+  const packet = d.projects.find(row => row.id === id);
+  for (const [field, expected] of [['budgetBn', totals.envelope], ['actualBn', totals.actual]]) {
+    if (!packet || !Number.isFinite(packet[field]) || Math.abs(packet[field] * 1e9 - expected) > 0.01) {
+      fail(`P6-CAPEX-DEPLOYMENT: ${id} published ${field} does not match FY2025/VN source`);
+    }
+  }
+}
+console.log('PASS: Page 6 project envelopes and deployment tie to 72 FY2025/VN rows');
+
 const reportSource = fs.readFileSync(path.join(root, 'site/app/resources-page6.tsx'), 'utf8');
 const paybackView = reportSource.split('title="CAPEX Payback & Decision Gates"')[1]?.split('</S>')[0] ?? '';
 if (!/import\s+page6Resources\s+from\s+['"]\.\.\/data\/generated\/page6-resources\.json['"]/.test(reportSource) ||
