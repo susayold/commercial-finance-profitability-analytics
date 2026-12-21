@@ -131,8 +131,8 @@ const reports = {
       ],
       [
         "Budget decision",
-        "VND 55m modeled incremental contribution",
-        "Under the unchanged VND 4.35bn envelope, the proposed allocation adds VND 150m to General Trade and VND 100m to Modern Trade, funded by reductions across the other three channels. Verify promotion ROI and channel contribution margin before moving funds; retain the total-spend cap."
+        "Modeled contribution change from the full proposal",
+        "Review the contribution change and channel moves shown above. Keep total spend within the fixed envelope and release increases only after promotion ROI and channel contribution margin meet their hurdles. The modeled result is not approval to spend."
       ]
     ],
     "actions": [
