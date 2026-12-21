@@ -361,6 +361,32 @@ function salesVolumeEvidence(a, data) {
       saved(column+"6") !== source[0] || saved(column+"8") !== "Sản lượng") return "";
   return [sku+" / "+channel,month,source[1],"Units"].join(" · ");
 }
+// The saved Checks row caption says "net cash after funding", but the guarded source is a balance.
+function checksCashEvidence(a, data) {
+  const coordinate = /^([D-O])16$/.exec(a);
+  if (sheet.name !== "Checks" || !coordinate || data?.[1] !== "n" || data[2] !== 200 ||
+      data[3] === null || data[3] === "") return "";
+  const [, column] = coordinate;
+  const source = "Finance!"+column+"45";
+  if (data[4] !== 'IF(COUNT('+source+')=1,'+source+',"")' ||
+      cellDisplay(sheet.map.get("B7")) !== "Kỳ" ||
+      cellDisplay(sheet.map.get("B16")) !== "Thuần tiền sau tài trợ") return "";
+  const finance = snapshot.sheets.find(s => s.name === "Finance");
+  const native = ref => finance?.cells.find(c => c[0] === ref);
+  const date = sheet.map.get(column+"7");
+  const sourceDate = native(column+"7");
+  const sourceCash = native(column+"45");
+  const month = cellDisplay(date);
+  const period = cellDisplay(native(column+"8"));
+  const basis = period === "Actual mô phỏng" ? "Simulated actual" : period === "Dự phóng" ? "Forecast" : "";
+  const guide = snapshot.sheets.find(s => s.name === "Start Here");
+  if (date?.[1] !== "n" || date[2] !== 202 || sourceDate?.[1] !== "n" || sourceDate[2] !== 202 ||
+      date[3] !== sourceDate[3] || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) || !basis ||
+      sourceCash?.[1] !== "n" || sourceCash[3] !== data[3] ||
+      cellDisplay(native("B45")) !== "Tiền cuối kỳ" ||
+      !cellDisplay(guide?.cells.find(c => c[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
+  return ["Reported month-end cash (not movement)",month,basis,"VND millions"].join(" · ");
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -376,7 +402,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;

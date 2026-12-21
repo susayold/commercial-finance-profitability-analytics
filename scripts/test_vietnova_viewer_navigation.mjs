@@ -61,8 +61,15 @@ const defaultTitle = markup.match(/<title>([^<]+)<\/title>/i)?.[1];
 assert.ok(defaultTitle);
 const document = { title:defaultTitle, getElementById:el, createElement:()=>new Element(), createDocumentFragment:()=>new Element() };
 const start = new Map();
+let loadedSnapshot;
+class CapturedResponse extends Response {
+  async json() {
+    loadedSnapshot = await super.json();
+    return loadedSnapshot;
+  }
+}
 const context = createContext({
-  document, URLSearchParams, atob, Blob, DecompressionStream, Response,
+  document, URLSearchParams, atob, Blob, DecompressionStream, Response:CapturedResponse,
   window:{location:{search:'?sheet=Finance%20Input&cell=I49'}, addEventListener:(k, fn)=>start.set(k, fn)},
 });
 runInContext(read('workbook-data.js'), context, { filename:'workbook-data.js' });
@@ -160,6 +167,32 @@ assert.equal(el('shown').textContent,'0');
 assertContext('Sales Input','Z55',''); // price per unit is not a volume input
 assertContext('Finance','O55',''); // same coordinate, different worksheet
 console.log('PASS: Sales Input volume evidence distinguishes approved budget, original forecast driver, blank actual and genuine zero.');
+
+// Checks row 16 is a guarded month-end cash balance, not the monthly cash movement.
+assertContext('Checks','I16','Reported month-end cash (not movement) · Jun-27 · Forecast · VND millions');
+assert.equal(el('raw').textContent,'12');
+assert.equal(el('formula').textContent,'=IF(COUNT(Finance!I45)=1,Finance!I45,"")');
+assertContext('Checks','O16','Reported month-end cash (not movement) · Dec-27 · Forecast · VND millions');
+assertContext('Checks','D16','Reported month-end cash (not movement) · Jan-27 · Simulated actual · VND millions');
+assertContext('Finance','I28','');
+assert.equal(el('raw').textContent,'-4.335848663822396');
+assertContext('Checks','I17','');
+assert.equal(el('shown').textContent,'Khớp');
+// In memory only: a withheld source cannot be described as a reported cash balance.
+const checkCash = loadedSnapshot.sheets.find(s=>s.name==='Checks').cells.find(c=>c[0]==='I16');
+const sourceCash = loadedSnapshot.sheets.find(s=>s.name==='Finance').cells.find(c=>c[0]==='I45');
+const checkSaved = checkCash.slice(), sourceSaved = sourceCash.slice();
+sourceCash[1] = 'str';
+sourceCash[3] = '';
+assertContext('Checks','I16',''); // even a stale numeric cache cannot label the missing source as reported
+checkCash[1] = 'str';
+checkCash[3] = '';
+direct('Checks!I16');
+assert.equal(el('shown').textContent,'(empty text)');
+assert.equal(el('evidence-context').hidden,true);
+checkCash.splice(0,checkCash.length,...checkSaved);
+sourceCash.splice(0,sourceCash.length,...sourceSaved);
+console.log('PASS: the guarded Checks cash balance identifies its period, source basis and VND millions, unlike movement or a withheld result.');
 
 // Standard grid boundary keys must move both cell focus and reviewed evidence.
 direct("'Sales Input'!AB40");
