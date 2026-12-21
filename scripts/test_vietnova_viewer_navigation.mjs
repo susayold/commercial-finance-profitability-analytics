@@ -327,6 +327,53 @@ for (const [name,ref,index,value,expected] of [
 console.log('PASS: unlike monthly COGS, the exact forecast/budget stock cost source is VND per modeled sales unit; no-cache, unsupported precision and changed source withhold the cue.');
 
 
+// The full-year earnings explanation points to portfolio cost aggregates, not a single group.
+const costProof = read('index.html').match(/<p\b[^>]*\bid=["']portfolio-cost-proof["'][^>]*>([\s\S]*?)<\/p>/i)?.[1];
+assert.ok(costProof,'Missing portfolio cost sources');
+assert.deepEqual([...costProof.matchAll(/href="([^"]+)">([^<]+)<\/a>/g)].map(([,url,label])=>[url,label]),[
+  ['workbook.html?sheet=Commercial&amp;cell=D11','Adjusted COGS outlook (Jan start)'],
+  ['workbook.html?sheet=Commercial&amp;cell=D15','Adjusted COGS budget (Jan start)'],
+  ['workbook.html?sheet=Commercial&amp;cell=D12','Variable channel costs outlook (Jan start)'],
+  ['workbook.html?sheet=Commercial&amp;cell=D16','Variable channel costs budget (Jan start)'],
+]);
+assert.match(costProof,/starts in January; read through December for the full-year totals/);
+assert.match(costProof,/fees and trade spend based on net sales with fulfilment based on units/);
+const portfolio = new Map(snapshot.sheets.find(s=>s.name==='Commercial').cells.map(c=>[c[0],c]));
+const costDong = cell => {
+  assert.ok(cell?.[1]==='n' && cell[3]!=null && cell[3]!=='' && Number.isFinite(Number(cell[3])), 'Cost evidence must be complete');
+  const exact = Number(cell[3])*1_000_000, rounded = Math.round(exact);
+  assert.ok(Number.isSafeInteger(rounded) && Math.abs(exact-rounded)<1e-6, 'Unexpected cost precision');
+  return rounded;
+};
+const portfolioCostTotal = row => [...'DEFGHIJKLMNO'].reduce((sum,col)=>sum+costDong(portfolio.get(col+row)),0);
+const netOutlook=portfolioCostTotal(10),netBudget=portfolioCostTotal(14);
+const cogsOutlook=portfolioCostTotal(11),cogsBudget=portfolioCostTotal(15);
+const channelOutlook=portfolioCostTotal(12),channelBudget=portfolioCostTotal(16);
+assert.deepEqual([netOutlook,netBudget,cogsOutlook,cogsBudget,channelOutlook,channelBudget],
+  [1_077_603_860,1_024_064_892,731_512_000,683_157_000,181_743_073,160_660_941]);
+const effects = [netOutlook-netBudget,cogsBudget-cogsOutlook,channelBudget-channelOutlook];
+assert.deepEqual(effects,[53_538_968,-48_355_000,-21_082_132]);
+assert.equal(effects.reduce((sum,x)=>sum+x,0),portfolioCostTotal(13)-portfolioCostTotal(17));
+for (const [month,col] of [...'DEFGHIJKLMNO'].entries()) {
+  for (const [row,groupStarts] of [[11,[80,136,192,248]],[15,[96,152,208,264]],[12,[84,140,196,252]],[16,[100,156,212,268]]]) {
+    const groups=groupStarts.map(n=>col+n).join(',');
+    assert.equal(portfolio.get(col+row)[4],`IF(COUNT(${groups})=4,SUM(${groups}),"")`);
+  }
+  for (let group=0;group<4;group++) {
+    const off=56*group, inputRow=9+4*month+group;
+    const ref = row => col+(off+row);
+    const guarded = (status,value) => `IF(${ref(status)}="OK",ROUND(${value},6),"")`;
+    for (const [row,status,value] of [
+      [81,63,ref(78)+'*'+ref(71)],[82,63,ref(78)+'*'+ref(72)],[83,63,ref(65)+'*'+ref(73)],
+      [97,64,`${ref(92)}*'Sales Input'!U${inputRow}`],[98,64,`${ref(92)}*'Sales Input'!V${inputRow}`],
+      [99,64,`${ref(87)}*'Sales Input'!W${inputRow}`],
+    ]) assert.equal(portfolio.get(ref(row))[4],guarded(status,value));
+  }
+}
+for (const missing of [null,'','Infinity']) assert.throws(()=>costDong(['D11','n',200,missing]),/complete/);
+console.log('PASS: four portfolio cost links reconcile the signed earnings bridge and verify separate fee and fulfilment bases across all groups and months.');
+
+
 // The full-year OPEX benefit belongs to forecast, not the simulated closed period.
 const opex = read('index.html').match(/<span\b[^>]*\bid=["']opex-period-proof["'][^>]*>([\s\S]*?)<\/span>/i)?.[1];
 assert.ok(opex, 'Missing saved Base OPEX period bridge');
