@@ -1,22 +1,14 @@
 'use client';
 import ManagementConclusion from './finance-conclusions';
+import { functions, opexPerAvgHeadM } from '../lib/page6-resource-intensity.mjs';
 
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, CheckCircle2, ClipboardCheck, Database, Factory, Gauge, GitCompareArrows, Network, ReceiptText, ShieldCheck, TimerReset, TrendingUp, UserRoundCheck, UsersRound, WalletCards } from 'lucide-react';
 
 const fmt=(n:number,d=1)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-// Annual planning OPEX is stored in VND billions; divide VND millions by FY2025 average monthly headcount.
-const opexPerAvgHeadM=(r:{actual:number;avg:number})=>r.actual*1000/r.avg;
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const monthly=[1.091114,1.098672,1.129641,1.171996,1.140900,1.137072,1.148092,1.191535,1.212611,1.283495,1.377241,1.533144];
 const nonPayroll=[0.167754,0.116732,0.089121,0.072896,0.188250,0.155132,0.107572,0.092435,0.289251,0.330845,0.318781,0.385299];
 const avgHC=[80,85,90,95,82.5,85,90,95,80,82.5,90,97.5];
-const functions=[
-  {name:'Operations',actual:4.125429,share:28.42,avg:354.5/12,people:3.918275,nonpay:0.207154,color:'#075444'},
-  {name:'Sales',actual:4.037568,share:27.82,avg:258.5/12,people:2.857315,nonpay:1.180253,color:'#1d745a'},
-  {name:'Marketing',actual:2.883977,share:19.87,avg:186.5/12,people:2.495615,nonpay:0.388362,color:'#5b9b76'},
-  {name:'Technology',actual:1.738152,share:11.97,avg:138.5/12,people:1.531115,nonpay:0.207037,color:'#d49c27'},
-  {name:'Finance',actual:1.730386,share:11.92,avg:114.5/12,people:1.399125,nonpay:0.331261,color:'#8f9997'},
-];
 const capex=[
   {id:'P-001',project:'Warehouse automation',type:'Productivity',budget:1.000,actual:.630,util:63.0,payback:18,expected:.667,status:'APPROVED',decision:'Proceed',color:'#075444'},
   {id:'P-002',project:'CRM upgrade',type:'Growth',budget:.750,actual:.4275,util:57.0,payback:14,expected:.643,status:'APPROVED',decision:'Proceed',color:'#075444'},

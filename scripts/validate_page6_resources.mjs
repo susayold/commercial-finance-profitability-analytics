@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { functions, opexPerAvgHeadM } from '../site/lib/page6-resource-intensity.mjs';
 const root = process.cwd();
 const d = JSON.parse(fs.readFileSync(path.join(root, 'site/data/generated/page6-resources.json'), 'utf8'));
 const fail = (m) => { console.error(`FAIL: ${m}`); process.exit(1); };
@@ -46,3 +47,73 @@ if (!project || f.status !== `${approval} / ${releaseDecision}` || f.paybackMont
 }
 console.log('PASS: Page 6 CAPEX contract (9 checks)');
 console.log('PASS: Page 6 P-006 Dec-2025 source-to-decision check');
+
+// The rendered function table and intensity cards are FY2025 resource-planning,
+// not the core P&L. Compare the amounts and the shared denominator with the
+// actual month-by-center planning tape before releasing those saved display rows.
+const rosterPath = 'data/finance_model/final_v1/fact_opex_headcount.csv';
+const [rosterHeader, ...rosterRows] = fs.readFileSync(path.join(root, rosterPath), 'utf8')
+  .trim().split(/\r?\n/).map(line => line.split(','));
+const rosterFields = ['Period', 'CompanyKey', 'CostCenterKey', 'Function', 'EvidenceClass', 'SourceSystem',
+  'HeadcountOpen', 'Hires', 'Exits', 'HeadcountClose', 'AverageHeadcount',
+  'PayrollVND', 'BenefitsVND', 'BonusVND', 'NonPayrollOPEXVND', 'OPEXActualVND'];
+if (rosterFields.some(field => rosterHeader.filter(name => name === field).length !== 1)) fail('P6-OPEX: missing or duplicate planning field');
+const at = Object.fromEntries(rosterFields.map(field => [field, rosterHeader.indexOf(field)]));
+const names = new Map([['CC-OPS', 'Operations'], ['CC-SALES', 'Sales'], ['CC-MKT', 'Marketing'], ['CC-IT', 'Technology'], ['CC-FIN', 'Finance']]);
+const pending = new Set(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`)
+  .flatMap(period => [...names.keys()].map(center => `${period}/${center}`)));
+const totals = new Map([...names.keys()].map(center => [center, { actual: 0n, people: 0n, nonpay: 0n, headMonths: 0 }]));
+const readCount = raw => /^\d+(?:\.\d+)?$/.test(raw ?? '') ? Number(raw) : NaN;
+const readCents = raw => {
+  const pieces = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(raw ?? '');
+  return pieces ? BigInt(pieces[1] + pieces[2] + (pieces[3] ?? '').padEnd(2, '0')) : null;
+};
+for (const row of rosterRows) {
+  const period = row[at.Period];
+  if (!period?.startsWith('2025-')) continue;
+  const center = row[at.CostCenterKey], key = `${period}/${center}`;
+  if (row.length !== rosterHeader.length || row[at.CompanyKey] !== 'VN' || row[at.EvidenceClass] !== 'SIMULATED' ||
+      row[at.SourceSystem] !== 'synthetic_planning' || !pending.delete(key) || row[at.Function] !== names.get(center)) {
+    fail(`P6-OPEX: unexpected, duplicate or malformed planning row ${key}`);
+  }
+  const [open, hires, exits, close, average] =
+    ['HeadcountOpen', 'Hires', 'Exits', 'HeadcountClose', 'AverageHeadcount'].map(field => readCount(row[at[field]]));
+  // Monthly openings can reset in this synthetic fixture; only same-month personnel moves are counted.
+  if (![open, hires, exits, close].every(Number.isSafeInteger) || open + hires - exits !== close || average !== (open + close) / 2) {
+    fail(`P6-OPEX: invalid monthly headcount and average at ${key}`);
+  }
+  const [payroll, benefits, bonus, nonpay, actual] =
+    ['PayrollVND', 'BenefitsVND', 'BonusVND', 'NonPayrollOPEXVND', 'OPEXActualVND'].map(field => readCents(row[at[field]]));
+  if ([payroll, benefits, bonus, nonpay, actual].includes(null)) fail(`P6-OPEX: missing or invalid VND expense at ${key}`);
+  const people = payroll + benefits + bonus;
+  const residual = actual - people - nonpay;
+  if (residual < -2n || residual > 2n) fail(`P6-OPEX: monthly components do not add to actual at ${key}`);
+  const t = totals.get(center);
+  t.actual += actual; t.people += people; t.nonpay += nonpay; t.headMonths += average;
+}
+if (pending.size) fail(`P6-OPEX: missing planning rows ${[...pending].join(', ')}`);
+const annual = [...totals.values()].reduce((sum, row) => sum + row.actual, 0n);
+if (annual <= 0n || functions.length !== names.size) fail('P6-OPEX: finite annual share requires the five function display rows and positive total');
+const bn = cents => Number(cents) / 1e11;
+const toNumber = (n, digits) => Number(n.toFixed(digits));
+const mismatches = [];
+for (const [center, name] of names) {
+  const display = functions.filter(row => row.name === name);
+  if (display.length !== 1) fail(`P6-OPEX: missing or duplicate displayed function ${center}/${name}`);
+  const t = totals.get(center);
+  const source = { actual: bn(t.actual), avg: t.headMonths / 12 };
+  const expected = {
+    actual: toNumber(source.actual, 6), avg: source.avg, share: toNumber(Number(t.actual) * 100 / Number(annual), 2),
+    people: toNumber(bn(t.people), 6), nonpay: toNumber(bn(t.nonpay), 6),
+  };
+  const fields = Object.keys(expected).filter(field => display[0][field] !== expected[field]);
+  const renderedIntensity = opexPerAvgHeadM(display[0]);
+  // Independent unit oracle: VND cents / 1e8 yields VNDm, and 12 person-months make one annual average head.
+  const sourceIntensity = Number(t.actual) * 12 / (1e8 * t.headMonths);
+  if (fields.length || !Number.isFinite(sourceIntensity) || toNumber(renderedIntensity, 1) !== toNumber(sourceIntensity, 1)) {
+    const fieldDetails = fields.map(field => `${field} ${display[0][field]} vs ${expected[field]}`).join(', ');
+    mismatches.push(`P6-OPEX: FY2025 ${center}/${name} stale display: ${fieldDetails ? fieldDetails + '; ' : ''}${renderedIntensity.toFixed(1)} vs ${sourceIntensity.toFixed(1)}m VND per average head`);
+  }
+}
+if (mismatches.length) fail(mismatches.join('\nFAIL: '));
+console.log('PASS: Page 6 FY2025 function OPEX, headcount denominator and cost intensity (60 planning rows)');
