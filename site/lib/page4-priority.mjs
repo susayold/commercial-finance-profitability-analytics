@@ -24,3 +24,19 @@ export function buildCustomerPriority(rows) {
     .map(customer => ({ customer, reviewTerms: customer.id === 'C06', modeledLoss: customer.after < 0 }));
   return { ranked, watchlist, withheldIds: rows.filter(row => !priorityEligible(row)).map(row => row.id) };
 }
+
+/**
+ * Concentration uses the full 24-account model, not the eligible-only Top 8 scope.
+ * Negative contributions stay in the signed portfolio denominator (VNDm).
+ * @template {PriorityCustomer} T
+ * @param {T[]} rows
+ */
+export function buildAfterWcConcentration(rows) {
+  if (rows.length !== 24 || new Set(rows.map(row => row.id)).size !== 24 ||
+      !rows.every(priorityEligible)) return null;
+  const portfolioAmount = rows.reduce((sum, row) => sum + row.after, 0);
+  if (!Number.isFinite(portfolioAmount) || portfolioAmount <= 0) return null;
+  const topFive = [...rows].sort((a, b) => b.after - a.after).slice(0, 5);
+  const topAmount = topFive.reduce((sum, row) => sum + row.after, 0);
+  return Number.isFinite(topAmount) ? { topFive, topAmount, portfolioAmount } : null;
+}

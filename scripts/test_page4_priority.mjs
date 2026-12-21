@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildCustomerPriority, priorityEligible } from '../site/lib/page4-priority.mjs';
+import { buildAfterWcConcentration, buildCustomerPriority, priorityEligible } from '../site/lib/page4-priority.mjs';
 
 const input = fs.readFileSync(new URL('../data/customer_profitability_synthetic.csv', import.meta.url), 'utf8');
 const [header, ...lines] = input.trim().split(/\r?\n/);
@@ -61,3 +61,29 @@ const both = buildCustomerPriority(replace('C06', { contribution: c06.wc - 1, af
 assert.deepEqual(cases(both), [['C06', -1, true, true]]);
 assert.deepEqual(ids(both), topEight);
 console.log('PASS: Page 4 fixed Top 8 scope, signed eligible review exceptions, true zero and withheld data-quality cases');
+
+// Full-book concentration must not switch to the eligible Top 8 denominator.
+const concentration = buildAfterWcConcentration(rows);
+assert.equal(concentration.topAmount, 30919);
+assert.equal(concentration.portfolioAmount, 100136);
+assert.deepEqual(concentration.topFive.map(row => row.id), topEight.slice(0, 5));
+assert.equal(buildAfterWcConcentration(replace('C24', { after: c24.after + 1000 })), null);
+assert.equal(buildAfterWcConcentration(rows.slice(1)), null);
+assert.equal(buildAfterWcConcentration([rows[1], ...rows.slice(1)]), null);
+for (const total of [0, -1]) {
+  assert.equal(buildAfterWcConcentration(replace('C05', {
+    after: total - 97229, contribution: total - 97229 + c05.wc,
+  })), null);
+}
+const tiedLeader = buildAfterWcConcentration(replace('C24', {
+  contribution: c24.contribution + 1000, after: c24.after + 1000,
+}));
+assert.equal(tiedLeader.topAmount, 31919);
+assert.equal(tiedLeader.portfolioAmount, 101136);
+const lossHeavyPortfolio = buildAfterWcConcentration(replace('C05', {
+  after: -70000, contribution: -70000 + c05.wc,
+}));
+assert.equal(lossHeavyPortfolio.portfolioAmount, 27229);
+assert.equal(lossHeavyPortfolio.topAmount, 30919);
+assert.ok(lossHeavyPortfolio.topAmount / lossHeavyPortfolio.portfolioAmount > 1);
+console.log('PASS: Page 4 Top 5 full-book concentration, signed basis, untied/partial/duplicate/nonpositive safeguards');
