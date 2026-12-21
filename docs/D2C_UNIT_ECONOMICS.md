@@ -16,7 +16,7 @@ All operating inputs in this module are synthetic. Public-company filings are no
 4. Compare LTV/CAC with a documented hurdle and inspect payback orders.
 5. Test downside and upside scenarios before recommending scale.
 
-The base output is illustrative: CAC = VND 130,000, LTV contribution = VND 93,600, LTV/CAC = 0.72x and payback = 3.33 orders. With the current illustrative 0.30x hurdle, the scenario passes mechanically, but the recommendation remains “scale with CAC and repeat-rate guardrails.” A real company should replace the hurdle with its approved capital-allocation policy and include retention cohorts, channel attribution and cash timing.
+**Base decision: hold incremental D2C acquisition.** The [simulated REC-09 rule](https://github.com/susayold/commercial-finance-profitability-analytics/blob/af8060a80e5e803dd2fedf0d3eb05e0e647c3a95/reports/MANAGEMENT_RECOMMENDATION_REGISTER_2026-08-30.md?plain=1#L31) requires LTV contribution / CAC of at least 1.0x before considering scale. The Base case is 0.72x: VND 93,600 contribution LTV against VND 130,000 CAC leaves a VND 36,400 shortfall per new customer. The model assumes 2.4 orders per customer, below the roughly 3.33 orders needed to recover CAC. The [0.30x Sheet input](https://github.com/susayold/commercial-finance-profitability-analytics/blob/af8060a80e5e803dd2fedf0d3eb05e0e647c3a95/data/d2c_unit_economics_synthetic.csv?plain=1#L10) is a sensitivity setting, not the scale rule. Before committing new spend, verify retention cohorts, acquisition attribution and cash timing against approved policy.
 
 ## Definitions and formulas
 
@@ -41,7 +41,7 @@ The data extract is [data/d2c_unit_economics_synthetic.csv](../data/d2c_unit_eco
 | Downside | VND 780m spend; 4,500 customers | VND 105k AOV; 2.0 orders/customer | 52% GM; VND 18k fulfillment/order | 0.34x |
 | Upside | VND 520m spend; 6,000 customers | VND 115k AOV; 2.8 orders/customer | 58% GM; VND 15k fulfillment/order | 1.52x |
 
-The scenario table is not a forecast of a real business. It is a transparent sensitivity that shows how customer acquisition efficiency and repeat behavior drive the investment decision.
+These synthetic cases are not a real forecast or the separate customer-profitability account sample. Base and Downside miss the 1.0x hurdle; Upside clears the numeric hurdle at 1.52x but does not authorize spending.
 
 ## Controls and reviewability
 

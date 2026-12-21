@@ -1,1 +1,144 @@
-{"scope":"CORE_WC","evidence_class":"PROXY_DERIVED","arBn":10.789,"inventoryBn":8.753,"apBn":6.205,"operatingWcBn":13.337,"ar61PlusBn":2.158,"slowInventoryBn":1.773,"dso":38,"dioProxy":46,"dpo":30,"ccc":54,"stress":{"firstNegative":"Oct-2026","decCashBn":0.46,"decRevolverBn":2.5,"decHeadroomBn":-0.74,"minimumCashBn":1.2}}
+{
+  "scope": "CORE_WC",
+  "evidence_class": "PROXY_DERIVED",
+  "arBn": 10.789,
+  "inventoryBn": 8.753,
+  "apBn": 6.205,
+  "operatingWcBn": 13.337,
+  "ar61PlusBn": 2.158,
+  "slowInventoryBn": 1.773,
+  "dso": 38,
+  "dioProxy": 46,
+  "dpo": 30,
+  "ccc": 54,
+  "stress": {
+    "firstNegative": "Oct-2026",
+    "decCashBn": 0.46,
+    "decRevolverBn": 2.5,
+    "decHeadroomBn": -0.74,
+    "minimumCashBn": 1.2
+  },
+  "cccTrend": [
+    {
+      "month": "2025-01",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-02",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-03",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-04",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-05",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-06",
+      "dso": 47,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 63
+    },
+    {
+      "month": "2025-07",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-08",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-09",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-10",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-11",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    },
+    {
+      "month": "2025-12",
+      "dso": 38,
+      "dioProxy": 46,
+      "dpo": 30,
+      "ccc": 54
+    }
+  ],
+  "inventoryDec": {
+    "period": "2025-12",
+    "skuCount": 12,
+    "totalVnd": 8753269620.75,
+    "slowVnd": 1773300136.93,
+    "flaggedSkus": [
+      "SKU007",
+      "SKU008"
+    ],
+    "topFive": [
+      {
+        "sku": "SKU007",
+        "closingVnd": 972285740.09,
+        "slowMoving": true
+      },
+      {
+        "sku": "SKU001",
+        "closingVnd": 926237311.47,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU009",
+        "closingVnd": 909804068.86,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU004",
+        "closingVnd": 893900683.9,
+        "slowMoving": false
+      },
+      {
+        "sku": "SKU008",
+        "closingVnd": 801014396.84,
+        "slowMoving": true
+      }
+    ]
+  }
+}

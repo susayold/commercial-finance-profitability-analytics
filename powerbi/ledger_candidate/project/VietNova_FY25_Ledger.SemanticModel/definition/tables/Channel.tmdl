@@ -1,0 +1,26 @@
+table Channel
+
+	column 'Channel key'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Channel key
+
+	column 'Channel'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Channel
+
+	column 'CM hurdle'
+		dataType: decimal
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: CM hurdle
+
+	partition Channel = m
+		mode: import
+		source =
+			let
+			    Raw = #table({"Channel key", "Channel", "CM hurdle"}, {{"CH01", "General Trade", 0.25}, {"CH02", "Modern Trade", 0.25}, {"CH03", "Marketplace", 0.25}, {"CH04", "D2C", 0.25}, {"CH05", "Wholesale", 0.25}}),
+			    Typed = Table.TransformColumnTypes(Raw, {{"Channel key", type text}, {"Channel", type text}, {"CM hurdle", Currency.Type}}, "en-US")
+			in
+			    Typed

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This module extends the monthly FP&A case into a strategic operating plan without using terminal-value logic. FY2026 is monthly for forecast linkage; FY2027 and FY2028 are quarterly for management review. It is a deterministic planning rehearsal based on the current synthetic VietNova operating and statement layers, not approved company guidance.
+This module extends the monthly FP&A case into a strategic operating plan without using terminal-value logic. The published output is annual for FY2026–FY2028 under Base, Upside and Downside. Its opening reference is the governed FY2025 Base KPI snapshot, not the monthly statement model. It is a deterministic planning rehearsal based on the current synthetic VietNova operating and statement layers, not approved company guidance.
 
 ## Driver architecture
 
-Revenue is built from volume, price and mix effects. Gross margin, controllable OPEX, headcount, CAPEX, DSO, DIO and DPO are explicit scenario drivers. The cash bridge then calculates CFO, pre-financing FCF, debt drawdown/repayment and closing cash subject to an VND 8bn minimum-cash guardrail.
+Each scenario compounds revenue and OPEX from the same FY2025 Base and adds its annual gross-margin change. EBITDA proxy is gross profit less OPEX. DSO, DIO and DPO determine the cash conversion cycle, not EBITDA proxy. This published module does not model a separate volume/price/mix, headcount, CAPEX or cash-flow bridge.
 
 | Scenario | Revenue growth | Gross-margin delta | OPEX growth | DSO / DIO / DPO | Decision use |
 |---|---:|---:|---:|---:|---|
@@ -20,11 +20,11 @@ The initiative register is in `data/planning/operating_plan_initiatives.csv`. Ea
 
 ## Reconciliation and controls
 
-- `data/planning/three_year_operating_plan.csv` contains 60 rows: 12 FY2026 monthly periods and 8 quarterly periods for each of FY2027-FY2028, across three scenarios.
-- `data/planning/operating_plan_reconciliation.csv` proves the FY2026 driver bridge reconciles to the rolling-plan view with zero delta in the controlled rehearsal.
-- `scripts/validate_three_year_operating_plan.mjs` checks P&L identities, cash roll-forward, CCC identity, minimum cash, scenario/grain coverage and initiative gate fields.
+- `data/planning/three_year_operating_plan.csv` contains nine annual rows (one per year and scenario). Each row withholds closing cash and debt.
+- `data/planning/operating_plan_reconciliation.csv` records eight FY2026 checks per scenario against the governed plan inputs; it does not reconcile the prior monthly liquidity model to this annual plan.
+- `scripts/validate_three_year_operating_plan.mjs` checks the governed baseline, reconciliation status, annual scenario coverage and row-level liquidity withholding. It does not approve a cash roll-forward.
 - No DCF terminal growth or equity-value assumption is used in this operating plan.
 
 ## Evidence boundary
 
-All rows are `SIMULATED/DERIVED`. The current synthetic FY2025 baseline starts below the minimum-cash guardrail, so the plan deliberately surfaces a funding requirement rather than hiding it in a plug. Replace the FY2025 baseline and FY2026 assumptions with an approved internal forecast snapshot before using this as a live management plan.
+All rows are `SIMULATED/DERIVED`. The VND 8bn guardrail is a planning policy, not modeled cash or a measured funding shortfall. Reconcile opening cash and debt to the governed planning baseline before releasing a cash path. Approve the baseline and scenario assumptions before using this for live management decisions.

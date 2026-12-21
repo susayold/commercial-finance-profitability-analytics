@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
+const ARCHIVE = path.join(ROOT, 'data', 'financial_statements', 'monthly_income_statement.csv');
 const DETAIL = path.join(ROOT, 'data', 'forecast', 'rolling_origin_revenue_backtest.csv');
 const SUMMARY = path.join(ROOT, 'data', 'forecast', 'rolling_origin_revenue_backtest_summary.json');
 const REPORT = path.join(ROOT, 'reports', 'ROLLING_ORIGIN_FORECAST_BACKTEST_2026-09-08.md');
@@ -66,11 +67,99 @@ for (const r of detail) {
 add('time ordering is leakage-safe', leakageSafe, 'training/reference periods precede every target');
 add('detail claim boundary', evidenceSafe, 'all rows are simulated historical evidence; live claim false');
 
+// A challenger can keep its row count while silently replacing an observation.
+// Separately tie all three models to the complete, same actual cohort within each horizon.
+function decimalUnits(raw, places) {
+  const match = /^(-?)([0-9]+)(?:\.([0-9]+))?$/.exec(raw ?? '');
+  if (!match || (match[3]?.length ?? 0) > places) return null;
+  const value = BigInt(match[2]) * 10n ** BigInt(places) + BigInt((match[3] ?? '').padEnd(places, '0'));
+  return match[1] ? -value : value;
+}
+const vndCents = raw => decimalUnits(raw, 2);
+const absolute = value => value < 0n ? -value : value;
+
+// numerator/denominator are already in the metric's displayed subunit:
+// cents for MAE, 1/10000 percentage point for bias and WAPE. At an exact
+// halfway case either adjacent displayed value is defensible.
+function matchesPublishedRound(raw, numerator, denominator, places) {
+  if (denominator === 0n) return raw === null;
+  if (!Number.isFinite(raw)) return false;
+  const shown = decimalUnits(String(raw), places);
+  return shown !== null && 2n * absolute(shown * denominator - numerator) <= absolute(denominator);
+}
+const archivedActual = new Map();
+for (const row of parseCsv(fs.readFileSync(ARCHIVE, 'utf8'))) {
+  archivedActual.set(row.period, archivedActual.has(row.period) ? null : vndCents(row.net_revenue_vnd));
+}
+
 const expectedCounts = { 1: 24, 3: 22, 6: 19 };
 for (const [h, expected] of Object.entries(expectedCounts)) {
   const rows = detail.filter((r) => Number(r.horizon_months) === Number(h));
   const models = ['SEASONAL_NAIVE_12', 'ENSEMBLE_50_50', 'LINEAR_TREND_12'];
   add(`${h}M row count`, rows.length === expected * 3 && models.every((m) => rows.filter((r) => r.model_id === m).length === expected), `rows=${rows.length}`);
+  // The released 36-month history starts January 2023; origin 12 is December 2023.
+  const pairs = new Map(Array.from({ length: expected }, (_, i) => {
+    const origin = addMonths('2023-12', i);
+    const target = addMonths(origin, Number(h));
+    return [`${origin}/${target}`, target];
+  }));
+  const actuals = [...pairs.values()].map((target) => archivedActual.get(target));
+  const denominator = actuals.some((value) => value == null) ? null : actuals.reduce((total, value) => total + value, 0n);
+  const issues = [], arithmeticIssues = [];
+  for (const model of models) {
+    const seen = new Set();
+    let forecastTotal = 0n, absoluteErrorTotal = 0n, validResiduals = true;
+    for (const row of rows.filter((row) => row.model_id === model)) {
+      const key = `${row.origin_period}/${row.target_period}`;
+      if (!pairs.has(key)) issues.push(`${model}: unexpected ${key}`);
+      if (seen.has(key)) issues.push(`${model}: duplicate ${key}`);
+      seen.add(key);
+      const archiveValue = archivedActual.get(row.target_period);
+      const actual = vndCents(row.actual_value_vnd);
+      if (archiveValue == null || actual === null || actual !== archiveValue) {
+        issues.push(`${model} ${key}: actual must equal the same-month archived net revenue`);
+      }
+      const forecast = vndCents(row.forecast_value_vnd);
+      const signedError = forecast === null || actual === null ? null : forecast - actual;
+      const recordedError = vndCents(row.error_vnd);
+      // The producer rounds F and (unrounded F − A) separately. At a half-cent
+      // boundary these two published residuals may differ by one cent, not two.
+      if (signedError === null || recordedError === null || absolute(signedError - recordedError) > 1n ||
+          absolute(recordedError) !== vndCents(row.abs_error_vnd)) {
+        arithmeticIssues.push(`${model} ${key}: residual must equal forecast minus actual within one VND cent, with exact absolute magnitude`);
+        validResiduals = false;
+      } else {
+        forecastTotal += forecast;
+        absoluteErrorTotal += absolute(recordedError);
+      }
+    }
+    for (const key of pairs.keys()) if (!seen.has(key)) issues.push(`${model}: missing ${key}`);
+    const metrics = summary.results.filter((row) => row.horizon_months === Number(h) && row.model_id === model);
+    if (metrics.length !== 1 || metrics[0].eligible_forecasts !== expected ||
+        !Number.isFinite(metrics[0].actual_total_vnd) || denominator === null ||
+        vndCents(String(metrics[0].actual_total_vnd)) !== denominator) {
+      issues.push(`${model}: summary count or actual denominator not tied to the common cohort`);
+    }
+    if (validResiduals && denominator !== null && metrics.length === 1) {
+      const metric = metrics[0];
+      if (!Number.isFinite(metric.forecast_total_vnd) || vndCents(String(metric.forecast_total_vnd)) !== forecastTotal) {
+        arithmeticIssues.push(`${model}: forecast total must equal the sum of recorded forecasts`);
+      }
+      if (!matchesPublishedRound(metric.bias_pct, (forecastTotal - denominator) * 1_000_000n, denominator, 4)) {
+        arithmeticIssues.push(`${model}: bias_pct must equal summed signed error divided by actual total`);
+      }
+      if (!matchesPublishedRound(metric.wape_pct, absoluteErrorTotal * 1_000_000n, absolute(denominator), 4)) {
+        arithmeticIssues.push(`${model}: wape_pct must equal summed absolute error divided by absolute actual total`);
+      }
+      if (!matchesPublishedRound(metric.mae_vnd, absoluteErrorTotal, BigInt(expected), 2)) {
+        arithmeticIssues.push(`${model}: mae_vnd must equal summed absolute error divided by matched count`);
+      }
+    }
+  }
+  add(`${h}M comparable benchmark cohort`, issues.length === 0,
+    issues.length ? issues.slice(0, 8).join('; ') : `${expected} unique matched origin-target pairs per model`);
+  add(`${h}M benchmark residual arithmetic`, arithmeticIssues.length === 0,
+    arithmeticIssues.length ? arithmeticIssues.slice(0, 8).join('; ') : 'signed and absolute residuals, forecast total, bias, WAPE and MAE tie');
 }
 
 const expectedPrimary = {
@@ -82,7 +171,7 @@ for (const [h, exp] of Object.entries(expectedPrimary)) {
   const row = summary.results.find((r) => r.horizon_months === Number(h) && r.model_id === 'SEASONAL_NAIVE_12');
   add(`${h}M primary metrics`, Boolean(row) && row.eligible_forecasts === exp.n && approx(row.bias_pct, exp.bias) && approx(row.wape_pct, exp.wape), row ? `n=${row.eligible_forecasts}; bias=${row.bias_pct}; wape=${row.wape_pct}` : 'missing');
   const challengers = summary.results.filter((r) => r.horizon_months === Number(h) && r.model_id !== 'SEASONAL_NAIVE_12');
-  add(`${h}M benchmark wins on WAPE`, Boolean(row) && challengers.length === 2 && challengers.every((r) => row.wape_pct < r.wape_pct), challengers.map((r) => `${r.model_id}:${r.wape_pct}`).join('; '));
+  add(`${h}M benchmark wins on WAPE`, Boolean(row) && Number.isFinite(row.wape_pct) && challengers.length === 2 && challengers.every((r) => Number.isFinite(r.wape_pct) && row.wape_pct < r.wape_pct), challengers.map((r) => `${r.model_id}:${r.wape_pct}`).join('; '));
 }
 
 add('report states simulated boundary', /SIMULATED_HISTORICAL_BACKTEST/.test(report) && /Gate A therefore remains \*\*OPEN\*\*/.test(report), 'report evidence boundary present');

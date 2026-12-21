@@ -43,44 +43,6 @@
       "evidenceClass": "PROXY_DERIVED"
     }
   ],
-  "sensitivity": [
-    {
-      "label": "Revenue −10%",
-      "value": -9
-    },
-    {
-      "label": "Revenue +10%",
-      "value": 6.8
-    },
-    {
-      "label": "Gross Margin −1pp",
-      "value": -4.1
-    },
-    {
-      "label": "Gross Margin +1pp",
-      "value": 4.3
-    },
-    {
-      "label": "OPEX +10%",
-      "value": -3.6
-    },
-    {
-      "label": "OPEX −10%",
-      "value": 3.6
-    },
-    {
-      "label": "DIO +10 days",
-      "value": -0.8
-    },
-    {
-      "label": "DSO +10 days",
-      "value": -0.6
-    },
-    {
-      "label": "DPO +10 days",
-      "value": 0.4
-    }
-  ],
   "forecastVersions": [
     {
       "id": "ACT-2024",
@@ -324,7 +286,7 @@
       "base": "> 8.0bn",
       "upside": "> 8.0bn",
       "downside": "< 8.0bn",
-      "action": "Draw revolver, defer CAPEX"
+      "action": "Escalate a confirmed shortfall; review nonessential CAPEX. Verify facility terms and available capacity before any draw."
     }
   ],
   "longRangeOutlook": [

@@ -15,7 +15,13 @@ Incremental CM after spend = incremental revenue − incremental variable cost �
 ROI on spend = incremental CM after spend ÷ promotion spend
 ```
 
-The hurdle is 25% in the synthetic case. Events at or above the hurdle are `APPROVE_WITH_GUARDRAIL`; the rest are `REJECT`. The uplift, variable-cost ratio and spend are assumptions, so the result is simulated and not causal evidence. Two negative-CM events are deliberately retained to make the stop-loss logic visible.
+The hurdle is 25% in the synthetic case. Events at or above the hurdle are `APPROVE_WITH_GUARDRAIL`; the rest are `REJECT`. The uplift, variable-cost ratio and spend are assumptions, so the result is simulated and not causal evidence. Four of the eight modeled events have negative after-spend contribution; E07 is the additional reject with positive contribution.
+
+### Worked control: E07 Beverage reset
+
+Use the [promotion decision CSV](../data/promotion_roi_synthetic.csv#L8) for this simulated campaign. Modeled incremental revenue is VND 684.00m (9,000 units × VND 76,000 net price). Estimated variable cost is VND 622.44m (91% of that revenue), leaving VND 61.56m **before** campaign spend. Subtract the VND 50.00m assumed spend once: VND 11.56m after spend ÷ VND 50.00m = **23.12% ROI**. At the 25% hurdle, the required after-spend contribution is VND 12.50m; E07 falls short by VND 0.94m. Decision: **REJECT** (the [final finance fact](../data/finance_model/final_v1/fact_promotion.csv#L8) calls this **Stop**).
+
+The [historical base-only builder](../scripts/build_fpa_model_v2.mjs#L60) shows “Approve with guardrail” in `Promotion_Pricing!J10` whenever pre-spend contribution in `I10` is positive. That is not an ROI approval. The [enhanced legacy builder](../scripts/build_fpa_model_v2_finance_enhanced.mjs#L43-L51) replaces it with the after-spend test in `J10:M10`. This campaign is not the separately numbered [operating-ledger E07 stockout](HIDDEN_TRUTH_GENERATOR_SPEC.md#L38). Before using it for a real decision, Commercial Finance must verify incremental units against a counterfactual, net price after discounts, incremental variable costs and approved campaign spend on the same scope.
 
 ## Pricing simulator
 

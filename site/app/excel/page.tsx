@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { BarChart3, Download, ExternalLink, FileSpreadsheet } from 'lucide-react';
 import '../excel-page11.css';
 
@@ -93,14 +93,54 @@ const reportPages = [
   ['Controls', 'evidence'],
 ] as const;
 
-export default function ExcelShowcasePage() {
-  const [activeId, setActiveId] = useState<(typeof workbooks)[number]['id']>('full-fpa');
-  const active = workbooks.find((workbook) => workbook.id === activeId) ?? workbooks[0];
+type WorkbookId = (typeof workbooks)[number]['id'];
+const defaultWorkbookId = workbooks[0].id;
+const selectionEvent = 'vietnova:excel-model';
 
-  const previewUrl = `https://docs.google.com/spreadsheets/d/${active.previewId}/preview?rm=minimal&widget=true&headers=false`;
-  const previewFullUrl = `https://docs.google.com/spreadsheets/d/${active.previewId}/edit`;
-  const workbookUrl = `https://drive.google.com/file/d/${active.driveId}/view`;
-  const downloadUrl = `https://drive.google.com/uc?export=download&id=${active.driveId}`;
+type WorkbookSelection = WorkbookId | 'invalid' | 'pending';
+const readServerSelection = (): WorkbookSelection => 'pending';
+
+function readSelection(): WorkbookSelection {
+  const ids = new URLSearchParams(window.location.search).getAll('model');
+  if (ids.length === 0) return defaultWorkbookId;
+  if (ids.length !== 1) return 'invalid';
+  return workbooks.find((workbook) => workbook.id === ids[0])?.id ?? 'invalid';
+}
+
+function subscribeToSelection(onChange: () => void) {
+  window.addEventListener(selectionEvent, onChange);
+  window.addEventListener('popstate', onChange);
+  return () => {
+    window.removeEventListener(selectionEvent, onChange);
+    window.removeEventListener('popstate', onChange);
+  };
+}
+
+function selectWorkbook(id: WorkbookId) {
+  const url = new URL(window.location.href);
+  const ids = url.searchParams.getAll('model');
+  if (id === defaultWorkbookId) {
+    if (ids.length === 0) return;
+    url.searchParams.delete('model');
+  } else {
+    if (ids.length === 1 && ids[0] === id) return;
+    url.searchParams.set('model', id);
+  }
+  // The cards switch models in place; keep the URL shareable without adding Back steps.
+  window.history.replaceState(window.history.state, '', url.href);
+  window.dispatchEvent(new Event(selectionEvent));
+}
+
+export default function ExcelShowcasePage() {
+  const selection = useSyncExternalStore(subscribeToSelection, readSelection, readServerSelection);
+  const activeWorkbookName = useRef<HTMLElement>(null);
+  const active = workbooks.find((workbook) => workbook.id === selection);
+  const links = active && {
+    preview: `https://docs.google.com/spreadsheets/d/${active.previewId}/preview?rm=minimal&widget=true&headers=false`,
+    previewFull: `https://docs.google.com/spreadsheets/d/${active.previewId}/edit`,
+    source: `https://drive.google.com/file/d/${active.driveId}/view`,
+    download: `https://drive.google.com/uc?export=download&id=${active.driveId}`,
+  };
 
   return (
     <main className="excel-live-page" id="excel-model">
@@ -115,30 +155,31 @@ export default function ExcelShowcasePage() {
           <a href={`${BASE}/dashboard/`}>Dashboard</a>
           <a className="active" aria-current="page" href={`${BASE}/excel/`}>Excel</a>
         </nav>
-        <a className="report-dashboard-link" href={downloadUrl} target="_blank" rel="noreferrer">
+        {links && <a className="report-dashboard-link" href={links.download} target="_blank" rel="noreferrer">
           Download active model <Download size={14} />
-        </a>
+        </a>}
       </header>
 
+      {active && links ? <>
       <section className="excel-live-filebar" aria-label="Active Excel workbook controls">
         <div className="excel-live-file">
           <FileSpreadsheet size={22} />
           <span>
-            <strong>{active.name}</strong>
+            <strong ref={activeWorkbookName} tabIndex={-1}>{active.name}</strong>
             <small>{active.role} · {active.sheets} sheets · {active.charts} charts</small>
           </span>
         </div>
         <div className="excel-live-actions">
-          <a href={previewFullUrl} target="_blank" rel="noreferrer">Open preview <ExternalLink size={14} /></a>
-          <a href={workbookUrl} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>
-          <a href={downloadUrl} target="_blank" rel="noreferrer">Download .xlsx <Download size={14} /></a>
+          <a href={links.previewFull} target="_blank" rel="noreferrer">Open preview <ExternalLink size={14} /></a>
+          <a href={links.source} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>
+          <a href={links.download} target="_blank" rel="noreferrer">Download .xlsx <Download size={14} /></a>
         </div>
       </section>
 
       <section className="excel-live-viewer" aria-label={`${active.name} workbook preview`}>
         <iframe
           key={active.previewId}
-          src={previewUrl}
+          src={links.preview}
           title={`${active.name} workbook preview`}
           loading="eager"
           allowFullScreen
@@ -148,6 +189,9 @@ export default function ExcelShowcasePage() {
       <div className="excel-viewer-fallback">
         Preview uses a chart-preserving Google Sheets conversion; the original Excel workbook remains the controlled download. Select any model below to switch the workbook without leaving the portfolio.
       </div>
+      </> : <p className="excel-viewer-fallback" role="status">
+        {selection === 'pending' ? 'Loading workbook selection…' : 'Unrecognized workbook link. Choose a model below to preview or download it.'}
+      </p>}
 
       <section className="excel-library-intro" aria-labelledby="excel-library-title">
         <div>
@@ -167,12 +211,16 @@ export default function ExcelShowcasePage() {
           <button
             key={workbook.id}
             type="button"
-            className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active.id === workbook.id ? ' active' : ''}`}
-            onClick={() => {
-              setActiveId(workbook.id);
+            className={`excel-model-card${workbook.flagship ? ' flagship' : ''}${active?.id === workbook.id ? ' active' : ''}`}
+            onClick={(event) => {
+              selectWorkbook(workbook.id);
               window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+              // After keyboard activation, continue Tab from the newly selected evidence controls.
+              if (event.detail === 0) window.requestAnimationFrame(() => {
+                if (readSelection() === workbook.id) activeWorkbookName.current?.focus({ preventScroll: true });
+              });
             }}
-            aria-pressed={active.id === workbook.id}
+            aria-pressed={active?.id === workbook.id}
           >
             <span className="excel-model-card-topline">
               <span className="excel-model-badge">{workbook.flagship ? 'FLAGSHIP' : 'DEEP DIVE'}</span>

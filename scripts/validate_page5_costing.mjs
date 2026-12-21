@@ -30,5 +30,22 @@ need(!/DIO Proxy \(Avg\).*72\.8/s.test(src), 'Stale 72.8-day inventory KPI remai
 need(!/SKU033.*SKU033/s.test(src), 'Duplicate SKU033 hard-code remains');
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(src), 'Plant evidence boundary missing');
 
+// Keep the displayed archived category comparison independently tied to the raw FY2025 costing rows.
+const [detailHeader, ...detailLines] = fs.readFileSync(`${root}/data/costing/cost_variance_monthly.csv`, 'utf8').trim().split(/\r?\n/);
+need(detailHeader.split(',').slice(0, 8).join(',') === 'period,sku,category,units,standard_unit_cost_vnd,actual_unit_cogs_vnd,standard_cogs_vnd,actual_cogs_vnd', 'Page 5 archived H2 source schema changed');
+const fy25Detail = detailLines.map((line) => line.split(',')).filter(([period]) => period.startsWith('2025-'));
+const months = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
+const rowsByMonth = months.map((month) => fy25Detail.filter(([period]) => period === month));
+const beverage = fy25Detail.filter((row) => row[2] === 'Beverages');
+need(fy25Detail.length === 432 && rowsByMonth.every((rows) => rows.length === 36 && new Set(rows.map((row) => row[1])).size === 36 && rows.filter((row) => row[2] === 'Beverages').length === 9), 'Page 5 archived H2 comparison requires 36 unique SKUs and nine Beverages SKUs per FY2025 month');
+need(fy25Detail.every((row) => row.slice(6, 8).length === 2 && row.slice(6, 8).every((value) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)))), 'Page 5 archived H2 comparison requires whole-VND standard and actual COGS');
+const h2Increase = (rows) => rows.reduce((sum, [period, , , , , , standard, actual]) => sum + (period <= '2025-06' ? -1 : 1) * (Number(actual) - Number(standard)), 0);
+const totalIncrease = h2Increase(fy25Detail);
+const beverageIncrease = h2Increase(beverage);
+const archivedNote = src.match(/<p data-cost5-archive="beverages-h2">.*?<\/p>/)?.[0] ?? '';
+need(totalIncrease > 0 && archivedNote.includes(`Beverages account for VND ${(beverageIncrease / 1e6).toFixed(1)}m of the VND ${(totalIncrease / 1e6).toFixed(1)}m H2-vs-H1 variance increase (${(beverageIncrease / totalIncrease * 100).toFixed(1)}%).`), 'Page 5 archived Beverages H2 variance increase no longer matches the display; refresh or remove the example');
+// Allow at most 0.5 VND rounding for each of the five source channels.
+need(beverage.every(([period, , , , , , standard, actual]) => Number(standard) > 0 && (period < '2025-08' ? Number(actual) === Number(standard) : Math.abs(Number(actual) - Number(standard) * 1.08) <= 2.5)), 'Page 5 archived Beverages August cost assumption no longer matches raw standard-to-actual COGS');
+
 if (fails.length) { console.error(fails.join('\n')); process.exit(1); }
 console.log(`PASS: Page 5 costing/inventory contract (${data.inventory.slowMovingRows.map((r) => r.sku).join(', ')})`);

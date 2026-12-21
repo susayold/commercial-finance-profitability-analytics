@@ -18,7 +18,9 @@ The project demonstrates how a Finance Analyst can move from controlled operatin
 - [GitHub Pages](https://susayold.github.io/commercial-finance-profitability-analytics/)
 - [Executive Dashboard](https://susayold.github.io/commercial-finance-profitability-analytics/dashboard/)
 - [Excel FP&A Model Showcase](https://susayold.github.io/commercial-finance-profitability-analytics/excel/)
-- [Downloadable recruiter Excel workbook](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
+- [Editable FY2027 FP&A workbook (v2, simulated)](site/public/downloads/VietNova_FPA_Excel_v2.xlsx) · [Workbook guide and QA](docs/VIETNOVA_FPA_EXCEL_V2.md) · [Management walkthrough: earnings and funding decisions](docs/VIETNOVA_FPA_MANAGER_WALKTHROUGH.md)
+- [Download the FY2027 desktop draft ZIP](https://github.com/susayold/commercial-finance-profitability-analytics/archive/refs/heads/portfolio/vietnova-fpa-v2.zip). Extract the entire archive, then open `site/preview/fy27-manager/index.html` in a desktop browser (no build step). Keep the folders intact for the in-page workbook viewer and editable XLSX download. This is the current draft branch, not the older GitHub Pages release.
+- [Versioned 12-sheet recruiter workbook (v1.2.0)](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx)
 - [Private recruiter portfolio](https://vn-finance-fpa-case.sangkenny200.chatgpt.site/) — **version 52**
 - [One-page FP&A case summary PDF](output/pdf/VNFINANCE_FPA_CASE_SUMMARY_ONE_PAGE.pdf)
 - [Monthly Business Review / CFO operating pack](reports/MONTHLY_BUSINESS_REVIEW_FINANCE_ANALYST_2026-08-30.md)
@@ -37,7 +39,7 @@ The case demonstrates three core finance decisions:
 
 ## Excel proof of skill
 
-The public recruiter site includes a dedicated **Excel Model** page and downloadable workbook. The workbook is intentionally structured like a reviewable finance deliverable rather than a one-tab exercise: **12 sheets** separating assumptions, actuals, P&L variance, commercial analysis, working capital, scenarios, forecast accuracy, costing, controls, recruiter skills summary and change history.
+The public recruiter site's **Excel Model** page is a six-workbook showcase, separate from the standalone FY2027 draft workbook and its saved browser viewer. The v1.2.0 recruiter workbook linked above is a distinct repository download with **12 sheets** covering assumptions, actuals, P&L variance, commercial analysis, working capital, scenarios, forecast accuracy, costing, controls, recruiter skills, and change history.
 
 It demonstrates formula-driven analysis and spreadsheet controls including `SUM`, `IF`, `IFERROR`, `SUMIFS`, `INDEX/MATCH`, cross-sheet links, data validation, conditional formatting, charts, finance-style input/formula conventions, reconciliation checks and explicit model versioning.
 
@@ -52,7 +54,7 @@ The recruiter workbook uses controlled simulated / derived project data. Histori
 | Three statements / close controls | **DONE** | P&L, balance sheet, cash flow, subledgers and roll-forwards reconcile |
 | Historical forecast backtest | **PASS** | Leakage-safe rolling-origin OOS evidence on simulated history |
 | Website Pages 1–10 | **PASS** | Every page is checked against its governed finance module and evidence boundary |
-| Excel recruiter showcase | **PASS** | Downloadable 12-sheet workbook and public `/excel/` recruiter page |
+| Excel recruiter showcase | **PASS** | Versioned 12-sheet repository download; separate six-workbook `/excel/` showcase |
 | Finance core CI | **GREEN** | Automated recruiter-release QA passes |
 | GitHub Pages | **GREEN** | Production site build is validated before release |
 | Gate A — live forecast accuracy | **OPEN BY DESIGN** | Genuine pre-close frozen forecast + post-close actual still required |
@@ -111,7 +113,7 @@ The v1.1.1 audit specifically enforces:
 - Page 8: rolling-origin OOS results are the primary historical accuracy evidence; long-range cash remains withheld and the 8.0bn level remains a planning guardrail.
 - Page 9: `SIMULATED_HISTORICAL_BACKTEST` is visible; Historical OOS `PASS` and live Gate A `OPEN` are separate; Power BI is not an active visible control.
 - Page 10: the dashboard consumes owner-page contracts, including Historical OOS `PASS` and Live Gate A `OPEN`.
-- Excel showcase: the public `/excel/` route exposes a reviewable 12-sheet `.xlsx` workbook, formula/skill map, modelling standards and evidence boundary for recruiter inspection.
+- Excel showcase: the public `/excel/` route is a six-workbook library. For the 12-sheet model and its formula/skill map, use the separate repository download: [FY2025 recruiter workbook (v1.2.0)](site/public/downloads/VietNova_FPA_Commercial_Finance_Excel_Model_v1.2.0.xlsx).
 
 Validators: [scripts/validate_website_content_alignment.mjs](scripts/validate_website_content_alignment.mjs) and [scripts/validate_excel_recruiter_showcase.mjs](scripts/validate_excel_recruiter_showcase.mjs).
 

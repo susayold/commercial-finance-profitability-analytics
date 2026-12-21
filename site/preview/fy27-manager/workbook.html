@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>VietNova | Read-only FY2027 workbook</title>
+<style>
+:root {color-scheme:light; --paper:#f6f8f7; --navy:#102b46; --ink:#112033; --muted:#4b6070; --line:#dbe2e5; --teal:#146559; --mint:#e8f5f0; --white:#fff;}
+*,*::before,*::after {box-sizing:border-box;}
+body {margin:0; background:var(--paper); color:var(--ink); font:14px/1.48 Arial, Helvetica, sans-serif;}
+a {color:var(--navy); text-underline-offset:.24em;} a:hover {color:var(--teal);}
+button,input,select {font:inherit;} button {cursor:pointer;}
+button:disabled {cursor:default;}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:3px solid var(--teal); outline-offset:3px;}
+h1,h2,p,dl,dd {margin:0;}
+.shell {width:min(1450px,calc(100% - 52px)); margin-inline:auto;}
+.site-head {background:var(--white); border-bottom:1px solid var(--line);}
+.head {min-height:62px; display:flex; gap:14px; align-items:center; justify-content:space-between;}
+.brand {font-size:12px; font-weight:800; letter-spacing:.11em; color:var(--navy);}
+.head-links {display:flex; align-items:center; gap:18px;}
+.download {border-radius:8px; background:var(--navy); color:white; text-decoration:none; padding:9px 12px; font-size:13px; font-weight:800;}
+.download:hover {color:white; background:#194866;}
+.hero {padding:22px 0 15px;}
+.kicker {color:var(--teal); font-size:11px; letter-spacing:.13em; font-weight:800; text-transform:uppercase;}
+h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em; margin:4px 0 7px;}
+.sub {color:var(--muted);}
+.load-note {margin-bottom:12px; padding:8px 12px; background:#eaf2f3; color:#36556a; border-radius:7px; font-size:13px;}
+.load-note.error {background:#fff0e8; color:#8a391e;}
+[hidden] {display:none !important;}
+.toolbar {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;}
+.sheet-nav {display:flex; flex-wrap:wrap; gap:4px; align-items:center;}
+.sheet {background:white; color:var(--navy); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;}
+.sheet[aria-pressed=true] {background:var(--navy); color:white; border-color:var(--navy);}
+.jumps,.jump-group {display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;}
+.jumps label {font-weight:700;color:var(--muted);}
+.jumps input,.jumps select,.jumps button {border:1px solid #b7c8cf; border-radius:6px; background:white; color:var(--navy); height:33px; padding:4px 7px; font-size:12px;}
+.jumps input {width:170px; max-width:100%;}.jumps button {font-weight:700;}
+.surface {display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,305px); align-items:start; gap:12px;}
+.grid-wrap {background:white; overflow:auto; height:min(59vh,700px); min-height:315px; border:1px solid #c9d6d9; border-radius:8px; color:#20394a; scrollbar-gutter:stable;}
+.grid {width:max-content; border-collapse:separate; border-spacing:0; font-size:12px; font-variant-numeric:tabular-nums;}
+.grid th,.grid td {border-right:1px solid #dce5e7; border-bottom:1px solid #e5edef; padding:5px 6px; text-align:left; min-width:0;}
+.grid thead th {position:sticky; top:0; z-index:2; background:#e7eff0; color:#395362; text-align:center; height:29px;}
+.grid .r {position:sticky; left:0; z-index:1; min-width:43px; background:#edf3f3; color:#49616c; text-align:right;}
+.grid thead .r {z-index:3;}
+.grid td {cursor:cell; height:29px; padding:3px 7px; min-width:98px; max-width:98px;}
+.grid td.col-A {min-width:34px; max-width:34px;}
+.grid td.col-B {min-width:215px; max-width:215px;}
+.grid td.col-C {min-width:104px; max-width:104px;}
+.grid td.num {text-align:right;}
+.grid td .cell-text {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.grid td .cell-text.unit-caption {white-space:normal; text-wrap:balance;}
+.grid td[aria-selected=true] {background:#e1f2ee; box-shadow:inset 0 0 0 2px #247e6e;}
+.grid td:focus-visible {outline:2px solid #146559; outline-offset:-2px;}
+.grid td.unavailable {color:#8a391e; text-align:center;}
+.inspect {background:white; border:1px solid var(--line); border-radius:8px; padding:13px;}
+.inspect-title {font-size:19px; color:var(--navy); margin:0 0 7px;}
+.inspect-desc {color:var(--muted); font-size:12px; margin-bottom:10px;}
+.evidence-context {margin:0 0 9px; padding:6px 8px; border-left:2px solid var(--teal); background:#edf3f4; color:var(--navy); font-size:12px;}
+.inspect dt {font-size:11px; font-weight:800; margin-top:9px; color:var(--muted);}
+.inspect dd {min-height:20px; user-select:text; white-space:pre-wrap; overflow-wrap:anywhere;}
+.inspect dd.mono,code {font:12px/1.42 ui-monospace,Consolas,monospace; overflow-wrap:anywhere;}
+.inspect .formula {background:#edf3f4; padding:7px; border-radius:5px; max-height:181px; overflow:auto;}
+.inspect .formula:focus-visible {outline:3px solid var(--teal); outline-offset:2px;}
+.formula-label {display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;}
+.formula-label button:disabled {opacity:.6;}
+.inspect .formula-status {min-height:0; margin-top:5px; color:var(--muted); font-size:11px;}
+.tip,.about {color:var(--muted); margin-top:9px; font-size:12px;}
+.reference {margin-top:10px; padding-top:9px; border-top:1px solid var(--line);}
+.reference label {display:block; margin-bottom:5px; color:var(--navy); font-size:11px; font-weight:800;}
+.reference-row {display:flex; gap:6px; align-items:center;}
+.reference input {min-width:0; width:100%; padding:6px; border:1px solid #b7c8cf; border-radius:5px; color:var(--ink); background:#f8faf9; font:12px/1.3 ui-monospace,Consolas,monospace;}
+.reference button,.formula-label button {flex:none; padding:6px 8px; border:1px solid #9eb2b9; border-radius:5px; background:#fff; color:var(--navy); font-size:12px; font-weight:700;}
+.reference button:hover:not([aria-disabled=true]),.formula-label button:enabled:hover:not([aria-disabled=true]) {background:var(--mint);}
+.reference button[aria-disabled=true],.formula-label button[aria-disabled=true] {cursor:wait;}
+.reference-help,.reference-status {margin-top:5px; color:var(--muted); font-size:11px;}
+.reference-status:empty {margin-top:0;}
+.about {padding-bottom:18px;}
+.about summary {width:fit-content; cursor:pointer; color:var(--navy); font-weight:700;}
+.about p {margin-top:4px;}
+.visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+@media(max-width:760px) {.shell{width:calc(100% - 26px);} .head,.head-links{flex-wrap:wrap;gap:8px;} .head{padding-block:8px;} .surface{grid-template-columns:1fr;} h1{font-size:30px;}}
+</style>
+<script src="workbook-data.js" defer></script>
+</head>
+<body>
+<header class="site-head"><div class="shell head">
+<p class="brand">VIETNOVA / FINANCE · WORKBOOK VIEWER</p>
+<nav class="head-links" aria-label="Workbook links"><a href="index.html">Manager brief</a>
+<a class="download" href="../../public/downloads/VietNova_FPA_Excel_v2.xlsx" download="VietNova_FPA_Excel_v2.xlsx">Download exact Excel workbook</a></nav>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="title">
+<p class="kicker">FY2027 simulation · Read-only</p><h1 id="title">Browse the saved Excel workbook</h1>
+<p class="sub">Eight sheets from the saved Base file. Values are the workbook’s saved results, <strong>not recalculated</strong>. Use desktop Excel to edit inputs, run replays or view original charts.</p>
+</section>
+<div id="load" class="load-note" role="status">Opening the bundled workbook snapshot…</div>
+<noscript><p class="load-note">JavaScript is needed to read the bundled snapshot. The exact Excel download still works.</p></noscript>
+<section id="viewer" aria-label="Read-only sheet viewer" hidden>
+<div class="toolbar">
+<nav id="sheet-nav" class="sheet-nav" aria-label="Workbook sheets"></nav>
+<div class="jumps">
+<form id="jump-preset" class="jump-group">
+<label for="preset">Manager cell</label><select id="preset" required><option value="">Choose a preset…</option>
+<optgroup label="CFO View"><option value="0:H10">Net sales, FY Outlook (H10)</option><option value="0:J12">EBITDA vs budget (J12)</option><option value="0:B16">Lowest month-end cash (B16)</option><option value="0:M16">Forecast opening revolver-limit check (M16)</option></optgroup>
+<optgroup label="Finance"><option value="3:I45">June ending cash (I45)</option><option value="3:I47">June cash-floor gap (I47)</option><option value="3:J37">July opening revolver (J37)</option></optgroup>
+<optgroup label="Finance Input"><option value="5:G17">April Base DSO (G17)</option><option value="5:H21">May Base DIO (H21)</option><option value="5:I49">June Base cap (I49)</option><option value="5:J49">July Base cap (J49)</option></optgroup>
+</select><button type="submit">Open preset</button>
+</form>
+<form id="jump" class="jump-group">
+<label for="address">Cell / reference</label><input id="address" placeholder="e.g. Commercial!D121" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="address-scope"><button>Open</button>
+</form>
+</div>
+</div>
+<div class="surface">
+<div class="grid-wrap" id="grid-wrap" aria-label="Scrollable workbook grid"></div>
+<aside class="inspect" aria-labelledby="inspect-title">
+<h2 class="inspect-title" id="inspect-title" aria-live="polite">Cell details</h2>
+<p class="inspect-desc" id="inspect-desc">Select a cell to see its saved result and formula.</p>
+<p class="evidence-context" id="evidence-context" hidden></p>
+<dl>
+<dt>Formatted view</dt><dd id="shown"></dd>
+<dt>Raw saved value</dt><dd id="raw" class="mono"></dd>
+<dt class="formula-label"><span id="formula-label">Formula (from Excel)</span><button type="button" id="copy-formula" aria-controls="formula" disabled>Copy formula</button></dt><dd id="formula" class="mono formula" tabindex="-1" aria-labelledby="formula-label"></dd>
+<dd class="formula-status" id="formula-status" role="status"></dd>
+<dt>Number format</dt><dd id="mask" class="mono"></dd>
+</dl>
+<div class="reference">
+<label for="cell-reference">Excel cell reference</label>
+<div class="reference-row">
+<input id="cell-reference" readonly spellcheck="false" aria-describedby="reference-help">
+<button type="button" id="copy-reference">Copy reference</button>
+</div>
+<p class="reference-help" id="reference-help"><a id="reopen-reference" href="workbook.html">Reopen this cell</a> works within the extracted draft, not as a public link.</p>
+<p class="reference-status" id="reference-status" role="status"></p>
+</div>
+<p class="tip"><span id="address-scope">A cell or direct formula without a sheet name (O45 or =O45) uses the current worksheet. If copying from another worksheet, include its name, e.g. Commercial!D121 or =Control!C5.</span> In the grid, click or use the arrow keys. Home and End move to the row edges; add Ctrl for the sheet edges.</p>
+</aside>
+</div>
+<details class="about"><summary>Snapshot provenance and viewer scope</summary>
+<p>Source: VietNova_FPA_Excel_v2.xlsx, SHA-256 <code id="sha"></code>. The derived data ships beside this page; no file selection, upload or external request is needed.</p>
+<p id="counts"></p><p>The grid preserves sheet cells and formula text. It approximates the workbook’s number display and does not render charts, validations or the Excel print layout.</p>
+</details>
+</section></main>
+<script>
+(() => {
+"use strict";
+const el = x => document.getElementById(x);
+const PIN = "b58f2699c6e9eec85fe6a33e684119788f0eba009bad7649d7275c0df35bbf7e";
+const NAMES = ["CFO View","Control","Commercial","Finance","Sales Input","Finance Input","Checks","Start Here"];
+const DEC = {};
+const cache = new Map();
+const lastCellBySheet = new Map();
+let snapshot, active = 0, sheet, selection, table, gridCells;
+const fmt = n => String(n).padStart(2,"0");
+const cols = n => {
+  let out = "";
+  for (; n > 0; n = Math.floor((n-1)/26)) out = String.fromCharCode(65+(n-1)%26) + out;
+  return out;
+};
+const coord = a => {
+  const m = /^([A-Z]+)([1-9][0-9]*)$/.exec(a);
+  if (!m) return null;
+  let c = 0;
+  for (const ch of m[1]) c = c*26+ch.charCodeAt(0)-64;
+  return [Number(m[2]),c];
+};
+const nfmt = (n,d,group=true) => {
+  const key = `${d}:${group}`;
+  if (!DEC[key]) DEC[key] = new Intl.NumberFormat("en-US",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:group});
+  return DEC[key].format(n);
+};
+const cellDisplay = c => {
+  if (!c) return "";
+  const [,type,id,raw] = c;
+  if (raw === null) return "";
+  if (type === "b") return raw === "1" ? "TRUE" : "FALSE";
+  if (type === "s") return snapshot.sharedStrings[Number(raw)] ?? raw;
+  if (type !== "n" || raw === "") return raw;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return raw;
+  const account = (d,dash) => n === 0 && dash ? "–" : n < 0 ? "(" + nfmt(-n,d) + ")" : nfmt(n,d);
+  switch (id) {
+    case 200: return account(1,true);
+    case 201: return n < 0 ? "(" + nfmt(-100*n,1) + "%)" : nfmt(100*n,1) + "%";
+    case 202: {
+      const date = new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);
+      const month = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][date.getUTCMonth()];
+      return month ? month + "-" + fmt(date.getUTCFullYear()%100) : raw;
+    }
+    case 203: return nfmt(n,0,false);
+    case 204: return account(0,false);
+    case 205: return nfmt(n,5,false);
+    case 206: return account(6,false);
+    case 207: return "";
+    case 208: return nfmt(n,2,false) + "x";
+    default: return raw;
+  }
+};
+let referenceRevision = 0, copyPending = false;
+const excelReference = (name,a) =>
+  (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : "'"+name.replace(/'/g,"''")+"'") + "!" + a;
+const localReference = (name,a) =>
+  "workbook.html?sheet="+encodeURIComponent(name).replace(/'/g,"%27")+"&cell="+encodeURIComponent(a);
+function refreshReference(name,a) {
+  const field = el("cell-reference");
+  const value = excelReference(name,a);
+  if (value !== field.value) {
+    referenceRevision++;
+    field.value = value;
+    el("reopen-reference").setAttribute("href",localReference(name,a));
+    el("reference-status").textContent = "";
+  }
+}
+el("cell-reference").addEventListener("focus", e => e.target.select());
+el("copy-reference").addEventListener("click", async () => {
+  const button = el("copy-reference");
+  const field = el("cell-reference");
+  const status = el("reference-status");
+  const value = field.value;
+  const revision = referenceRevision;
+  if (!value || copyPending) return;
+  copyPending = true;
+  button.setAttribute("aria-disabled","true");
+  status.textContent = "";
+  try {
+    if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(value);
+    if (revision === referenceRevision) status.textContent = "Copied "+value+".";
+  } catch {
+    if (revision === referenceRevision) {
+      field.focus();
+      field.select();
+      status.textContent = "Reference selected. Press Ctrl+C or Command+C to copy.";
+    }
+  } finally {
+    copyPending = false;
+    button.removeAttribute("aria-disabled");
+  }
+});
+el("copy-formula").addEventListener("click", async () => {
+  const button = el("copy-formula");
+  if (button.disabled || copyPending) return;
+  const box = el("formula");
+  const status = el("formula-status");
+  const value = box.textContent;
+  const ref = el("cell-reference").value;
+  const revision = referenceRevision;
+  copyPending = true;
+  button.setAttribute("aria-disabled","true");
+  status.textContent = "";
+  try {
+    if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(value);
+    if (revision === referenceRevision) status.textContent = "Formula copied for "+ref+".";
+  } catch {
+    if (revision === referenceRevision) {
+      const selectedText = window.getSelection();
+      if (!selectedText) {
+        status.textContent = "Clipboard unavailable. Select and copy the formula manually.";
+      } else {
+        box.focus({preventScroll:true});
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        selectedText.removeAllRanges();
+        selectedText.addRange(range);
+        status.textContent = "Formula selected. Press Ctrl+C or Command+C to copy.";
+      }
+    }
+  } finally {
+    copyPending = false;
+    button.removeAttribute("aria-disabled");
+  }
+});
+// Preserve B / Marketplace's saved basis; quantities and product costs per unit
+// are not monthly monetary totals.
+function commercialEvidence(a, data) {
+  const coord = /^([D-O])([0-9]{3})$/.exec(a);
+  if (sheet.name !== "Commercial" || !coord) return "";
+  const [,column,rowText] = coord;
+  const row = Number(rowText);
+  const units = row === 233 || row === 255;
+  const unitCost = row === 237 || row === 261;
+  const budget = row === 255 || (row >= 257 && row <= 269);
+  if (!units && !unitCost && !budget && !(row >= 243 && row <= 254)) return "";
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const group = saved("B230"), month = saved(column+"7"), label = saved("B"+row);
+  if (group !== "B / Marketplace" || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      !label || !saved("B5").includes("VND triệu")) return "";
+  let basis = "";
+  if (budget) {
+    if (label.startsWith("Budget ")) basis = "Budget";
+  } else {
+    const period = saved(column+"8");
+    if (period === "Actual") basis = "Simulated actual";
+    else if (period === "Forecast") {
+      const source = snapshot.sheets.find(s => s.name === "Control");
+      const scenario = cellDisplay(source?.cells.find(c => c[0] === "C5"));
+      if (["Base","Upside","Downside"].includes(scenario)) basis = scenario+" forecast";
+    }
+  }
+  if (!basis) return "";
+  if (units || unitCost) {
+    const monthNumber = column.charCodeAt(0)-67;
+    const sourceRow = 8+4*monthNumber;
+    const [budgetCol, actualCol, forecastCol, factor, precision] = units ? ["O","E","Y",10,0] : ["S","I","AC",20,6];
+    const formula = budget
+      ? `IF(${column}232="OK",'Sales Input'!${budgetCol}${sourceRow},"")`
+      : `IF(${column}231="OK",IF(${monthNumber}<=Control!$C$6,'Sales Input'!${actualCol}${sourceRow},ROUND('Sales Input'!${forecastCol}${sourceRow}*Control!${column}${factor},${precision})),"")`;
+    const date = sheet.map.get(column+"7");
+    const sales = snapshot.sheets.find(s => s.name === "Sales Input");
+    const source = ref => sales?.cells.find(c => c[0] === ref);
+    const metric = units ? (budget ? "Budget lượng" : "Lượng") : (budget ? "Budget giá vốn/đv" : "Giá vốn/đv");
+    if (label !== metric || data?.[1] !== "n" || data[2] !== (units ? 204 : 200) ||
+        data[4] !== formula || date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!"+column+"7" ||
+        source("A"+sourceRow)?.[3] !== date[3] || cellDisplay(source("B"+sourceRow)) !== "B" ||
+        cellDisplay(source("C"+sourceRow)) !== "Marketplace") return "";
+    if (units && (!/^[0-9]+$/.test(data[3]) || !Number.isSafeInteger(Number(data[3])))) return "";
+    if (unitCost) {
+      if ((!budget && saved(column+"8") !== "Forecast") || cellDisplay(source((budget ? budgetCol : forecastCol)+"8")) !== "Giá vốn/đv") return "";
+      // Exact unit conversion at the workbook's six-decimal precision, without rounding the saved cache.
+      const amount = /^([0-9]+)(?:\.([0-9]{1,6}))?$/.exec(data[3]);
+      if (!amount) return "";
+      const vnd = Number(amount[1]+(amount[2] || "").padEnd(6,"0"));
+      if (!Number.isSafeInteger(vnd)) return "";
+      return [group,month,basis,"Product cost: "+vnd.toLocaleString("en-US")+" VND per unit","Raw in VND millions per unit"].join(" · ");
+    }
+  }
+  return [group,month,basis,units ? "Modeled units" : "VND millions"].join(" · ");
+}
+// Finance Input mixes days, percentage rates, and VND millions under reused formats and row captions.
+const financeInputDrivers = [
+  [16,"DSO từ doanh số bán chịu","Days sales outstanding (DSO)","days"],
+  [20,"DIO từ giá vốn đủ điều kiện","Days inventory outstanding (DIO)","days"],
+  [24,"DPO từ mua hàng chịu","Days payable outstanding (DPO)","days"],
+  [28,"Lãi suất nợ tháng","Monthly debt interest rate","% per month"],
+  [32,"CAPEX ghi nhận","Planned CAPEX recognition","VND millions"],
+  [36,"CAPEX đưa vào sử dụng","Planned CAPEX placed in service","VND millions"],
+  [40,"CAPEX chi tiền","Planned CAPEX cash payment","VND millions"],
+  [44,"Trả nợ gốc kỳ hạn","Scheduled term-loan principal repayment","VND millions"],
+  [48,"Hạn mức quay vòng cam kết","Committed revolver limit","VND millions"],
+];
+function financeInputEvidence(a,data) {
+  if (sheet.name !== "Finance Input" || data?.[1] !== "n" || data[3] === null || data[3] === "") return "";
+  const coordinate = /^([D-O])([1-9][0-9]?)$/.exec(a);
+  if (!coordinate) return "";
+  const [,column,rowText] = coordinate;
+  const row = Number(rowText);
+  const driver = financeInputDrivers.find(([heading]) => row >= heading && row <= heading + 3);
+  if (!driver) return "";
+  const [heading,source,metric,unit] = driver;
+  if (heading === 28 && data[2] !== 201) return "";
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const month = saved(column+"7");
+  if (!/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) || saved("B"+heading) !== source) return "";
+  const scenario = saved("B"+row);
+  if (row !== heading && scenario !== ["Base","Upside","Downside"][row-heading-1]) return "";
+  if (unit === "VND millions") {
+    const guide = snapshot.sheets.find(s => s.name === "Start Here");
+    if (!cellDisplay(guide?.cells.find(cell => cell[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
+  }
+  let basis = row === heading ? "Selected scenario" : scenario+" input";
+  if (heading >= 32 && heading <= 40) {
+    const date = sheet.map.get(column+"7");
+    const selector = `CHOOSE($D$5,${column}${heading+1},${column}${heading+2},${column}${heading+3})`;
+    if (saved("B88") !== "Dự án theo tháng: ghi nhận CAPEX, đưa vào dùng, và chi tiền là ba mốc khác nhau." ||
+        date?.[1] !== "n" || date[2] !== 202 || data[2] !== 200 ||
+        !Number.isFinite(Number(data[3])) || Number(data[3]) < 0 ||
+        data[4] !== (row === heading ? selector : null)) return "";
+    if (row === heading) basis = "Selected scenario formula";
+  }
+  return [metric,month,basis,unit].join(" · ");
+}
+// The December inventory-eligible COGS is a different basis from reported P&L COGS.
+function inventoryCogsEvidence(a) {
+  const financeSelection = sheet.name === "Finance" && a === "O74";
+  const commercialSelection = sheet.name === "Commercial" && a === "O20";
+  if (!financeSelection && !commercialSelection) return "";
+  const native = (name,ref) => snapshot.sheets.find(s=>s.name===name)?.cells.find(c=>c[0]===ref);
+  const finance = ref => native("Finance",ref), commercial = ref => native("Commercial",ref);
+  const linked = finance("O74"), source = commercial("O20");
+  const savedAmount = c => c?.[1] === "n" && c[2] === 200 && typeof c[3] === "string" &&
+    c[3].trim() !== "" && Number.isFinite(Number(c[3]));
+  if (!savedAmount(linked) || !savedAmount(source) || linked[3] !== source[3] || linked[4] !== "Commercial!O20" ||
+      source[4] !== 'IF(COUNT(O79,O135,O191,O247)=4,SUM(O79,O135,O191,O247),"")' ||
+      cellDisplay(finance("B74")) !== "Giá vốn đưa vào tính tồn kho" ||
+      cellDisplay(commercial("B20")) !== "Giá vốn tính vào tồn kho" ||
+      cellDisplay(finance("B75")) !== "Điều chỉnh giá vốn ngoài tồn kho" ||
+      finance("O75")?.[4] !== "N(O11)-N(O74)" ||
+      finance("O77")?.[4] !== "N(O74)*'Finance Input'!O20/'Finance Input'!O9" ||
+      !cellDisplay(native("Start Here","B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const date = finance("O7"), linkedDate = commercial("O7"), controlDate = native("Control","O7");
+  if (date?.[1] !== "n" || date[2] !== 202 || linkedDate?.[1] !== "n" || linkedDate[2] !== 202 ||
+      date[4] !== "Control!O7" || linkedDate[4] !== "Control!O7" ||
+      date[3] !== linkedDate[3] || date[3] !== controlDate?.[3] || cellDisplay(date) !== "Dec-27" ||
+      cellDisplay(finance("O8")) !== "Dự phóng" || cellDisplay(commercial("O8")) !== "Forecast") return "";
+  const link = financeSelection ? "Source: Commercial!O20" : "Feeds Finance!O74";
+  return ["Inventory-eligible COGS (excludes off-inventory adjustment)","Dec-27","Forecast",link,"VND millions"].join(" · ");
+}
+// The closed March stock carried into April is not the March DIO target.
+function inventoryCloseEvidence(a,data) {
+  if (sheet.name !== "Finance" || !["F54","F77"].includes(a)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const nativeUnit = cellDisplay(source("Start Here","B14"));
+  const cutoff = source("Control","C6");
+  const march = cell("F7"), april = cell("G7");
+  const amounts = [data,cell("F54"),cell("F77"),cell("G31"),cell("G65")];
+  if (cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null || cellDisplay(source("Control","C5")) !== "Base" ||
+      march?.[1] !== "n" || march[2] !== 202 || march[4] !== "Control!F7" || cellDisplay(march) !== "Mar-27" ||
+      april?.[1] !== "n" || april[2] !== 202 || april[4] !== "Control!G7" || cellDisplay(april) !== "Apr-27" ||
+      source("Control","F7")?.[3] !== march[3] || source("Control","G7")?.[3] !== april[3] ||
+      cellDisplay(cell("F8")) !== "Actual mô phỏng" || cellDisplay(cell("G8")) !== "Dự phóng" ||
+      cellDisplay(cell("B54")) !== "Tồn kho cuối kỳ" || cellDisplay(cell("B77")) !== "Tồn kho mục tiêu" ||
+      !nativeUnit.includes("số tiền tính bằng VND triệu") ||
+      !amounts.every(c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+        Number.isFinite(Number(c[3])) && Number(c[3]) >= 0) ||
+      cell("F54")[4] !== "F31+F65-N(F74)" || cell("F77")[4] !== "N(F74)*'Finance Input'!F20/'Finance Input'!F9" ||
+      cell("F65")?.[4] !== "IF(3<=Control!$C$6,'Finance Input'!F59,MAX(0,N(F74)+F77-F31))" ||
+      cell("G31")[4] !== "F54" || cell("G31")[3] !== cell("F54")[3] ||
+      cell("G65")[4] !== "IF(4<=Control!$C$6,'Finance Input'!G59,MAX(0,N(G74)+G77-G31))") return "";
+  return (a === "F54" ? "Simulated closing inventory carried into April"
+    : "DIO target only (not simulated closing inventory or April opening stock)")+" · Mar-27 · VND millions";
+}
+// The Finance interest output is an amount; its booked and forecast branches use different sources.
+function financeInterestEvidence(a, data) {
+  const match = /^([D-O])20$/.exec(a);
+  const isSavedNumber = c => c?.[1] === "n" && c[3] !== null && c[3] !== "" && Number.isFinite(Number(c[3]));
+  if (sheet.name !== "Finance" || !match || !isSavedNumber(data) || data[2] !== 200) return "";
+  const [,col] = match;
+  const monthNumber = col.charCodeAt(0)-67;
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const date = cell(col+"7");
+  const month = cellDisplay(date);
+  if (saved("B7") !== "Kỳ" || saved("B8") !== "Nguồn kỳ" || saved("B20") !== "Chi phí lãi đã trả" ||
+      !isSavedNumber(date) || date[2] !== 202 || date[4] !== "Control!"+col+"7" ||
+      !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month)) return "";
+  const source = (sheetName,ref) => snapshot.sheets.find(s => s.name === sheetName)?.cells.find(c => c[0] === ref);
+  const cutoff = source("Control","C6");
+  const closed = Number(cutoff?.[3]);
+  if (!isSavedNumber(cutoff) || cutoff[4] !== null || !Number.isInteger(closed) || closed < 0 || closed > 12 ||
+      source("Control",col+"7")?.[3] !== date[3] ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const ref = row => "'Finance Input'!"+col+row;
+  const booked = ref(66);
+  const rates = [29,30,31].map(row => `AND(COUNT(${ref(row)})=1,TYPE(${ref(row)})=1,${ref(row)}>=0)`).join(",");
+  const formula = `IF(${monthNumber}<=Control!$C$6,IF(IFERROR(AND(COUNT(${booked})=1,TYPE(${booked})=1),FALSE),${booked},""),IF(IFERROR(CHOOSE(Control!$D$5,${rates}),FALSE),(${col}36+${col}37)*${ref(28)},""))`;
+  if (data[4] !== formula) return "";
+  if (monthNumber <= closed) {
+    if (saved(col+"8") !== "Actual mô phỏng" || cellDisplay(source("Finance Input","B66")) !== "Lãi đã trả actual" ||
+        !isSavedNumber(source("Finance Input",col+"66"))) return "";
+    return ["Booked interest (simulated)", month, "VND millions"].join(" · ");
+  }
+  const rate = source("Finance Input",col+"28");
+  if (saved(col+"8") !== "Dự phóng" || saved("B36") !== "Nợ kỳ hạn đầu kỳ" ||
+      saved("B37") !== "Nợ quay vòng đầu kỳ" || cellDisplay(source("Finance Input","B28")) !== "Lãi suất nợ tháng" ||
+      !isSavedNumber(cell(col+"36")) || !isSavedNumber(cell(col+"37")) || !isSavedNumber(rate) || rate[2] !== 201) return "";
+  return ["Forecast interest", month, "(Opening term + revolver debt) × monthly rate", "VND millions"].join(" · ");
+}
+// The populated April practice input is not the receipts amount used by saved Base.
+function aprilReceiptsEvidence(a, data) {
+  const input = sheet.name === "Finance Input" && a === "G58";
+  if (!input && !(sheet.name === "Finance" && a === "G64")) return "";
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] !== null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  if (!number(data)) return "";
+  const cell = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const saved = (name,ref) => cellDisplay(cell(name,ref));
+  const cutoff = cell("Control","C6");
+  const date = cell("Finance","G7");
+  const preloaded = cell("Finance Input","G58");
+  const result = cell("Finance","G64");
+  if (saved("Control","C5") !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!G7" || cellDisplay(date) !== "Apr-27" ||
+      cell("Control","G7")?.[3] !== date[3] || cell("Finance Input","G7")?.[3] !== date[3] ||
+      saved("Finance","G8") !== "Dự phóng" || saved("Finance Input","B58") !== "Thu nợ khách hàng actual" ||
+      !saved("Finance Input","B56").includes("Đã nạp đến tháng 04 để thực hành lần chốt kế tiếp") ||
+      saved("Finance","B64") !== "Thu tiền từ bán chịu" ||
+      !saved("Start Here","B14").includes("số tiền tính bằng VND triệu") ||
+      !number(preloaded) || preloaded[4] !== null || !number(result) ||
+      result[4] !== "IF(4<=Control!$C$6,'Finance Input'!G58,G30+N(G76)-N(G76)*'Finance Input'!G16/'Finance Input'!G9)") return "";
+  const role = input ? "Preloaded simulated customer receipts · Apr-27 · Not used at saved cutoff (3 closed months)"
+    : "Forecast customer receipts (opening AR, credit sales and selected DSO) · Apr-27";
+  return role+" · VND millions";
+}
+// Saved June credit purchases and supplier cash payments are distinct forecast amounts.
+function juneSupplierEvidence(a, data) {
+  if (sheet.name !== "Finance" || !["I65","I66"].includes(a)) return "";
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  if (!number(data)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const date = cell("I7"), cutoff = source("Control","C6");
+  if (cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!I7" ||
+      cellDisplay(date) !== "Jun-27" || source("Control","I7")?.[3] !== date[3] || saved("I8") !== "Dự phóng" ||
+      saved("B65") !== "Mua hàng chịu" || saved("B66") !== "Chi trả nhà cung cấp" ||
+      saved("B72") !== "Phải trả nhà cung cấp cuối kỳ" || cell("I72")?.[4] !== "I32+I65-I66" ||
+      cellDisplay(source("Finance Input","B24")) !== "DPO từ mua hàng chịu" ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+      !number(cell("I65")) || cell("I65")[4] !== "IF(6<=Control!$C$6,'Finance Input'!I59,MAX(0,N(I74)+I77-I31))" ||
+      !number(cell("I66")) || cell("I66")[4] !== "IF(6<=Control!$C$6,'Finance Input'!I60,I32+I65-I65*'Finance Input'!I24/'Finance Input'!I9)") return "";
+  const role = a === "I65" ? "Forecast credit purchases (not supplier cash paid)"
+    : "Forecast supplier cash paid (uses modeled trade payables)";
+  return role+" · Jun-27 · VND millions";
+}
+// Cash-and-debt lines keep their saved metric and period visible when the sheet is scrolled.
+function financeCashEvidence(a, data) {
+  if (sheet.name !== "Finance" || !data?.[4]) return "";
+  const match = /^([D-O])(27|3[6-9]|4[0-8])$/.exec(a);
+  if (!match || cellDisplay(sheet.map.get("B7")) !== "Kỳ") return "";
+  const [,column,row] = match;
+  const date = sheet.map.get(column+"7");
+  const metric = sheet.map.get("B"+row);
+  if (date?.[1] !== "n" || date[2] !== 202 || !["s","str"].includes(metric?.[1])) return "";
+  const month = cellDisplay(date);
+  const label = cellDisplay(metric).trim();
+  if (!label || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month)) return "";
+  if (row === "27") {
+    const cell = ref => sheet.map.get(ref);
+    const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+    const cutoff = source("Control","C6");
+    const amounts = [data,cell("I39"),cell("I40"),cell("I43")];
+    if (column !== "I" || label !== "CFF và lịch nợ" || month !== "Jun-27" || date[4] !== "Control!I7" ||
+        source("Control","I7")?.[3] !== date[3] || cellDisplay(cell("I8")) !== "Dự phóng" ||
+        cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+        data[4] !== "I43-I39-I40" || cellDisplay(cell("B39")) !== "Trả gốc nợ kỳ hạn" ||
+        cellDisplay(cell("B40")) !== "Trả dư nợ quay vòng" || cellDisplay(cell("B43")) !== "Rút nợ quay vòng" ||
+        !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+        !amounts.every(c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" &&
+          Number.isFinite(Number(c[3])))) return "";
+    return "Net financing cash flow (draws less principal repayments) · Jun-27 forecast · VND millions";
+  }
+  if (row === "42" && label === "Hạn mức còn có thể rút" &&
+      cellDisplay(sheet.map.get(column+"8")) === "Dự phóng" &&
+      data[1] === "n" && data[2] === 200 && data[3] != null && String(data[3]).trim() !== "" &&
+      Number.isFinite(Number(data[3])) && Number(data[3]) >= 0 &&
+      data[4] === `MAX(0,'Finance Input'!${column}48-${column}37+${column}40)`) {
+    const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+    if (cellDisplay(source("Finance Input","B48")) === "Hạn mức quay vòng cam kết" &&
+        cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu")) {
+      return "Forecast revolver capacity before draw (not month-end headroom) · "+month+" · VND millions";
+    }
+  }
+  return label+" · "+month;
+}
+// Sales Input has three different volume sources at the same month/SKU/channel grain.
+function salesVolumeEvidence(a, data) {
+  if (sheet.name !== "Sales Input" || data?.[1] !== "n" || data[2] !== 204 || data[4] !== null) return "";
+  const point = /^([EOY])([1-9][0-9]?)$/.exec(a);
+  if (!point || +point[2] < 9 || +point[2] > 56) return "";
+  const [, column, row] = point;
+  const source = {
+    E: ["ACTUAL", "Simulated actual input"],
+    O: ["APPROVED BUDGET (MÔ PHỎNG)", "Approved budget (simulated)"],
+    Y: ["DRIVER FORECAST GỐC", "Original forecast driver"],
+  }[column];
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const date = sheet.map.get("A"+row);
+  const month = cellDisplay(date), sku = saved("B"+row), channel = saved("C"+row);
+  if (date?.[1] !== "n" || date[2] !== 202 || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      !sku || !channel || saved("D"+row) !== sku+"-"+channel ||
+      saved(column+"6") !== source[0] || saved(column+"8") !== "Sản lượng") return "";
+  return [sku+" / "+channel,month,source[1],"Units"].join(" · ");
+}
+// Gross price is a per-unit monetary driver, unlike the adjacent units and discount rate.
+function salesGrossPriceEvidence(a, data) {
+  const point = /^([FPZ])([1-9][0-9]?)$/.exec(a);
+  if (sheet.name !== "Sales Input" || !point || +point[2] < 9 || +point[2] > 56 ||
+      data?.[1] !== "n" || data[2] !== 205 || data[4] !== null || typeof data[3] !== "string" || !data[3].trim() ||
+      !Number.isFinite(Number(data[3])) || Number(data[3]) < 0) return "";
+  const [,column,row] = point;
+  const [anchor,section,basis] = {
+    F: ["E6","ACTUAL","Simulated actual input"],
+    P: ["O6","APPROVED BUDGET (MÔ PHỎNG)","Approved budget (simulated)"],
+    Z: ["Y6","DRIVER FORECAST GỐC","Original forecast driver (before scenario factor)"],
+  }[column];
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const date = sheet.map.get("A"+row);
+  const period = /^Control!([D-O])7$/.exec(date?.[4] ?? "")?.[1];
+  const identity = sheet.map.get("D"+row);
+  const month = cellDisplay(date), sku = saved("B"+row), channel = saved("C"+row);
+  const control = snapshot.sheets.find(s=>s.name==="Control");
+  const guide = snapshot.sheets.find(s=>s.name==="Start Here");
+  if (saved("A8") !== "Kỳ" || saved("B8") !== "SKU" || saved("C8") !== "Kênh" ||
+      date?.[1] !== "n" || date[2] !== 202 || !period || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      control?.cells.find(c=>c[0]===period+"7")?.[3] !== date[3] ||
+      !sku || !channel || cellDisplay(identity) !== sku+"-"+channel || identity[4] !== `B${row}&"-"&C${row}` ||
+      saved(anchor) !== section || saved(column+"8") !== "Giá gộp/đv" ||
+      !cellDisplay(guide?.cells.find(c=>c[0]==="B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const group = sku+" / "+channel;
+  if (column === "Z") {
+    const commercial = snapshot.sheets.find(s=>s.name==="Commercial");
+    const block = commercial?.cells.find(c=>/^B[1-9][0-9]*$/.test(c[0]) && cellDisplay(c)===group);
+    const price = block ? Number(block[0].slice(1))+4 : null;
+    if (!price || cellDisplay(commercial.cells.find(c=>c[0]==="B"+price)) !== "Giá gộp/đv") return "";
+    const monthNumber = period.charCodeAt(0)-67;
+    const activePrice = `IF(${period}${price-3}="OK",IF(${monthNumber}<=Control!$C$6,'Sales Input'!F${row},ROUND('Sales Input'!${a}*Control!${period}15,6)),"")`;
+    if (commercial.cells.find(c=>c[0]===period+price)?.[4] !== activePrice) return "";
+  }
+  return [group,month,"Gross price",basis,"VND millions per unit"].join(" · ");
+}
+// The saved Checks row caption says "net cash after funding", but the guarded source is a balance.
+function checksCashEvidence(a, data) {
+  const coordinate = /^([D-O])16$/.exec(a);
+  if (sheet.name !== "Checks" || !coordinate || data?.[1] !== "n" || data[2] !== 200 ||
+      data[3] === null || data[3] === "") return "";
+  const [, column] = coordinate;
+  const source = "Finance!"+column+"45";
+  if (data[4] !== 'IF(COUNT('+source+')=1,'+source+',"")' ||
+      cellDisplay(sheet.map.get("B7")) !== "Kỳ" ||
+      cellDisplay(sheet.map.get("B16")) !== "Thuần tiền sau tài trợ") return "";
+  const finance = snapshot.sheets.find(s => s.name === "Finance");
+  const native = ref => finance?.cells.find(c => c[0] === ref);
+  const date = sheet.map.get(column+"7");
+  const sourceDate = native(column+"7");
+  const sourceCash = native(column+"45");
+  const month = cellDisplay(date);
+  const period = cellDisplay(native(column+"8"));
+  const basis = period === "Actual mô phỏng" ? "Simulated actual" : period === "Dự phóng" ? "Forecast" : "";
+  const guide = snapshot.sheets.find(s => s.name === "Start Here");
+  if (date?.[1] !== "n" || date[2] !== 202 || sourceDate?.[1] !== "n" || sourceDate[2] !== 202 ||
+      date[3] !== sourceDate[3] || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) || !basis ||
+      sourceCash?.[1] !== "n" || sourceCash[3] !== data[3] ||
+      cellDisplay(native("B45")) !== "Tiền cuối kỳ" ||
+      !cellDisplay(guide?.cells.find(c => c[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
+  return ["Reported month-end cash (not movement)",month,basis,"VND millions"].join(" · ");
+}
+// Describe only the reconciled archived December equity trace; provisional roll-forwards are not released.
+function equityCloseEvidence(a,data) {
+  if (sheet.name !== "Finance" || !["O78","O60"].includes(a)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const cutoff = source("Control","C6"), date = cell("O7"), tie = cell("O61");
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" && Number.isFinite(Number(c[3]));
+  if (cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null || cellDisplay(source("Control","C5")) !== "Base" ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!O7" || saved("O7") !== "Dec-27" ||
+      source("Control","O7")?.[3] !== date[3] || saved("O8") !== "Dự phóng" ||
+      saved("B38") !== "Lợi nhuận giữ lại đầu kỳ" || saved("B22") !== "Lợi nhuận sau thuế" ||
+      saved("B59") !== "Vốn góp" || saved("B60") !== "Vốn chủ sở hữu" || saved("B78") !== "Lợi nhuận giữ lại cuối kỳ" ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+      ![data,cell("O22"),cell("O38"),cell("O57"),cell("O59"),cell("O60"),cell("O78"),tie].every(number) ||
+      cell("O38")[4] !== "N78" || cell("O78")[4] !== "O38+N(O22)" || cell("O60")[4] !== "O59+O78" ||
+      tie[3] !== "0" || tie[4] !== 'IF(COUNT(O57)=1,O57-O58-O60,"")' || saved("O87") !== "Đạt" ||
+      cellDisplay(source("Checks","O17")) !== "Khớp") return "";
+  return (a === "O78" ? "Closing retained earnings (opening balance plus profit after tax)"
+    : "Closing equity (paid-in capital plus retained earnings)")+" · Dec-27 forecast · VND millions";
+}
+// The saved headline evaluates forecast opening revolver balances, not covenants.
+function facilityScopeEvidence(a, data) {
+  if (sheet.name !== "CFO View" || a !== "M16" || data?.[1] !== "str" ||
+      cellDisplay(data) !== "Không phát hiện vượt" ||
+      data[4] !== "IF(COUNTIF(M41:M52,\"Vượt\")>0,TEXT(INDEX(K41:K52,MATCH(\"Vượt\",M41:M52,0)),\"mm/yyyy\")&\": \"&IF(INDEX(O41:O52,MATCH(\"Vượt\",M41:M52,0))<0.1,\"<0.1\",TEXT(INDEX(O41:O52,MATCH(\"Vượt\",M41:M52,0)),\"#,##0.0\"))&\" triệu\",IF(COUNTIF(M41:M52,\"Chưa rõ\")>0,\"Chưa đủ dữ liệu\",IF(COUNTIF(M41:M52,\"Actual\")=12,\"Không có kỳ dự phóng\",\"Không phát hiện vượt\")))") return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const number = c => c?.[1] === "n" && c[3] != null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  const cutoff = source("Control","C6");
+  if (cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      saved("M15") !== "Dư nợ đầu kỳ vượt hạn mức" || saved("M40") !== "Đối chiếu HM" ||
+      saved("N40") !== "Hạn mức" || saved("O40") !== "Số vượt" ||
+      saved("K44") !== "Apr-27" || saved("K52") !== "Dec-27") return "";
+  for (let row=41; row<=52; row++) {
+    const status = saved("M"+row), excess = cell("O"+row);
+    if (row <= 43) {
+      if (status !== "Actual" || excess?.[1] !== "str" || excess[3] !== "") return "";
+    } else {
+      const column = String.fromCharCode(68+row-41);
+      const limit = cell("N"+row), opening = source("Finance",column+"37");
+      if (status !== "Khớp" || excess?.[1] !== "n" || excess[3] !== "0" ||
+          !number(limit) || !number(opening) || source("Finance Input",column+"48")?.[3] !== limit[3] ||
+          Number(opening[3]) > Number(limit[3])+0.000001) return "";
+    }
+  }
+  return "No excess detected on opening revolving debt · Apr–Dec forecast vs selected limits · Jan–Mar simulated actuals excluded · Not a covenant test or funding approval";
+}
+function inspect(a) {
+  refreshReference(sheet.name,a);
+  const data = sheet.map.get(a);
+  const [,type,format,raw,formula] = data || [a,"n",0,null,null];
+  const reference = sheet.name+"!"+a;
+  const changed = el("inspect-title").textContent !== reference;
+  el("inspect-title").textContent = reference;
+  let desc = "Saved workbook cell";
+  let display = cellDisplay(data);
+  if (!data || (raw === null && formula === null)) {desc = "Blank cell (no saved value or formula)"; display = "(blank)";}
+  else if (raw === null) {desc = "Formula found, but no cached result is stored"; display = "(unavailable, not zero)";}
+  else if (raw === "") {desc = "Saved blank text"; display = "(empty text)";}
+  else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
+  else if (formula !== null) desc = "Cached formula result from the saved workbook";
+  el("inspect-desc").textContent = desc;
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data) || equityCloseEvidence(a,data) || facilityScopeEvidence(a,data);
+  el("evidence-context").textContent = context;
+  el("evidence-context").hidden = !context;
+  el("shown").textContent = display;
+  el("raw").textContent = raw === null ? "(none)" : raw === "" ? '""' : raw;
+  if (changed) {
+    const formulaBox = el("formula");
+    formulaBox.textContent = formula === null ? "(no formula)" : "="+formula;
+    formulaBox.tabIndex = typeof formula === "string" && formula.length > 0 ? 0 : -1;
+    formulaBox.scrollTop = 0;
+    el("copy-formula").disabled = formula === null;
+    el("formula-status").textContent = "";
+  }
+  el("mask").textContent = snapshot.formats[format] || "General";
+}
+function choose(a,move=false,focus=false) {
+  const cell = gridCells.get(a);
+  if (!cell) return false;
+  if (selection) {
+    selection.setAttribute("aria-selected","false");
+    selection.tabIndex = -1;
+  }
+  selection = cell;
+  lastCellBySheet.set(active,a);
+  selection.setAttribute("aria-selected","true");
+  selection.tabIndex = 0;
+  el("address").value = a;
+  el("address").setCustomValidity("");
+  if (move) {
+    const viewport = el("grid-wrap");
+    const box = viewport.getBoundingClientRect();
+    const cellBox = selection.getBoundingClientRect();
+    if (cellBox.top < box.top+30) viewport.scrollTop += cellBox.top-box.top-30;
+    else if (cellBox.bottom > box.top+viewport.clientHeight) viewport.scrollTop += cellBox.bottom-box.top-viewport.clientHeight;
+    if (cellBox.left < box.left+43) viewport.scrollLeft += cellBox.left-box.left-43;
+    else if (cellBox.right > box.left+viewport.clientWidth) viewport.scrollLeft += cellBox.right-box.left-viewport.clientWidth;
+  }
+  if (focus) selection.focus({preventScroll:true});
+  inspect(a);
+  return true;
+}
+function loadSheet(i, target, focusTarget = true) {
+  if (!cache.has(i)) {
+    const s = snapshot.sheets[i];
+    cache.set(i,{...s,map:new Map(s.cells.map(c=>[c[0],c]))});
+  }
+  sheet = cache.get(i);
+  active = i;
+  el("sheet-nav").querySelectorAll("button").forEach((b,idx)=>b.setAttribute("aria-pressed",String(idx===i)));
+  const book = document.createDocumentFragment();
+  table = document.createElement("table");
+  table.className = "grid";
+  table.setAttribute("role","grid");
+  table.setAttribute("aria-label",sheet.name+" saved sheet cells");
+  const head = table.createTHead().insertRow();
+  const rownum = document.createElement("th");
+  rownum.textContent = "#"; rownum.className = "r"; rownum.scope = "col"; head.append(rownum);
+  const headers = Array.from({length:sheet.cols},(_,j)=>cols(j+1));
+  for (const label of headers) {
+    const th = document.createElement("th");
+    th.scope = "col"; th.textContent = label; head.append(th);
+  }
+  const body = table.createTBody();
+  gridCells = new Map(); selection = null;
+  for (let r=1; r<=sheet.rows; r++) {
+    const tr = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row"; th.className = "r"; th.textContent = r; tr.append(th);
+    for (const label of headers) {
+      const a = label+r, data = sheet.map.get(a), cell = tr.insertCell();
+      const text = document.createElement("span");
+      cell.dataset.cell = a; cell.className = "col-"+label; cell.tabIndex = -1;
+      cell.setAttribute("aria-selected","false");
+      const display = cellDisplay(data);
+      const unavailable = data && data[3] === null && data[4] !== null;
+      if (unavailable) {cell.classList.add("unavailable"); text.textContent = "n/a";}
+      else {text.textContent = display;if(data?.[1]==="n"&&display)cell.classList.add("num");}
+      text.className = "cell-text";
+      if (sheet.name === "CFO View" && a === "L5") text.classList.add("unit-caption");
+      cell.append(text);
+      const description = unavailable ? "cache unavailable, not zero"
+        : data?.[3] === "" ? "saved empty text"
+        : data?.[1] === "n" && data[2] === 207 && data[3] !== null ? "value hidden by number format"
+        : data?.[1] === "n" && display === "–" ? "zero, shown as a dash"
+        : display || "blank";
+      cell.setAttribute("aria-label",a+", "+description);
+      if (display) cell.title = display;
+      gridCells.set(a,cell);
+    }
+  }
+  book.append(table);
+  el("grid-wrap").replaceChildren(book);
+  el("grid-wrap").scrollTo(0,0);
+  const resume = target || lastCellBySheet.get(i);
+  const starting = resume || (i===0 ? "H10" : "B2");
+  choose(starting,Boolean(resume),Boolean(target)&&focusTarget);
+}
+el("grid-wrap").addEventListener("click", e => {
+  const node = e.target.closest("td[data-cell]");
+  if(node) choose(node.dataset.cell,true,true);
+});
+el("grid-wrap").addEventListener("keydown", e => {
+  const node = e.target.closest("td[data-cell]");
+  if (!node || e.target !== node || node.isContentEditable || e.isComposing || e.defaultPrevented ||
+      e.altKey || e.metaKey || e.shiftKey) return;
+  const [r,c]=coord(node.dataset.cell);
+  const move = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+  let row = r, col = c;
+  if (move) {
+    row = Math.max(1,Math.min(sheet.rows,r+move[0]));
+    col = Math.max(1,Math.min(sheet.cols,c+move[1]));
+  } else if (e.key === "Home" || e.key === "End") {
+    const end = e.key === "End";
+    col = end ? sheet.cols : 1;
+    if (e.ctrlKey) row = end ? sheet.rows : 1;
+  } else return;
+  e.preventDefault();
+  choose(cols(col)+row,true,true);
+});
+el("address").addEventListener("input",()=>el("address").setCustomValidity(""));
+el("jump").addEventListener("submit", e => {
+  e.preventDefault();
+  const field = el("address");
+  const fail = message => {field.setCustomValidity(message); field.reportValidity();};
+  const input = field.value.trim();
+  const directLink = input.startsWith("=");
+  const ref = /^(?:(.+)!)?(\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})$/i.exec(directLink ? input.slice(1) : input);
+  if (!ref) return fail("Enter one cell, such as J12 or =J12 for the current worksheet, or =Control!C5 for another worksheet.");
+  let idx = active;
+  if (ref[1] !== undefined) {
+    const quoted = /^'((?:[^']|'')+)'$/.exec(ref[1]);
+    const name = quoted ? quoted[1].replace(/''/g,"'") : ref[1];
+    idx = NAMES.findIndex(s=>s.toLowerCase()===name.toLowerCase());
+    if (idx < 0) return fail("Worksheet not found in this saved workbook.");
+  }
+  const a = ref[2].toUpperCase().replace(/\$/g,"");
+  const [row,col] = coord(a);
+  const target = snapshot.sheets[idx];
+  if (row > target.rows || col > target.cols) return fail("Enter a cell within the saved "+target.name+" grid.");
+  if (idx===active) choose(a,true,true);
+  else loadSheet(idx,a);
+});
+el("jump-preset").addEventListener("submit", e => {
+  e.preventDefault();
+  const preset = el("preset");
+  const match = /^(\d):([A-Z]+[1-9][0-9]*)$/.exec(preset.value);
+  if (!match) return;
+  const idx = Number(match[1]);
+  if (idx===active) choose(match[2],true,true);
+  else loadSheet(idx,match[2]);
+  preset.value = "";
+});
+function readBookmark(doc) {
+  const params = new URLSearchParams(window.location.search);
+  const sheets = params.getAll("sheet");
+  const cells = params.getAll("cell");
+  const requested = sheets.length > 0 || cells.length > 0;
+  const repeated = sheets.length > 1 || cells.length > 1;
+  if (sheets.length !== 1 || cells.length !== 1) return { bookmark: null, requested, repeated };
+  const sheetIndex = NAMES.indexOf(sheets[0]);
+  const address = cells[0].toUpperCase();
+  const targetSheet = doc.sheets[sheetIndex];
+  const target = address.length <= 6 ? coord(address) : null;
+  const bookmark = targetSheet && target && target[0] <= targetSheet.rows && target[1] <= targetSheet.cols
+    ? { sheetIndex, address } : null;
+  return { bookmark, requested, repeated };
+}
+window.addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted || !snapshot) return;
+  // Back/Forward may restore an in-page selection newer than this evidence link.
+  const { bookmark } = readBookmark(snapshot);
+  if (!bookmark) return;
+  const { sheetIndex, address } = bookmark;
+  if (active === sheetIndex && selection?.dataset.cell === address) return;
+  const focus = selection === document.activeElement;
+  if (active === sheetIndex) choose(address,true,focus);
+  else loadSheet(sheetIndex,address,focus);
+});
+function loadApp(doc) {
+  if (doc.schema!==1 || doc.sha!==PIN || doc.bytes!==140070 || doc.formulaCount!==4925 ||
+      doc.missingCacheCount!==33 || doc.sheets.map(s=>s.name).join("|")!==NAMES.join("|")) {
+    throw new Error("Snapshot does not match the pinned workbook.");
+  }
+  snapshot = doc;
+  for (const [i,s] of snapshot.sheets.entries()) {
+    const tab = document.createElement("button");
+    tab.type = "button"; tab.className = "sheet"; tab.textContent = s.name; tab.addEventListener("click",()=>loadSheet(i));
+    el("sheet-nav").append(tab);
+  }
+  el("sha").textContent = doc.sha;
+  el("counts").textContent = doc.formulaCount.toLocaleString("en-US")+" formulas; "+doc.missingCacheCount+" formulas have no saved result and are explicitly shown as unavailable.";
+  el("viewer").hidden = false;
+  const { bookmark, requested, repeated } = readBookmark(doc);
+  if (bookmark) {
+    loadSheet(bookmark.sheetIndex,bookmark.address,false);
+    document.title = NAMES[bookmark.sheetIndex]+"!"+bookmark.address+" | "+document.title;
+  } else {
+    loadSheet(0);
+    if (requested) {
+      el("load").textContent = repeated
+        ? "This workbook bookmark repeats the worksheet or cell. Opened CFO View!H10 instead."
+        : "This workbook bookmark does not point to a saved cell. Opened CFO View!H10 instead.";
+      return;
+    }
+  }
+  el("load").hidden = true;
+}
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    if (typeof globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP !== "string" || !("DecompressionStream" in globalThis))
+      throw new Error("Bundled data file or modern browser support is unavailable.");
+    const compressed = Uint8Array.from(atob(globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP), c => c.charCodeAt(0));
+    delete globalThis.VIETNOVA_FY27_SNAPSHOT_GZIP;
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const data = await new Response(stream).json();
+    loadApp(data);
+  } catch (e) {
+    el("viewer").hidden = true;
+    el("load").classList.add("error");
+    el("load").textContent = "Could not open the saved workbook view. Keep workbook.html and workbook-data.js together in an extracted checkout, use a recent desktop Chrome or Edge, or download the exact Excel workbook above. " + e.message;
+  }
+});
+})();
+</script>
+</body>
+</html>

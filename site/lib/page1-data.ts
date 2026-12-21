@@ -1,10 +1,4 @@
-import recruiterSnapshot from '../data/recruiter_metric_snapshot.json';
-
-type Metric = { value: number; unit: string; evidence_class: string };
-type ScenarioSource = Record<string, Metric>;
-
-const source = recruiterSnapshot.scenarios as Record<'BASE' | 'UPSIDE' | 'DOWNSIDE', ScenarioSource>;
-const read = (scenario: ScenarioSource, key: string) => scenario[key].value;
+import { page1Scenarios } from './page1-scenarios.mjs';
 
 export type Page1Scenario = {
   name: 'Base' | 'Upside' | 'Downside';
@@ -16,40 +10,28 @@ export type Page1Scenario = {
   ccc: number;
 };
 
-const makeScenario = (key: 'BASE' | 'UPSIDE' | 'DOWNSIDE', name: Page1Scenario['name']): Page1Scenario => ({
-  name,
-  revenue: read(source[key], 'REV_NET'),
-  grossProfit: read(source[key], 'GROSS_PROFIT'),
-  ebitdaProxy: read(source[key], 'EBITDA_PROXY'),
-  ebitdaMargin: read(source[key], 'EBITDA_PROXY_MARGIN'),
-  contribution: read(source[key], 'CONTRIBUTION'),
-  ccc: read(source[key], 'CCC'),
-});
+type ExecutiveQuestionRoute = 'performance' | 'commercial' | 'profitability' | 'cash' | 'forecast';
 
 export const page1Data = {
-  period: 'FY2025',
+  ...page1Scenarios,
   company: 'VietNova Consumer JSC',
-  scenarios: [makeScenario('UPSIDE', 'Upside'), makeScenario('BASE', 'Base'), makeScenario('DOWNSIDE', 'Downside')],
-  base: makeScenario('BASE', 'Base'),
-  upside: makeScenario('UPSIDE', 'Upside'),
-  downside: makeScenario('DOWNSIDE', 'Downside'),
   decision: {
     title: 'Approve the Base plan with cash gates.',
     body: 'Maintain the Base case while profitability and cash-conversion guardrails remain intact; escalate to downside actions when operating thresholds are breached.',
   },
   actions: [
-    { id: 'REC-01', title: 'Reallocate promotion budget', icon: 'tag', owner: 'Commercial Finance', anchor: 'VND 4.35bn fixed budget envelope; VND 55m modeled incremental contribution', guardrail: 'ROI ≥ 25%; CM% ≥ 25%', review: 'Next monthly close', evidence: 'SIMULATED_DERIVED' },
+    { id: 'REC-01', title: 'Review proposed promotion reallocation', icon: 'tag', owner: 'Commercial Finance', anchor: 'VND 4.35bn fixed envelope; VND 55m modeled for the full proposal', guardrail: 'Hold the proposed VND 100m Modern Trade increase (24.71% channel CM). Require promotion ROI ≥ 25% and channel CM ≥ 25% before releasing increases.', review: 'Next monthly close', evidence: 'SIMULATED_DERIVED' },
     { id: 'REC-02', title: 'Stop negative promotions', icon: 'stop', owner: 'Revenue Growth Manager', anchor: '4 negative-contribution cases', guardrail: 'ROI ≥ 25%', review: 'Post-promotion review', evidence: 'SIMULATED_DERIVED' },
     { id: 'REC-04', title: 'Collect overdue accounts', icon: 'user', owner: 'AR Lead', anchor: 'CCC Base 54d vs Downside 68d', guardrail: 'DSO ≤ Base + 5 days', review: 'Weekly cash call', evidence: 'PROXY_DERIVED' },
     { id: 'REC-05', title: 'Reduce slow-SKU inventory', icon: 'box', owner: 'Supply-chain Finance', anchor: 'Downside CCC deterioration = +14 days', guardrail: 'Service level ≥ 95%', review: 'Weekly S&OP', evidence: 'PROXY_DERIVED' },
   ],
   questions: [
-    ['What is driving the P&L outcome?', 'Performance'],
-    ['Which channels and promotions create economic value?', 'Commercial'],
-    ['Which customers destroy value after working-capital cost?', 'Profitability'],
-    ['Where is cash trapped?', 'Cash & Working Capital'],
-    ['What would move the plan into Upside or Downside?', 'Forecast'],
-  ],
+    ['What is driving the P&L outcome?', 'Performance', 'performance'],
+    ['Which channels and promotions create economic value?', 'Commercial', 'commercial'],
+    ['Which customers destroy value after working-capital cost?', 'Profitability', 'profitability'],
+    ['Where is cash trapped?', 'Cash & Working Capital', 'cash'],
+    ['What would move the plan into Upside or Downside?', 'Forecast', 'forecast'],
+  ] satisfies readonly [question: string, label: string, route: ExecutiveQuestionRoute][],
 } as const;
 
 export const page1Derived = {

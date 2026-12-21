@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The archived release-record gate checks handoff ancestry.
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -42,7 +44,12 @@ jobs:
           python -c "from pathlib import Path; from scripts.build_powerbi_refreshable_project import create_source_control; create_source_control(Path(r'$RUNNER_TEMP/vnfinance_powerbi_committed_rebuild'))"
           python - <<'PY'
           from pathlib import Path
+          import csv
+          from decimal import Decimal
+          from hashlib import sha256
+          import json
           import os
+          import shutil
 
           left = Path("powerbi/data/current")
           right = Path(os.environ["RUNNER_TEMP"]) / "vnfinance_powerbi_committed_rebuild"
@@ -50,6 +57,47 @@ jobs:
 
           def normalized(path):
               return path.read_bytes().replace(b"\r\n", b"\n")
+
+          # The compact generator does not own these extended inputs. Stage the
+          # independent source files without overwriting any generator outputs.
+          for name in (
+              "capex_fixed_asset_planning_synthetic.csv",
+              "opex_headcount_planning_synthetic.csv",
+              "peer_benchmark_approved_2016_2025.csv",
+              "peer_extraction_queue.csv",
+          ):
+              with (Path("data") / name).open("rb") as source, (right / name).open("xb") as target:
+                  shutil.copyfileobj(source, target)
+
+          # Recreate the selector's input rows from the approved frozen scenario
+          # QA snapshot, not from the expected fixture or re-estimated values.
+          reference = Path("reports/POWER_BI_SCENARIO_DRIVER_QA_2026-08-31.json")
+          snapshot = normalized(reference)
+          if sha256(snapshot).hexdigest() != "7bf44f4423ae82a6c0b13dd3beeae6b60f273ef33a270fe9d3228f81288d981d":
+              raise SystemExit("frozen scenario QA snapshot checksum mismatch")
+          approved = json.loads(snapshot, parse_float=Decimal)
+          rows = approved["scenarios"]
+          if approved["status"] != "PASS" or [row["scenario"] for row in rows] != ["Actual", "Budget", "Forecast", "Upside", "Downside"]:
+              raise SystemExit("frozen scenario QA status or row order mismatch")
+
+          def exact_decimal(value, places):
+              if type(value) not in (int, Decimal):
+                  raise SystemExit("scenario multipliers and working-capital days must be numeric")
+              value = Decimal(value)
+              if not value.is_finite():
+                  raise SystemExit("non-finite scenario driver")
+              display = f"{value:.{places}f}"
+              if Decimal(display) != value:
+                  raise SystemExit("scenario driver is not representable at fixture precision")
+              return display
+
+          drivers = ("revenue_multiplier", "cogs_multiplier", "opex_multiplier")
+          with (right / "scenario_selector.csv").open("x", newline="", encoding="utf-8") as handle:
+              writer = csv.writer(handle, lineterminator="\n")
+              writer.writerow(("scenario", "base_case", *drivers, "working_capital_days_delta", "scenario_note"))
+              for row in rows:
+                  writer.writerow((row["scenario"], row["base_case"], *(exact_decimal(row[key], 2) for key in drivers),
+                                   exact_decimal(row["working_capital_days_delta"], 1), row["scenario_note"]))
 
           left_files = {p.name for p in left.iterdir() if p.is_file() and p.name not in ignore}
           right_files = {p.name for p in right.iterdir() if p.is_file() and p.name not in ignore}
@@ -64,17 +112,15 @@ jobs:
       - name: Validate refreshable Power BI package
         shell: bash
         run: |
-          python scripts/generate_vietnova_data.py --output-dir "$RUNNER_TEMP/vnfinance_powerbi_data"
-          python -c "from pathlib import Path; from scripts.build_powerbi_refreshable_project import create_source_control; create_source_control(Path(r'$RUNNER_TEMP/vnfinance_powerbi_data'))"
-          python scripts/validate_vietnova_data.py --input-dir "$RUNNER_TEMP/vnfinance_powerbi_data"
+          python scripts/validate_vietnova_data.py --input-dir "$RUNNER_TEMP/vnfinance_powerbi_committed_rebuild"
           python scripts/validate_powerbi_input_contract.py \
-            --input-dir "$RUNNER_TEMP/vnfinance_powerbi_data" \
+            --input-dir "$RUNNER_TEMP/vnfinance_powerbi_committed_rebuild" \
             --report "$RUNNER_TEMP/powerbi_input_contract_QA.md"
           python scripts/validate_powerbi_refreshable_project.py \
             --pbit powerbi/releases/Commercial_Finance_Profitability_Analytics.pbit \
             --pbip powerbi/native/VNFinance_PBIP \
             --pbixproj powerbi/native/VNFinance_PbixProj \
-            --data-dir "$RUNNER_TEMP/vnfinance_powerbi_data" \
+            --data-dir "$RUNNER_TEMP/vnfinance_powerbi_committed_rebuild" \
             --report "$RUNNER_TEMP/powerbi_refreshable_package_QA.md"
 
       - name: Exercise controlled Power BI data-swap runner
@@ -362,6 +408,7 @@ jobs:
       - name: Run cross-platform finance QA runner
         shell: bash
         run: |
+          python -m pip install 'pypdf==6.21.4'
           node scripts/run_finance_qa.mjs
 
       - name: Promotion ROI QA

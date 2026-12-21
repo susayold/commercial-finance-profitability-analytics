@@ -30,7 +30,16 @@ for (const key of ['gross_sales_vnd_mn','net_sales_vnd_mn','contribution_vnd_mn'
 checks.push({ name: 'portfolio_margin', pass: close(summary.derived.net_sales_margin_pct, sum('contribution_vnd_mn') / sum('net_sales_vnd_mn') * 100) && close(summary.derived.after_wc_margin_pct, sum('contribution_after_wc_cost_vnd_mn') / sum('net_sales_vnd_mn') * 100), detail: 'margin recomputation' });
 checks.push({ name: 'portfolio_dso', pass: close(summary.derived.dso_days, sum('ar_balance_vnd_mn') / sum('net_sales_vnd_mn') * 365), detail: 'DSO recomputation' });
 checks.push({ name: 'top5_concentration', pass: close(summary.derived.top5_gross_sales_share_pct, sum('gross_sales_vnd_mn', top5('gross_sales_vnd_mn')) / sum('gross_sales_vnd_mn') * 100) && close(summary.derived.top5_after_wc_contribution_share_pct, sum('contribution_after_wc_cost_vnd_mn', top5('contribution_after_wc_cost_vnd_mn')) / sum('contribution_after_wc_cost_vnd_mn') * 100), detail: 'top-five revenue and after-WC contribution shares' });
-checks.push({ name: 'channel_rollup', pass: ['General Trade','Modern Trade','Marketplace','D2C','Wholesale'].every((channel) => summary.channel_summary[channel]?.customer_count > 0) && close(Object.values(summary.channel_summary).reduce((t, x) => t + x.net_sales_vnd_mn, 0), sum('net_sales_vnd_mn')), detail: 'five channels and net-sales tie-out' });
+const channelNames = ['General Trade','Modern Trade','Marketplace','D2C','Wholesale'];
+checks.push({ name: 'channel_rollup', pass: Object.keys(summary.channel_summary).length === channelNames.length &&
+  Object.values(summary.channel_summary).reduce((t, x) => t + x.net_sales_vnd_mn, 0) === sum('net_sales_vnd_mn') &&
+  channelNames.every((channel) => {
+    const source = rows.filter((row) => row.channel === channel);
+    const reported = summary.channel_summary[channel];
+    return source.length > 0 && !!reported && reported.customer_count === source.length &&
+      reported.net_sales_vnd_mn === sum('net_sales_vnd_mn', source) &&
+      reported.ar_balance_vnd_mn === sum('ar_balance_vnd_mn', source);
+  }), detail: 'all five exact synthetic channel counts, net sales and AR against source' });
 const c06 = rows.find((row) => row.customer_id === 'C06');
 checks.push({ name: 'c06_review_signal', pass: summary.review_flags?.some((flag) => flag.customer_id === 'C06') && c06?.contribution_margin_pct < 20 && c06?.dso_days > 80, detail: c06 ? 'margin=' + c06.contribution_margin_pct + '%; DSO=' + c06.dso_days : 'C06 missing' });
 checks.push({ name: 'no_negative_inputs', pass: rows.every((row) => ['gross_sales_vnd_mn','net_sales_vnd_mn','contribution_vnd_mn','ar_balance_vnd_mn'].every((key) => row[key] >= 0)), detail: 'economics inputs non-negative' });
