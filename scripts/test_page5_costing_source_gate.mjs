@@ -13,6 +13,7 @@ const files = {
   summary: 'data/costing/standard_cost_reconciliation.csv',
   detail: 'data/costing/cost_variance_monthly.csv',
   inventory: 'data/costing/inventory_reserve_monthly.csv',
+  master: 'data/costing/standard_cost_master.csv',
 };
 const output = 'site/data/generated/page5-costing.json';
 const sources = Object.fromEntries(Object.entries(files).map(([key, file]) => [key, fs.readFileSync(path.join(root, file), 'utf8')]));
@@ -56,7 +57,16 @@ const reject = (label, result, pattern, preserve = false) => {
 };
 
 try {
-  accept('authentic approved FY2025 source', run());
+  const zeroCostVariance = sources.detail.split(/\r?\n/).find(line => line.startsWith('2025-12,SKU036,')).split(',');
+  assert.equal(zeroCostVariance[11], '0', 'known master SKU can legitimately have zero cost variance');
+  accept('authentic approved FY2025 source, including zero variance', run());
+  const wrongKey = rewrite(sources.detail, '2025-12,SKU009,', line => line.replace('SKU009', 'SKU037'));
+  reject('same-count December rows with unknown SKU037 replacing approved SKU009', run({ detail: wrongKey }, true),
+    /SKU membership failed for 2025-12: unknown SKU037; missing approved SKU009/, true);
+  const duplicateMaster = rewrite(sources.master, 'SKU036,', line => line.replace(/^SKU036/, 'SKU009'));
+  reject('approved master duplicate SKU009 and missing SKU036', run({ master: duplicateMaster }),
+    /costing master requires 36 distinct approved SKUs/);
+
   const moved = rewrite(sources.summary, '2025-12,', (l) => {
     const cells = l.split(',');
     cells[2] = (Number(cells[2]) - 100000000).toFixed(2);

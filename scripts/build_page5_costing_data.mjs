@@ -7,6 +7,7 @@ const OUT = path.join(ROOT, 'site', 'data', 'generated', 'page5-costing.json');
 const RECON = path.join(ROOT, 'data', 'costing', 'standard_cost_reconciliation.csv');
 const DETAIL = path.join(ROOT, 'data', 'costing', 'cost_variance_monthly.csv');
 const INVENTORY = path.join(ROOT, 'data', 'costing', 'inventory_reserve_monthly.csv');
+const MASTER = path.join(ROOT, 'data', 'costing', 'standard_cost_master.csv');
 
 function parseCsv(text) {
   const rows = [];
@@ -34,6 +35,12 @@ const sum = (rows, key) => rows.reduce((a, r) => a + n(r[key]), 0);
 const recon = parseCsv(fs.readFileSync(RECON, 'utf8'));
 const detail = parseCsv(fs.readFileSync(DETAIL, 'utf8'));
 const inventory = parseCsv(fs.readFileSync(INVENTORY, 'utf8'));
+const master = parseCsv(fs.readFileSync(MASTER, 'utf8'));
+const approvedSkus = new Set(master.map(row => row.sku));
+if (master.length !== 36 || approvedSkus.size !== 36 || [...approvedSkus].some(sku => !sku)) {
+  throw new Error('Page 5 costing master requires 36 distinct approved SKUs');
+}
+
 
 const fy25Periods = Array.from({ length: 12 }, (_, i) => '2025-' + String(i + 1).padStart(2, '0'));
 const summaryRows = recon.filter((r) => r.period.startsWith('2025-'));
@@ -53,6 +60,13 @@ for (const r of fy25Recon) {
   const monthDetail = detail.filter((row) => row.period === r.period);
   if (monthDetail.length !== 36 || monthDetail.some((row) => !row.sku) || new Set(monthDetail.map((row) => row.sku)).size !== 36) {
     throw new Error('Page 5 requires 36 distinct cost-detail SKUs for ' + r.period);
+  }
+  const present = new Set(monthDetail.map(row => row.sku));
+  const unknown = [...present].filter(sku => !approvedSkus.has(sku));
+  const missing = [...approvedSkus].filter(sku => !present.has(sku));
+  if (unknown.length || missing.length) {
+    throw new Error('Page 5 cost-detail SKU membership failed for ' + r.period +
+      ': unknown ' + (unknown.join(', ') || '(none)') + '; missing approved ' + (missing.join(', ') || '(none)'));
   }
   // Rankings use recorded SKU variances; monthly ties cannot certify an individual row.
   for (const row of monthDetail) {

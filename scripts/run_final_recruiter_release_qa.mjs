@@ -14,6 +14,7 @@ run('node', ['scripts/validate_page2_performance.mjs', '--check-evidence-only'])
 run('node', ['scripts/build_page3_data.mjs', '--check-input-only']);
 run('node', ['scripts/build_page5_costing_data.mjs']);
 run('node', ['scripts/validate_page5_costing.mjs']);
+run('node', ['scripts/test_page5_costing_source_gate.mjs']);
 run('python', ['scripts/build_page6_resources_data.py']);
 run('node', ['scripts/validate_page6_resources.mjs']);
 run('node', ['scripts/build_rolling_origin_revenue_backtest.mjs']);
