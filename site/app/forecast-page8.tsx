@@ -78,19 +78,25 @@ function Outlook() {
       return typeof value === 'number' && Number.isFinite(value) ? value : null;
     }),
   }));
+  // One scale for all three years and scenarios; keep the published chart's
+  // 25bn scale until a larger finite projection needs the existing 125px plot range.
+  const chartScaleBn = Math.max(25, ...rows.flatMap(({ values }) =>
+    values.filter((value): value is number => value !== null)));
+  const hasNegativeEbitda = rows.some(({ values }) => values.some((value) => value !== null && value < 0));
   return <div className="fc8-outlook"><div className="fc8-outlook-card">
     <h3>EBITDA Proxy Projection · VND billion</h3>
     <div className="fc8-legend">{scenarios.map(([key, label]) => <span key={key}><i className={`${key}-dot`} />{label}</span>)}</div>
     <div className="fc8-bars" aria-hidden="true">{rows.map(({ year, values }) => <div key={year}><div className="fc8-bar-group">
       {scenarios.map(([key], i) => {
         const value = values[i];
-        return <i key={key} className={`${key}-bar`} style={value === null || value < 0 ? { visibility: 'hidden' } : { height: `${value / 25 * 125}px` }} />;
+        return <i key={key} className={`${key}-bar`} style={value === null || value < 0 ? { visibility: 'hidden' } : { height: `${value / chartScaleBn * 125}px` }} />;
       })}
     </div><span>{year}</span></div>)}</div>
     <table className="fc8-table" style={{ minWidth: 0, marginTop: 8 }} aria-label="Illustrative EBITDA proxy by year and scenario, in VND billion">
       <thead><tr><th scope="col">Year</th>{scenarios.map(([key, label]) => <th key={key} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(({ year, values }) => <tr key={year}><th scope="row">FY{year}</th>{values.map((value, i) => <td key={scenarios[i][0]}>{value === null ? 'Not available' : fmt(value, 3)}</td>)}</tr>)}</tbody>
     </table>
+    {hasNegativeEbitda && <p className="fc8-note">The chart plots non-negative values. Negative EBITDA proxy values are shown in the table.</p>}
   </div><div className="fc8-outlook-card fc8-cash-withheld"><h3>Ending Cash Balance · VND billion</h3><div className="fc8-cash-placeholder"><ShieldAlert size={24} /><strong>WITHHELD</strong><span>Opening cash and debt are not yet reconciled to the governed planning baseline.</span></div></div><Callout tone="amber">Long-range cash output is withheld pending opening-state reconciliation. The 8.0bn guardrail is a planning policy, not evidence that cash remains above it.</Callout></div>;
 }
 function DecisionMatrix() { return <div className="fc8-card fc8-table-wrap"><table className="fc8-table fc8-decision-table"><thead><tr><th>Metric</th><th className="base-text">Base</th><th className="up-text">Upside</th><th className="down-text">Downside</th><th>Key Actions (if triggered)</th></tr></thead><tbody>{decisions.map((r) => <tr key={r[0]}><td>{r[0]}</td><td className="base-text">{r[1]}</td><td className="up-text">{r[2]}</td><td className="down-text">{r[3]}</td><td>{r[4]}</td></tr>)}</tbody></table><div className="fc8-decision-cards"><div><b>BASE · Current operating anchor</b><span>Revenue {fmt(baseScenario.revenue, 3)}bn · EBITDA {fmt(baseScenario.ebitda, 3)}bn · CCC {baseScenario.ccc}d</span></div><div><b>UPSIDE · Gate before promotion</b><span>Revenue +{fmt(stats.upsideRevenueDelta, 3)}bn and EBITDA +{fmt(stats.upsideEbitdaDelta, 3)}bn vs Base. Keep Base until contribution margin exceeds its hurdle for two consecutive closes, with no service-level breach.</span></div><div><b>DOWNSIDE · Protect cash</b><span>Revenue {fmt(downsideScenario.revenue, 3)}bn · EBITDA {fmt(downsideScenario.ebitda, 3)}bn · CCC {downsideScenario.ccc}d</span></div></div></div>; }
