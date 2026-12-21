@@ -7,6 +7,14 @@ import performanceOwner from '../data/generated/page2-performance.json';
 import costingOwner from '../data/generated/page5-costing.json';
 
 const costing = costingOwner.fy2025;
+const displayedCostVarianceM = Number.isFinite(costing.totalVarianceVnd)
+  ? Number((costing.totalVarianceVnd / 1e6).toFixed(1)) : null;
+const dashboardCostVarianceLabel = displayedCostVarianceM === null ? 'Modeled cost variance unavailable'
+  : `${displayedCostVarianceM > 0 ? '+' : displayedCostVarianceM < 0 ? '−' : ''}VND ${Math.abs(displayedCostVarianceM).toFixed(1)}m modeled cost variance`;
+const dashboardMaterialShareLabel = Number.isFinite(costing.materialSharePct) &&
+  Number.isFinite(costing.totalVarianceVnd) && costing.totalVarianceVnd !== 0
+  ? `The 36-SKU rehearsal assigns ${costing.materialSharePct.toFixed(1)}% of its cost variance to a material-price bucket by design.`
+  : 'The modeled material-price share is unavailable.';
 const modeledCostingBuckets = [
   { label: 'material price', amount: costing.materialPriceVarianceVnd, share: costing.materialSharePct },
   { label: 'usage/yield', amount: costing.usageYieldVarianceVnd, share: costing.usageSharePct },
@@ -522,8 +530,8 @@ const reports = {
       ],
       [
         "Costs and investment",
-        "+VND 249.4m modeled cost variance · +VND 496.1m open OPEX bridge",
-        "The 36-SKU rehearsal allocates 82% of its cost variance to a material-price bucket by design; this is not measured supplier inflation. Check supplier quotes and matching purchase orders, quantities and product mix before assigning a price cause. Reconcile the separate resource-planning OPEX bridge through cost-center and account mapping."
+        `${dashboardCostVarianceLabel} · +VND 496.1m open OPEX bridge`,
+        `${dashboardMaterialShareLabel} This is not measured supplier inflation. Check supplier quotes and matching purchase orders, quantities and product mix before assigning a price cause. Reconcile the separate resource-planning OPEX bridge through cost-center and account mapping.`
       ],
       [
         "Planning and controls",

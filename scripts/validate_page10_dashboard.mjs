@@ -79,8 +79,21 @@ const signedWc = waterfall.reduce((sum, leg) => sum + leg.value, 0);
 if (d.cash.operatingWc !== ownerWc[3] || Math.abs(signedWc - ownerWc[3]) > 0.002 + 1e-12) {
   fail('P10-05B operating working capital does not reconcile to the signed bridge at 0.001bn precision');
 }
-eq(d.costResource.costVariance, p5.costVarianceM, 'P10-06 cost variance');
-eq(d.costResource.materialShare, p5.materialPriceSharePct, 'P10-06 material share');
+// Page 10 publishes one decimal from the nested Page 5 FY2025 costing owner.
+// Explicit finiteness prevents NaN comparisons from silently passing.
+function checkCostingTenth(reported, ownerValue, divisor, label) {
+  if (!Number.isFinite(reported) || !Number.isFinite(ownerValue)) {
+    fail(`P10-06 ${label}: expected finite Dashboard and FY2025 Page 5 values`);
+  }
+  const expected = ownerValue / divisor;
+  // Permit either nearest tenth at an exact midpoint; floating source projections can land just either side.
+  const tolerance = 0.05 + Number.EPSILON * Math.max(1, Math.abs(expected)) * 4;
+  if (reported !== Number(reported.toFixed(1)) || Math.abs(reported - expected) > tolerance) {
+    fail(`P10-06 ${label}: Dashboard ${reported} does not match Page 5 ${expected} at one decimal`);
+  }
+}
+checkCostingTenth(d.costResource?.costVariance, p5.fy2025?.totalVarianceVnd, 1_000_000, 'cost variance (VND m)');
+checkCostingTenth(d.costResource?.materialShare, p5.fy2025?.materialSharePct, 1, 'material share (%)');
 eq(d.costResource.opexBridge, p6.opexBridgeM, 'P10-07 OPEX bridge');
 if (d.costResource.focusCapexProject?.id !== p6.focusCapexProject?.id || d.costResource.focusCapexProject.id !== 'P-006') fail('P10-CAPEX-01 focus project ID');
 eq(d.costResource.focusCapexProject.budgetBn, p6.focusCapexProject.budgetBn, 'P10-CAPEX-02 project budget');
