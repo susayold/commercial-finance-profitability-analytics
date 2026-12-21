@@ -88,9 +88,21 @@ function GtnBridge() {
   const market = data.channels.find(c => c.channelKey === 'CH03');
   const d2c = data.channels.find(c => c.channelKey === 'CH04');
   const channelGtn = data.channels.map(c => ({ channel: c.channel, rate: grossRate(c.gtnLeakage, c.grossSales) }));
-  const marketDiscount = market ? grossRate(market.discount, market.grossSales) : null;
-  const marketReturns = market ? grossRate(market.returns, market.grossSales) : null;
-  const marketDeductions = market ? grossRate(market.gtnLeakage, market.grossSales) : null;
+  const marketAmounts = market ? [market.discount, market.returns, market.rebates, market.voucherSupport] : [];
+  const marketReady = market && data.channels.filter(row => row.channelKey === 'CH03').length === 1 &&
+    [market.grossSales, market.netRevenue, market.gtnLeakage, ...marketAmounts].every(value => Number.isFinite(value) && value >= 0) &&
+    Math.abs(market.grossSales - market.netRevenue - market.gtnLeakage) < 1e-9 &&
+    Math.abs(market.gtnLeakage - marketAmounts.reduce((sum, value) => sum + value, 0)) < 1e-9;
+  const marketDiscount = marketReady ? grossRate(market.discount, market.grossSales) : null;
+  const marketReturns = marketReady ? grossRate(market.returns, market.grossSales) : null;
+  const marketDeductions = marketReady ? grossRate(market.gtnLeakage, market.grossSales) : null;
+  const marketReadout = marketDiscount === null || marketReturns === null || marketDeductions === null
+    ? 'Verify the Marketplace gross-sales and deduction basis before prioritizing reviews.'
+    : `Marketplace modeled leakage is ${f(marketDeductions, 2)}% of gross sales: discounts contribute ${f(marketDiscount, 2)} pp and returns ${f(marketReturns, 2)} pp. ` +
+      (marketDiscount === 0 && marketReturns === 0 ? 'Neither modeled amount points to a review priority.'
+        : f(marketDiscount, 2) === f(marketReturns, 2) ? 'Review discounts and returns together; neither leads at this precision.'
+        : marketReturns > marketDiscount ? 'Of those two, verify return credits and reasons first.'
+        : 'Of those two, verify discount schedules and credits first.');
   const d2cReturns = d2c ? grossRate(d2c.returns, d2c.grossSales) : null;
   const d2cRanksFirst = d2cReturns !== null && data.channels.filter(c => c !== d2c).every(c => {
     const rate = grossRate(c.returns, c.grossSales);
@@ -123,7 +135,7 @@ function GtnBridge() {
       </div>
       <p className="comm3-note">VND bn. Gross and net columns share a sales scale; red bars show share of total modeled deductions. {zeroInputs.length > 0 && <>Zero inputs ({zeroInputs.join(' and ')}) do not establish that real deductions were absent.</>}</p>
     </div>
-    <div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{totalRate === null ? 'n/a' : `${f(deductions)}bn`}</strong><span>Total leakage · {totalRate === null ? 'gross-to-net basis unavailable' : `${pct(totalRate)} of Gross Sales`}</span>{channelGtn.sort((a, b) => (b.rate ?? -Infinity) - (a.rate ?? -Infinity)).map(({ channel, rate }) => <p key={channel}><span>{channel}</span><b>{rate === null ? 'n/a' : pct(rate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> {marketDiscount === null || marketReturns === null || marketDeductions === null ? 'Verify the Marketplace gross-sales and deduction basis before interpreting its rates.' : `Review Marketplace discounts: they account for ${f(marketDiscount, 2)} percentage points of its ${f(marketDeductions, 2)}% modeled leakage; returns account for ${f(marketReturns, 2)}.`} {' '}{d2cReturns === null ? 'Verify the D2C gross-sales and return basis before interpreting its rate.' : `In D2C, validate return credits and reasons: modeled return value is ${f(d2cReturns, 2)}% of gross sales${d2cRanksFirst ? ', the highest rate in this ledger' : ''}.`} Rates alone do not identify a cause.</div></div>
+    <div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{totalRate === null ? 'n/a' : `${f(deductions)}bn`}</strong><span>Total leakage · {totalRate === null ? 'gross-to-net basis unavailable' : `${pct(totalRate)} of Gross Sales`}</span>{channelGtn.sort((a, b) => (b.rate ?? -Infinity) - (a.rate ?? -Infinity)).map(({ channel, rate }) => <p key={channel}><span>{channel}</span><b>{rate === null ? 'n/a' : pct(rate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> {marketReadout} {' '}{d2cReturns === null ? 'Verify the D2C gross-sales and return basis before interpreting its rate.' : `In D2C, validate return credits and reasons: modeled return value is ${f(d2cReturns, 2)}% of gross sales${d2cRanksFirst ? ', the highest rate in this ledger' : ''}.`} Rates alone do not identify a cause.</div></div>
   </div>;
 }
 function commercialPvmChain() {
