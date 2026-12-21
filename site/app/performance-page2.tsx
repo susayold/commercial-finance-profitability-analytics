@@ -55,25 +55,55 @@ function TrendChart() { const [metric, setMetric] = useState<TrendMetric>('reven
 
 function performancePvmChain() {
   const monthly = page2Data.pvm;
+  const keys = ['PRICE', 'VOLUME', 'MIX_RESIDUAL', 'NEW_DISCONTINUED', 'GTN_LEAKAGE'];
   if (monthly.length !== 12) return null;
-  const displayThousands = (bn: number) => Math.round(bn * 1_000_000);
-  const start = displayThousands(monthly[0].baseRevenue);
-  const end = displayThousands(monthly[monthly.length - 1].currentRevenue);
-  const totals: Record<string, number> = {};
-  for (const month of monthly) {
-    for (const { component, amount } of month.components) totals[component] = (totals[component] ?? 0) + amount;
+  // Source values are rounded to six decimals in VND bn, i.e. VND 1,000.
+  const displayThousands = (bn: number) => {
+    if (!Number.isFinite(bn)) return null;
+    const scaled = bn * 1_000_000;
+    const rounded = Math.round(scaled);
+    return Number.isSafeInteger(rounded) && Math.abs(scaled - rounded) < 0.000001 ? rounded : null;
+  };
+  const totals = new Map(keys.map(key => [key, 0]));
+  let start: number | null = null;
+  let end: number | null = null;
+  for (const [index, month] of monthly.entries()) {
+    if (month?.month !== `2025-${String(index + 1).padStart(2, '0')}` ||
+        !Array.isArray(month.components) || month.components.length !== keys.length) return null;
+    const base = displayThousands(month.baseRevenue);
+    const current = displayThousands(month.currentRevenue);
+    const delta = displayThousands(month.delta);
+    if (base === null || current === null || delta === null || base < 0 || current < 0 ||
+        (end !== null && base !== end) || Math.abs(current - base - delta) > 1) return null;
+    start ??= base;
+    end = current;
+    const seen = new Set<string>();
+    let subtotal = 0;
+    for (const row of month.components) {
+      const amount = displayThousands(row?.amount);
+      if (!row || !totals.has(row.component) || seen.has(row.component) || amount === null) return null;
+      seen.add(row.component);
+      totals.set(row.component, (totals.get(row.component) ?? 0) + amount);
+      subtotal += amount;
+    }
+    // Five rounded driver amounts plus the rounded monthly change: at most 3 display units.
+    if (Math.abs(subtotal - delta) > 3) return null;
   }
-  const drivers = Object.entries(totals).map(([key, amount]) => ({ key, value: displayThousands(amount) }));
+  if (start === null || end === null) return null;
+  const drivers = [...totals].map(([key, value]) => ({ key, value }));
   const total = drivers.reduce((sum, driver) => sum + driver.value, 0);
-  const linked = monthly.slice(1).every((month, i) => displayThousands(month.baseRevenue) === displayThousands(monthly[i].currentRevenue));
-  return { start, end, drivers, total, change: end - start, reconciles: linked && total === end - start };
+  const change = end - start;
+  const rounding = total - change;
+  // Up to half one display unit for each of 12 × 5 source driver totals and the two end values.
+  if (Math.abs(rounding) > (monthly.length * keys.length + 2) / 2) return null;
+  return { start, end, drivers, total, change, rounding };
 }
 function pvmMoney(thousands: number, signed = false) {
   return `${signed && thousands >= 0 ? '+' : ''}${(thousands / 1000).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
 }
 function PvmBridge() {
   const chain = performancePvmChain();
-  if (!chain) return <p>Chained monthly revenue bridge unavailable.</p>;
+  if (!chain) return <p>Chained monthly revenue bridge unavailable. Verify all 12 linked periods and driver amounts before using this attribution.</p>;
   const labels: Record<string, string> = { PRICE: 'Net price at base units', VOLUME: 'Volume at base net price', MIX_RESIDUAL: 'Price × volume interaction', NEW_DISCONTINUED: 'New / discontinued', GTN_LEAKAGE: 'GTN (not isolated)' };
   const max = Math.max(...chain.drivers.map(({ value }) => Math.abs(value)), 1);
   return <div className="perf2-pvm-grid">
@@ -86,7 +116,7 @@ function PvmBridge() {
       <h3>Chained revenue drivers · VND m</h3>
       <p>How did net revenue change from Dec 2024 to Dec 2025? These are 12 month-to-prior-month bridges from <code>fact_pvm_bridge.csv</code>, not a comparison of full-year totals.</p>
       {chain.drivers.map(({ key, value }) => <div key={key}><span>{labels[key] ?? key}</span><strong className={value < 0 ? 'negative' : 'positive'}>{pvmMoney(value, true)}</strong><small>PROXY_DERIVED</small></div>)}
-      <div className={chain.reconciles ? 'reconciled' : undefined}>{chain.reconciles ? <CheckCircle2 size={17} /> : <XCircle size={17} />} Driver total {pvmMoney(chain.total, true)}m · Endpoint change {pvmMoney(chain.change, true)}m · {chain.reconciles ? 'reconciles' : 'check monthly links and driver amounts'}</div>
+      <div className="reconciled"><CheckCircle2 size={17} /> Driver total {pvmMoney(chain.total, true)}m · Endpoint change {pvmMoney(chain.change, true)}m · {chain.rounding === 0 ? 'reconciles' : `reconciles within display rounding (drivers minus endpoint change: ${pvmMoney(chain.rounding, true)}m)`}</div>
       <p>Net price is after gross-to-net deductions. The price × volume interaction is not a separately measured portfolio mix effect.</p>
     </div>
   </div>;
