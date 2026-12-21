@@ -199,5 +199,109 @@ test('explicit zero from the same archived month remains an observed target in a
   const result = validateBenchmark(call);
   assert.equal(result.exit, 1, 'the published historical accuracy pins do not change');
   assert.deepEqual([1, 3, 6].map(h => cohort(result, h).status), ['PASS', 'PASS', 'PASS']);
+  assert.deepEqual([1, 3, 6].map(h => residuals(result, h).status), ['PASS', 'PASS', 'PASS']);
   assert.equal(result.checks.find(row => row.name === '6M primary metrics').status, 'FAIL');
+});
+
+const residuals = (result, horizon) =>
+  result.checks.find(row => row.name === `${horizon}M benchmark residual arithmetic`);
+const trend = (row, horizon, month) => row.horizon_months === String(horizon) &&
+  row.model_id === 'LINEAR_TREND_12' && row.target_period === month;
+function changeMetric(call, horizon, edit) {
+  const file = path.join(call.temp, summary);
+  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const row = json.results.find(r => r.horizon_months === horizon && r.model_id === 'LINEAR_TREND_12');
+  assert.ok(row);
+  edit(row);
+  fs.writeFileSync(file, JSON.stringify(json));
+}
+function expectArithmeticHold(call, horizon, reason) {
+  const result = validateBenchmark(call);
+  assert.equal(result.exit, 1);
+  assert.deepEqual([1, 3, 6].map(h => cohort(result, h).status), ['PASS', 'PASS', 'PASS']);
+  assert.equal(residuals(result, horizon).status, 'FAIL');
+  assert.match(residuals(result, horizon).detail, reason);
+  for (const h of [1, 3, 6].filter(h => h !== horizon)) assert.equal(residuals(result, h).status, 'PASS');
+}
+test('the actual 1M trend residuals reject a WAPE built on only the final target denominator', (t) => {
+  const call = run(t);
+  const baseline = validateBenchmark(call);
+  assert.equal(baseline.exit, 0);
+  assert.deepEqual([1, 3, 6].map(h => residuals(baseline, h).status), ['PASS', 'PASS', 'PASS']);
+  changeMetric(call, 1, r => {
+    assert.equal(r.wape_pct, 5.8437);
+    r.wape_pct = 129.3679;
+  });
+  expectArithmeticHold(call, 1, /LINEAR_TREND_12: wape_pct must equal summed absolute error/);
+});
+test('forecast total and bias must tie to detail even when changed together', (t) => {
+  const call = run(t);
+  changeMetric(call, 3, r => {
+    r.forecast_total_vnd += 25_000_000;
+    r.bias_pct = Number(((r.forecast_total_vnd - r.actual_total_vnd) / r.actual_total_vnd * 100).toFixed(4));
+  });
+  expectArithmeticHold(call, 3, /forecast total must equal the sum of recorded forecasts; .*bias_pct must equal summed signed error/);
+});
+test('flipping only a signed residual or changing its absolute cost breaks the 6M arithmetic', (t) => {
+  const call = run(t);
+  changeDetail(call, rows => rows.map(r => trend(r, 6, '2025-12')
+    ? { ...r, error_vnd: String(-Number(r.error_vnd)) } : r));
+  expectArithmeticHold(call, 6, /LINEAR_TREND_12 2025-06\/2025-12: residual must equal forecast minus actual/);
+  changeDetail(call, rows => rows.map(r => trend(r, 6, '2025-12')
+    ? { ...r, error_vnd: String(-Number(r.error_vnd)), abs_error_vnd: '' } : r));
+  expectArithmeticHold(call, 6, /LINEAR_TREND_12 2025-06\/2025-12: residual must equal forecast minus actual/);
+});
+test('MAE rounding is held independently even when WAPE and cohort still tie', (t) => {
+  const call = run(t);
+  changeMetric(call, 3, r => { r.mae_vnd += 0.01; });
+  expectArithmeticHold(call, 3, /LINEAR_TREND_12: mae_vnd must equal summed absolute error/);
+});
+test('a genuine observed zero residual is not missing when all metrics are rebuilt', (t) => {
+  const call = run(t);
+  let oldForecast, actual, absError;
+  changeDetail(call, rows => rows.map(r => {
+    if (!trend(r, 6, '2025-12')) return r;
+    [oldForecast, actual, absError] = [Number(r.forecast_value_vnd), Number(r.actual_value_vnd), Number(r.abs_error_vnd)];
+    assert.ok(absError > 0);
+    return { ...r, forecast_value_vnd: r.actual_value_vnd, error_vnd: '0.00', abs_error_vnd: '0' };
+  }));
+  const detail = fs.readFileSync(path.join(call.temp, detailPath), 'utf8').trimEnd().split(/\r?\n/).slice(1);
+  const sumAbs = detail.map(line => line.split(',')).filter(row => row[2] === '6' && row[3] === 'LINEAR_TREND_12')
+    .reduce((total, row) => total + Number(row[11]), 0);
+  changeMetric(call, 6, r => {
+    r.forecast_total_vnd = Number((r.forecast_total_vnd - oldForecast + actual).toFixed(2));
+    r.bias_pct = Number(((r.forecast_total_vnd - r.actual_total_vnd) / r.actual_total_vnd * 100).toFixed(4));
+    r.wape_pct = Number((sumAbs / r.actual_total_vnd * 100).toFixed(4));
+    r.mae_vnd = Number((sumAbs / r.eligible_forecasts).toFixed(2));
+  });
+  const result = validateBenchmark(call);
+  assert.equal(result.exit, 0);
+  assert.equal(residuals(result, 6).status, 'PASS');
+});
+test('the authored half-cent projection is valid; two cents of residual drift is not', (t) => {
+  const addVnd345 = amount => `${BigInt(amount) + 3n}.45`;
+  let edited = 0;
+  const raw = modify(sales, rows => rows.map(r => {
+    if (r.month !== '2025-02-01' || edited) return r;
+    edited += 1;
+    return { ...r, gross_sales: addVnd345(r.gross_sales), net_sales: addVnd345(r.net_sales) };
+  }));
+  assert.equal(edited, 1);
+  const archived = copyWith(income, 'period', '2025-02', r => {
+    r.gross_sales_vnd = addVnd345(r.gross_sales_vnd);
+    r.net_revenue_vnd = addVnd345(r.net_revenue_vnd);
+  });
+  const call = run(t, [raw, archived]);
+  const result = validateBenchmark(call);
+  assert.equal(result.exit, 0);
+  assert.deepEqual([1, 3, 6].map(h => residuals(result, h).status), ['PASS', 'PASS', 'PASS']);
+  changeDetail(call, rows => rows.map(r => {
+    if (!trend(r, 1, '2025-12')) return r;
+    assert.equal(r.forecast_value_vnd, '1051282507.88');
+    assert.equal(r.actual_value_vnd, '1137824228');
+    assert.equal(r.error_vnd, '-86541720.13'); // Exact raw trend is 1051282507.875 before cent rounding.
+    assert.equal(r.abs_error_vnd, '86541720.13');
+    return { ...r, error_vnd: '-86541720.14', abs_error_vnd: '86541720.14' };
+  }));
+  expectArithmeticHold(call, 1, /LINEAR_TREND_12 2025-11\/2025-12: residual must equal forecast minus actual within one VND cent/);
 });
