@@ -67,6 +67,7 @@ const centers = ['CC-SALES', 'CC-MKT', 'CC-FIN', 'CC-OPS', 'CC-IT'];
 const expectedKeys = new Set(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`)
   .flatMap(month => centers.map(center => `${month}/${center}`)));
 const sourceCents = new Map(moneyFields.map(field => [field, 0n]));
+const costCenterCents = new Map(centers.map(center => [center, 0n]));
 const readCents = raw => {
   const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(raw ?? '');
   return m ? BigInt(m[1] + m[2] + (m[3] ?? '').padEnd(2, '0')) : null;
@@ -81,14 +82,29 @@ for (const row of roster.filter(row => row.Period?.startsWith('2025-'))) {
   for (const field of moneyFields) {
     const value = readCents(row[field]);
     if (value === null) check(false, `OPEX detail source: missing or invalid ${key}/${field}`);
-    else sourceCents.set(field, sourceCents.get(field) + value);
+    else {
+      sourceCents.set(field, sourceCents.get(field) + value);
+      if (field === 'OPEXActualVND') costCenterCents.set(row.CostCenterKey, costCenterCents.get(row.CostCenterKey) + value);
+    }
   }
 }
 check(expectedKeys.size === 0, `OPEX detail source: missing FY2025 rows ${[...expectedKeys].join(', ')}`);
-const sourceBn = field => Number((Number(sourceCents.get(field)) / 1e11).toFixed(6));
+const asBn = cents => Number((Number(cents) / 1e11).toFixed(6));
+const sourceBn = field => asBn(sourceCents.get(field));
 const detail = sourceBn('OPEXActualVND');
 check(control?.detailTotal === detail && data.totals?.opexActual === detail,
   `OPEX detail total must match FY2025 planning rows (${detail} VND bn)`);
+// Page 2 draws every bar directly from this packet, in the given order.
+const plottedCenters = Array.isArray(data.opexByCostCenter) ? data.opexByCostCenter : [];
+check(plottedCenters.length === centers.length, 'OPEX cost-center chart requires exactly five plotted cost centers');
+for (const center of centers) {
+  const bars = plottedCenters.filter(row => row?.name === center);
+  const expected = asBn(costCenterCents.get(center));
+  check(bars.length === 1 && bars[0].actual === expected,
+    `OPEX cost-center chart ${center} must match FY2025 planning source (${expected} VND bn)`);
+}
+check(plottedCenters.every((row, i) => i === 0 || plottedCenters[i - 1]?.actual >= row?.actual),
+  'OPEX cost-center chart must be ordered by descending expense; equal amounts may appear in either order');
 const renderedCategories = Array.isArray(data.opexByCategory) ? data.opexByCategory : [];
 check(renderedCategories.length === categories.size, 'OPEX four expense categories are required');
 // OpexSection's people-cost ratio sums the first three rendered entries.
