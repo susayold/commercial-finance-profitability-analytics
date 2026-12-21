@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { readPage8ScenarioMargins, checkPage8ScenarioMarginPayload } from "./page8_scenario_margin.mjs";
 const root = process.cwd();
 const snapshot = JSON.parse(fs.readFileSync(path.join(root, "data/governance/recruiter_metric_snapshot.json"), "utf8"));
+const ownerMargins = readPage8ScenarioMargins(snapshot);
 const backtest = JSON.parse(fs.readFileSync(path.join(root, "data/forecast/rolling_origin_revenue_backtest_summary.json"), "utf8"));
 const plan = fs.readFileSync(path.join(root, "data/planning/three_year_operating_plan.csv"), "utf8").trim().split(/\r?\n/);
 const headers = plan.shift().split(",");
@@ -39,6 +41,7 @@ const out = {
   evidence: "SIMULATED/DERIVED + SIMULATED_HISTORICAL_BACKTEST",
   liquidity: {status:"WITHHELD_PENDING_OPENING_STATE_RECONCILIATION", guardrail:8.0, note:"Long-range cash trajectory is withheld until opening cash and debt are linked to the governed planning baseline."}
 };
+checkPage8ScenarioMarginPayload(out, ownerMargins);
 const outPath = path.join(root, "site/data/generated/page8-forecast.json");
 fs.writeFileSync(outPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
 console.log(`Wrote ${outPath}`);

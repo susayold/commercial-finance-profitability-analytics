@@ -1,8 +1,16 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { readPage8ScenarioMargins, checkPage8ScenarioMarginPayload } from "./page8_scenario_margin.mjs";
 const root = process.cwd();
 const data = JSON.parse(fs.readFileSync(`${root}/site/data/generated/page8-forecast.json`, "utf8"));
 const backtest = JSON.parse(fs.readFileSync(`${root}/data/forecast/rolling_origin_revenue_backtest_summary.json`, "utf8"));
+const snapshot = JSON.parse(fs.readFileSync(`${root}/data/governance/recruiter_metric_snapshot.json`, "utf8"));
+try {
+  checkPage8ScenarioMarginPayload(data, readPage8ScenarioMargins(snapshot));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 const fails = [];
 if (Object.hasOwn(data, 'sensitivity')) fails.push('unsupported one-driver EBITDA sensitivities must not ship');
 const expect = { Base:[82.5138,12.8956,54], Upside:[85.7182,17.4496,48], Downside:[76.9061,3.4933,68] };
@@ -44,7 +52,7 @@ for (const key of ['vintages','drivers','decisions']) if (new RegExp(`const ${ke
 if (!data.longRangeOutlook.every(r => r.cash === null)) fails.push('long-range cash is not withheld');
 // Recompute FY2026–FY2028 earnings from the governed FY2025 Base and displayed drivers,
 // rather than trusting expected/generated cells written by the annual plan builder.
-const opening = JSON.parse(fs.readFileSync(`${root}/data/governance/recruiter_metric_snapshot.json`, "utf8")).scenarios.BASE;
+const opening = snapshot.scenarios.BASE;
 const [openingRevenue, openingGrossProfit, openingEbitda] = ["REV_NET", "GROSS_PROFIT", "EBITDA_PROXY"].map(key => opening[key]?.unit === "VND bn" ? opening[key].value : undefined);
 const [planHeader, ...planRows] = fs.readFileSync(`${root}/data/planning/three_year_operating_plan.csv`, "utf8").trim().split(/\r?\n/).map(line => line.split(","));
 const plan = planRows.map(row => Object.fromEntries(planHeader.map((key, index) => [key, row[index]])));
