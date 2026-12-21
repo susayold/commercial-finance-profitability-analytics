@@ -41,8 +41,21 @@ for (const [label, expectedRoute] of expectedQuestionRoutes) {
 need(/page1Data\.questions\.map\s*\(\s*\(\s*\[\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\]\s*\)\s*=>\s*<a\b[^>]*\bhref\s*=\s*\{\s*`#\$\{\s*\1\s*\}`\s*\}/.test(p1) &&
   /function\s+ExecutivePageOne\b[\s\S]*<Questions\s*\/>/.test(p1), 'Page 1 Executive questions must render their explicit route ids as hashes');
 need(/separate from the canonical FY2025 Base scenario/.test(p2), 'Page 2 comparator boundary missing');
-const below = d3.channels.filter((x) => x.cm < d3.canonical.hurdle).map((x) => x.channel).sort();
-need(JSON.stringify(below) === JSON.stringify(['D2C','Marketplace','Modern Trade']), 'Page 3 below-hurdle channel set mismatch');
+// The channel ledger's own hurdle is not the separate canonical 25% reference or the promotion ROI rule.
+const [channelHeader, ...channelRows] = read('data/finance_model/final_v1/dim_channel.csv').trim().split(/\r?\n/).map(line => line.split(','));
+const channelCols = Object.fromEntries(channelHeader.map((name, i) => [name, i]));
+const channelHurdles = new Map();
+for (const cells of channelRows) {
+  const key = cells[channelCols.ChannelKey];
+  const raw = cells[channelCols.CMHurdle]?.trim();
+  const hurdle = Number(raw) * 100;
+  need(Boolean(key) && !channelHurdles.has(key) && Boolean(raw) && Number.isFinite(hurdle), 'Page 3 channel hurdle source is invalid: ' + key);
+  channelHurdles.set(key, hurdle);
+}
+need(d3.channels.length === channelHurdles.size && new Set(d3.channels.map(row => row.channelKey)).size === d3.channels.length &&
+  d3.channels.every(row => Number.isFinite(row.hurdle) && row.hurdle === channelHurdles.get(row.channelKey) &&
+    Number.isFinite(row.cm) && row.netRevenue > 0 && Math.abs(row.cm - row.contribution / row.netRevenue * 100) < 1e-9),
+  'Page 3 published channel hurdle or weighted CM differs from the governed source');
 // Page 3 deduction bars represent shares of deductions; zero modeled inputs must not render positive bars.
 const gtnView = p3.slice(p3.indexOf('function GtnBridge()'), p3.indexOf('function commercialPvmChain()'));
 const gtnFields = ['discount', 'returns', 'rebates', 'voucherSupport'];
@@ -57,7 +70,12 @@ need(gtnFields.every((key) => gtnView.includes('c.' + key)) &&
   gtnView.includes('share of total modeled deductions') && gtnView.includes('do not establish that real deductions were absent'),
   'Page 3 gross-to-net chart must use deduction shares and distinguish modeled zero');
 const conclusions = read('site/app/finance-conclusions.tsx');
-need(/General Trade and Wholesale clear the modeled 25%/.test(conclusions) && /Modern Trade \(24.71%\) and D2C \(22.97%\) also fall below/.test(conclusions) && /Marketplace 9.48% CM/.test(conclusions), 'Page 3 channel conclusion mismatch');
+const channelView = p3.slice(p3.indexOf('function ChannelEconomics()'), p3.indexOf('function GtnBridge()'));
+const commercialConclusion = conclusions.slice(conclusions.indexOf('"commercial":'), conclusions.indexOf('"profitability":'));
+need((channelView.match(/channelMarginCheck\(c\)/g) || []).length === 2 &&
+  channelView.includes('marginScreenLabel(c)') && /row\.cm\s*>=\s*row\.hurdle/.test(conclusions) &&
+  commercialConclusion.includes('clearedChannelNames') && commercialConclusion.includes('marketplaceGtn.hurdle'),
+  'Page 3 Channel Economics and Detailed Conclusions must apply each row’s own modeled hurdle');
 for (const [source, id] of [[p1,'executive'],[p2,'performance'],[p3,'commercial'],[p4,'profitability'],[p5,'costing'],[p6,'resources'],[p7,'cash'],[p8,'forecast'],[p9,'controls'],[p10,'dashboard']]) need(source.includes('report="'+id+'"'), 'Detailed conclusion missing: '+id);
 const excel = read('site/app/excel/page.tsx');
 need(!/ManagementConclusion|Detailed conclusions/.test(excel), 'Excel route must not render detailed conclusions');

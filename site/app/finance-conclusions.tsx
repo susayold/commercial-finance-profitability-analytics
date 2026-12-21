@@ -29,6 +29,15 @@ const marketplaceGtnLabel = marketplaceGtn && Number.isFinite(marketplaceGtn.gro
   ? ` and ${fmtGtn(marketplaceGtn.gtnLeakage / marketplaceGtn.grossSales * 100)}% gross-to-net leakage`
   : '';
 
+export function channelMarginCheck(row: { cm: number; hurdle: number }) {
+  if (!Number.isFinite(row.cm) || !Number.isFinite(row.hurdle)) return 'unverified';
+  return row.cm >= row.hurdle ? 'pass' : 'fail';
+}
+const channelsMeetingHurdle = commercialOwner.channels.filter(row => channelMarginCheck(row) === 'pass');
+const otherChannelsBelow = commercialOwner.channels.filter(row => row.channelKey !== 'CH03' && channelMarginCheck(row) === 'fail');
+const clearedChannelNames = channelsMeetingHurdle.map(row => row.channel).join(' and ');
+const remainingChannelNames = otherChannelsBelow.map(row => row.channel).join(', ');
+
 const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
 const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
 
@@ -133,12 +142,14 @@ const reports = {
   },
   "commercial": {
     "headline": "Review the fixed-budget proposal against both commercial hurdles.",
-    "verdict": "General Trade and Wholesale clear the modeled 25% contribution-margin hurdle. Treat weaker channels and promotions selectively; maintain price and customer economics before funding additional volume.",
+    "verdict": `${clearedChannelNames ? `Channels meeting their modeled CM hurdles: ${clearedChannelNames}.` : 'No channel is confirmed to meet its modeled CM hurdle.'} Review channel and promotion economics before funding additional volume.`,
     "findings": [
       [
         "Channel economics",
-        "Marketplace 9.48% CM vs 25% hurdle",
-        `Marketplace is the weakest of the five modeled channels; review costs and pricing given its 12% fee assumption${marketplaceGtnLabel}. Modern Trade (24.71%) and D2C (22.97%) also fall below the hurdle.`
+        marketplaceGtn && channelMarginCheck(marketplaceGtn) !== 'unverified'
+          ? `Marketplace ${fmtGtn(marketplaceGtn.cm)}% CM vs ${fmtGtn(marketplaceGtn.hurdle)}% hurdle`
+          : "Marketplace channel CM not verified",
+        `Review Marketplace costs and pricing with its ${marketplaceGtn && Number.isFinite(marketplaceGtn.feeRate) ? `${fmtGtn(marketplaceGtn.feeRate)}% ` : ''}stated fee assumption${marketplaceGtnLabel}. ${remainingChannelNames ? `Other channels below their own hurdles: ${remainingChannelNames}.` : 'Review the row-level table for other channel screens.'}`
       ],
       [
         "Revenue quality",
