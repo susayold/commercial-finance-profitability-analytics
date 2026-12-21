@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const INPUT = path.join(ROOT, 'data', 'financial_statements', 'monthly_income_statement.csv');
+const INPUT = 'data/financial_statements/monthly_income_statement.csv';
+const SALES = 'data/operating_inputs/sales_fact.csv';
 const OUT_DIR = path.join(ROOT, 'data', 'forecast');
 const REPORT = path.join(ROOT, 'reports', 'ROLLING_ORIGIN_FORECAST_BACKTEST_2026-09-08.md');
 const HORIZONS = [1, 3, 6];
@@ -20,10 +21,7 @@ const MIN_HISTORY = 12;
 const PRIMARY_MODEL = 'SEASONAL_NAIVE_12';
 const EVIDENCE_CLASS = 'SIMULATED_HISTORICAL_BACKTEST';
 
-fs.mkdirSync(OUT_DIR, { recursive: true });
-fs.mkdirSync(path.dirname(REPORT), { recursive: true });
-
-function parseCsv(text) {
+function parseCsv(text, name, required) {
   const rows = [];
   let row = [], field = '', quoted = false;
   for (let i = 0; i < text.length; i += 1) {
@@ -37,16 +35,78 @@ function parseCsv(text) {
     else if (ch === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
     else field += ch;
   }
+  if (quoted) throw new Error(`${name}: unclosed quoted field`);
   if (field.length || row.length) { row.push(field); rows.push(row); }
-  const header = rows.shift().map((x) => x.trim());
-  return rows.filter((r) => r.some((x) => x !== '')).map((r) => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));
+  const header = rows.shift()?.map((x) => x.trim());
+  if (!header || new Set(header).size !== header.length || required.some((field) => !header.includes(field))) {
+    throw new Error(`${name}: missing required column or duplicate header`);
+  }
+  return rows.filter((r) => r.some((x) => x !== '')).map((r, i) => {
+    if (r.length !== header.length) throw new Error(`${name}: record ${i + 1} does not match the header`);
+    return Object.fromEntries(header.map((h, j) => [h, r[j].trim()]));
+  });
 }
 
-const n = (v) => {
-  const x = Number(v);
-  if (!Number.isFinite(x)) throw new Error(`Expected numeric value, got ${v}`);
-  return x;
-};
+function signedCents(value, label) {
+  if (!/^-?[0-9]+(?:\.[0-9]{1,2})?$/.test(value ?? '')) throw new Error(`${label}: expected a signed VND amount`);
+  const [whole, fraction = ''] = value.replace(/^-/, '').split('.');
+  const amount = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return value.startsWith('-') ? -amount : amount;
+}
+
+function vnd(cents) {
+  const amount = cents < 0n ? -cents : cents;
+  return `${cents < 0n ? '-' : ''}${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`;
+}
+
+function archivedRevenueHistory() {
+  const periods = Array.from({ length: 36 }, (_, i) => `${2023 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`);
+  // Archive builder maps these four fields directly from the non-BI simulated sales extract.
+  // This is an exact monthly tie to the upstream fixture, not an audit of real revenue.
+  const archiveToRaw = [
+    ['net_revenue_vnd', 'net_sales'], ['gross_sales_vnd', 'gross_sales'],
+    ['invoice_discounts_vnd', 'discount'], ['returns_vnd', 'returns'],
+  ];
+  const sources = new Map(periods.map((period) => [period, null]));
+  const lines = new Set();
+  const rawFields = archiveToRaw.map(([, field]) => field);
+  for (const row of parseCsv(fs.readFileSync(path.join(ROOT, SALES), 'utf8'), SALES, ['month', 'date', 'line_id', ...rawFields])) {
+    const period = row.month.slice(0, 7);
+    const key = `${period}/${row.line_id || 'blank line'}`;
+    if (!sources.has(period) || row.month !== `${period}-01` || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || row.date.slice(0, 7) !== period) {
+      throw new Error(`${SALES} ${key}: sales date and month must belong to one archived month`);
+    }
+    if (!row.line_id || lines.has(row.line_id)) throw new Error(`${SALES} ${key}: blank or duplicate sales line ID`);
+    lines.add(row.line_id);
+    const totals = sources.get(period) ?? [0n, 0n, 0n, 0n];
+    rawFields.forEach((field, i) => { totals[i] += signedCents(row[field], `${SALES} ${key}/${field}`); });
+    sources.set(period, totals);
+  }
+  const otherContra = ['rebates_vnd', 'voucher_support_vnd']; // Explicit zeros in this archive builder, not other models.
+  const archiveFields = archiveToRaw.map(([field]) => field);
+  const statement = new Map();
+  for (const row of parseCsv(fs.readFileSync(path.join(ROOT, INPUT), 'utf8'), INPUT, ['period', ...archiveFields, ...otherContra])) {
+    if (!sources.has(row.period) || statement.has(row.period)) throw new Error(`${INPUT} ${row.period || 'blank period'}: invalid or duplicate archive month`);
+    statement.set(row.period, row);
+  }
+  return periods.map((period) => {
+    const raw = sources.get(period), row = statement.get(period);
+    if (!raw) throw new Error(`${SALES} ${period}: missing sales month`);
+    if (!row) throw new Error(`${INPUT} ${period}: missing archive month`);
+    const [net, gross, discount, returns] = raw;
+    if (net !== gross - discount - returns) throw new Error(`${SALES} ${period}: net sales do not equal gross less discounts and returns`);
+    archiveFields.forEach((field, i) => {
+      const actual = signedCents(row[field], `${INPUT} ${period}/${field}`);
+      if (actual !== raw[i]) throw new Error(`${INPUT} ${period}/${field}: archive VND ${vnd(actual)} != same-month sales_fact VND ${vnd(raw[i])}`);
+    });
+    for (const field of otherContra) {
+      if (signedCents(row[field], `${INPUT} ${period}/${field}`) !== 0n) throw new Error(`${INPUT} ${period}/${field}: expected zero for this archived sales scope`);
+    }
+    if (!Number.isSafeInteger(Number(net))) throw new Error(`${SALES} ${period}: net sales outside the supported backtest precision`);
+    return { period, value: Number(net) / 100 };
+  });
+}
+
 const round = (v, d = 4) => Number(v.toFixed(d));
 const csvEscape = (v) => {
   const s = String(v ?? '');
@@ -57,14 +117,15 @@ const writeCsv = (file, headers, rows) => {
   fs.writeFileSync(path.join(OUT_DIR, file), `${body}\n`, 'utf8');
 };
 
-const source = parseCsv(fs.readFileSync(INPUT, 'utf8'))
-  .map((r) => ({ period: r.period, value: n(r.net_revenue_vnd), evidence_class: r.evidence_class }))
-  .sort((a, b) => a.period.localeCompare(b.period));
-
-if (source.length !== 36) throw new Error(`Expected 36 monthly periods, got ${source.length}`);
-if (source[0].period !== '2023-01' || source.at(-1).period !== '2025-12') {
-  throw new Error(`Unexpected history window: ${source[0].period}..${source.at(-1).period}`);
+let source;
+try {
+  source = archivedRevenueHistory();
+} catch (error) {
+  console.error(`FAIL: rolling-origin archived revenue source tie: ${error.message}`);
+  process.exit(1);
 }
+fs.mkdirSync(OUT_DIR, { recursive: true });
+fs.mkdirSync(path.dirname(REPORT), { recursive: true });
 
 function linearTrendForecast(history12, horizon) {
   const xs = history12.map((_, i) => i);

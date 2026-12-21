@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+// Run: node --test scripts/test_rolling_origin_revenue_source_gate.mjs
+const builder = fileURLToPath(new URL('./build_rolling_origin_revenue_backtest.mjs', import.meta.url));
+const root = fileURLToPath(new URL('..', import.meta.url));
+const income = 'data/financial_statements/monthly_income_statement.csv';
+const sales = 'data/operating_inputs/sales_fact.csv';
+const originals = Object.fromEntries([income, sales].map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+const summary = 'data/forecast/rolling_origin_revenue_backtest_summary.json';
+
+function modify(file, edit) {
+  const [head, ...lines] = originals[file].trimEnd().split(/\r?\n/);
+  const columns = head.split(',');
+  const rows = lines.map((line) => {
+    const values = line.split(',');
+    assert.equal(values.length, columns.length, 'the released synthetic fixture uses flat CSV fields');
+    return Object.fromEntries(columns.map((key, i) => [key, values[i]]));
+  });
+  return [file, [head, ...edit(rows).map((row) => columns.map((key) => row[key]).join(','))].join('\n') + '\n'];
+}
+function copyWith(file, field, match, edit) {
+  return modify(file, (rows) => {
+    const row = rows.find((r) => r[field] === match);
+    assert.ok(row, `${file}/${match} is a real released fixture`);
+    edit(row);
+    return rows;
+  });
+}
+function run(t, edits = []) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vietnova-archived-revenue-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  for (const [file, content] of Object.entries({ ...originals, ...Object.fromEntries(edits) })) {
+    const target = path.join(temp, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+  const call = spawnSync(process.execPath, [builder], { cwd: temp, encoding: 'utf8' });
+  assert.ifError(call.error);
+  assert.equal(call.signal, null);
+  return { ...call, temp };
+}
+function withheld(t, edits, error) {
+  const call = run(t, edits);
+  assert.equal(call.status, 1, call.stdout + call.stderr);
+  assert.match(call.stderr, error);
+  for (const output of ['data/forecast', 'reports']) assert.equal(fs.existsSync(path.join(call.temp, output)), false);
+}
+
+test('exact original source yields all 195 forecast rows and unchanged published summary', (t) => {
+  const call = run(t);
+  assert.equal(call.status, 0, call.stderr);
+  const detail = fs.readFileSync(path.join(call.temp, 'data/forecast/rolling_origin_revenue_backtest.csv'), 'utf8');
+  assert.equal(detail.trimEnd().split(/\r?\n/).length - 1, 195);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(call.temp, summary), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(root, summary), 'utf8')));
+});
+test('VND 50m revenue rephased Dec to Apr cannot hide behind unchanged annual totals and WAPE', (t) => {
+  const edit = modify(income, (rows) => rows.map((r) => {
+    const delta = { '2025-04': 50_000_000n, '2025-12': -50_000_000n }[r.period];
+    return delta ? { ...r, net_revenue_vnd: String(BigInt(r.net_revenue_vnd) + delta) } : r;
+  }));
+  withheld(t, [edit], /2025-04\/net_revenue_vnd: archive VND 1083589497\.00 != same-month sales_fact VND 1033589497\.00/);
+});
+test('offsetting discount and return changes leave the gross-to-net equation but break raw source parity', (t) => {
+  const edit = copyWith(income, 'period', '2025-04', (r) => {
+    r.invoice_discounts_vnd = String(BigInt(r.invoice_discounts_vnd) + 5_000_000n);
+    r.returns_vnd = String(BigInt(r.returns_vnd) - 5_000_000n);
+  });
+  withheld(t, [edit], /2025-04\/invoice_discounts_vnd: .*same-month sales_fact/);
+});
+test('archive net revenue cannot drift by even one cent', (t) => {
+  const edit = copyWith(income, 'period', '2025-12', (r) => { r.net_revenue_vnd += '.01'; });
+  withheld(t, [edit], /2025-12\/net_revenue_vnd: archive VND 1137824228\.01 != same-month sales_fact VND 1137824228\.00/);
+});
+test('blank contra revenue is not zero in this fixture', (t) => {
+  const edit = copyWith(income, 'period', '2025-12', (r) => { r.rebates_vnd = ''; });
+  withheld(t, [edit], /2025-12\/rebates_vnd: expected a signed VND amount/);
+});
+test('valid numeric zero with decimals preserves the archived rebate and voucher fields', (t) => {
+  const edit = copyWith(income, 'period', '2025-12', (r) => { r.rebates_vnd = '0.00'; r.voucher_support_vnd = '0.0'; });
+  const call = run(t, [edit]);
+  assert.equal(call.status, 0, call.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(call.temp, summary), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(root, summary), 'utf8')));
+});
+test('a duplicated archive month fails even with 36 rows', (t) => {
+  const edit = copyWith(income, 'period', '2025-12', (r) => { r.period = '2025-11'; });
+  withheld(t, [edit], /2025-11: invalid or duplicate archive month/);
+});
+test('a missing archive month cannot form a shorter forecast history', (t) => {
+  const edit = modify(income, (rows) => rows.filter((r) => r.period !== '2025-11'));
+  withheld(t, [edit], /2025-11: missing archive month/);
+});
+test('a missing source month cannot be treated as zero sales', (t) => {
+  const edit = modify(sales, (rows) => rows.filter((r) => r.month !== '2025-11-01'));
+  withheld(t, [edit], /2025-11: missing sales month/);
+});
+test('duplicate sales identity fails even with the same amounts and row count', (t) => {
+  const edit = copyWith(sales, 'line_id', 'LINE000000002', (r) => { r.line_id = 'LINE000000001'; });
+  withheld(t, [edit], /2023-01\/LINE000000001: blank or duplicate sales line ID/);
+});
+test('sale moved between source month keys but with original date is withheld', (t) => {
+  const edit = copyWith(sales, 'line_id', 'LINE000000001', (r) => { r.month = '2023-02-01'; });
+  withheld(t, [edit], /2023-02\/LINE000000001: sales date and month must belong/);
+});
+test('matched raw and archived net changes cannot hide a broken monthly gross-to-net equation', (t) => {
+  const sourceEdit = copyWith(sales, 'line_id', 'LINE000000001', (r) => { r.net_sales = String(BigInt(r.net_sales) + 1n); });
+  const statementEdit = copyWith(income, 'period', '2023-01', (r) => { r.net_revenue_vnd = String(BigInt(r.net_revenue_vnd) + 1n); });
+  withheld(t, [sourceEdit, statementEdit], /2023-01: net sales do not equal gross less discounts and returns/);
+});
