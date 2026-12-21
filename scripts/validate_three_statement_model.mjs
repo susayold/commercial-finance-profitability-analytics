@@ -76,6 +76,51 @@ add('cash_movement_controls', cashGrainOk && !failedMovement.length,
   cashDetail('closing less opening = reported net cash = CFO − CAPEX + drawdowns − repayments within 1 VND', failedMovement));
 add('cash_roll_forward', cashGrainOk && !failedContinuity.length,
   cashDetail('opening cash equals prior closing cash within 1 VND', failedContinuity));
+/* Match only the archived synthetic project schedule. Cash payments are a
+ * separate source field from additions; net PP&E starts at zero in this case. */
+const fixedAssets = path.join(ROOT, 'data', 'finance_model', 'final_v1', 'fact_capex.csv');
+const projectIds = new Set(['P-001', 'P-002', 'P-003', 'P-004', 'P-005', 'P-006']);
+const assetsByMonth = new Map(periods.map(period => [period, new Map()]));
+const assetSourceIssues = new Set(), capexPaymentIssues = [], ppeRollIssues = [];
+if (!fs.existsSync(fixedAssets)) assetSourceIssues.add('missing synthetic fact_capex.csv');
+for (const row of fs.existsSync(fixedAssets) ? readCsv(fixedAssets) : []) {
+  const month = assetsByMonth.get(row.Period);
+  if (!month || row.CompanyKey !== 'VN' || row.EvidenceClass !== 'SIMULATED'
+      || !projectIds.has(row.ProjectKey) || month.has(row.ProjectKey)) {
+    assetSourceIssues.add(`${row.Period || 'blank month'}/${row.ProjectKey || 'blank project'} (invalid or duplicate source key)`);
+    continue;
+  }
+  month.set(row.ProjectKey, ['ActualCAPEXVND', 'DepreciationVND', 'CashPaymentVND'].map(field => cents(row[field])));
+}
+if (cashGrainOk) for (const [i, period] of periods.entries()) {
+  const projects = assetsByMonth.get(period);
+  if (projects.size !== projectIds.size) {
+    assetSourceIssues.add(`${period} (missing project)`);
+    continue;
+  }
+  let additions = 0n, depreciation = 0n, paid = 0n, valid = true;
+  for (const [project, [addition, da, payment]] of projects) {
+    if ([addition, da, payment].includes(null)) {
+      assetSourceIssues.add(`${period}/${project} (invalid source amount)`);
+      valid = false;
+      continue;
+    }
+    additions += addition; depreciation += da; paid += payment;
+  }
+  if (!valid) continue;
+  const prior = i ? cents(balanceByMonth.get(periods[i - 1]).ppe_net_closing_vnd) : 0n;
+  const closing = cents(balanceByMonth.get(period).ppe_net_closing_vnd);
+  if (prior === null || !cashNear(closing, prior + additions - depreciation)) ppeRollIssues.push(period);
+  if (!cashNear(cents(cashByMonth.get(period).capex_vnd), paid)) capexPaymentIssues.push(period);
+}
+const assetSourceOk = cashGrainOk && !assetSourceIssues.size;
+add('fixed_asset_source_grain', assetSourceOk,
+  cashDetail('one archived synthetic VN schedule row per project and statement month', [...assetSourceIssues]));
+add('cash_capex_payment_tie', assetSourceOk && !capexPaymentIssues.length,
+  cashDetail('archived positive-outflow cash-flow CapEx vs same-month scheduled cash payments within 1 VND', capexPaymentIssues));
+add('ppe_net_roll_forward', assetSourceOk && !ppeRollIssues.length,
+  cashDetail('archived net PP&E = prior net PP&E + additions - source depreciation within 1 VND', ppeRollIssues));
+
 /* Archived synthetic equity has no non-PAT movements. Account 3000
  * carries signed opening equity, not the closing balance. */
 const equityTb = new Map(), equityTbIssues = new Set();

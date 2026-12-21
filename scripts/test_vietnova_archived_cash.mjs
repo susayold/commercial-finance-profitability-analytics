@@ -14,6 +14,7 @@ const accounting = ['trial_balance_monthly', 'trial_balance_checks', 'journal_ad
 const cf = 'data/financial_statements/monthly_cash_flow.csv';
 const bs = 'data/financial_statements/monthly_balance_sheet.csv';
 const tb = 'data/accounting/trial_balance_monthly.csv';
+const assetSource = 'data/finance_model/final_v1/fact_capex.csv';
 const originals = new Map([
   ...statements.map(name => `data/financial_statements/${name}.csv`),
   ...accounting.map(name => `data/accounting/${name}.csv`),
@@ -21,13 +22,14 @@ const originals = new Map([
   'data/operating_inputs/receivables.csv',
   'data/operating_inputs/payables.csv',
   'data/operating_inputs/inventory.csv',
+  assetSource,
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
-function change(source, period, updates, account) {
+function change(source, period, updates, account, keyField = 'account') {
   const lines = source.split(/\r?\n/);
   // The archived statement CSVs use flat, unquoted fields; fail if that changes.
   const header = lines[0].split(',');
-  const accountColumn = header.indexOf('account');
+  const accountColumn = header.indexOf(keyField);
   if (account !== undefined) assert.ok(accountColumn >= 0);
   const idx = lines.findIndex(line => {
     const fields = line.split(',');
@@ -165,5 +167,19 @@ const ppeLowered = change(originals.get(tb), '2025-12', { debit_vnd: add(-1_000_
 const equityMisclassifiedTb = change(ppeLowered, '2025-12', { debit_vnd: add(1_000_000) }, '3000');
 check('December TB still balances but its signed 3000 no longer matches opening equity',
   [[tb, equityMisclassifiedTb]], 1, /FAIL equity_tb_opening_tie .*2025-12\/3000/);
+const addWholeSourceVnd = amount => value => {
+  assert.match(value, /^-?\d+(?:\.0+)?$/);
+  return String(BigInt(value.split('.')[0]) + BigInt(amount));
+};
+const aprilPayment = change(originals.get(assetSource), '2025-04',
+  { CashPaymentVND: addWholeSourceVnd(-1_000_000) }, 'P-001', 'ProjectKey');
+const rephasedPayment = change(aprilPayment, '2025-05',
+  { CashPaymentVND: addWholeSourceVnd(1_000_000) }, 'P-001', 'ProjectKey');
+check('April-to-May schedule payment rephase keeps FY payments but fails monthly cash tie', [
+  [assetSource, rephasedPayment],
+], 1, /FAIL cash_capex_payment_tie [^\n]*2025-04, 2025-05\nPASS ppe_net_roll_forward/);
+check('December net PP&E misclassified within other assets leaves BS totals but fails roll-forward', [
+  december(bs, { ppe_net_closing_vnd: add(1_000_000), ar_closing_vnd: add(-1_000_000) }),
+], 1, /PASS cash_capex_payment_tie [^\n]*\nFAIL ppe_net_roll_forward .*2025-12/);
 for (const [file, content] of originals) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), content);
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);
