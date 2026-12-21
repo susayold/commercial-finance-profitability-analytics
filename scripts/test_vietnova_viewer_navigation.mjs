@@ -32,8 +32,8 @@ class Element {
       scrollTop:0, scrollLeft:0, clientHeight:480, clientWidth:800, classList:{add(){}} });
   }
   addEventListener(type, fn) { (this.events[type] ??= []).push(fn); }
-  emit(type) {
-    const event = { target:this, defaultPrevented:false, preventDefault(){ this.defaultPrevented = true; } };
+  emit(type, properties = {}) {
+    const event = { target:this, defaultPrevented:false, ...properties, preventDefault(){ this.defaultPrevented = true; } };
     for (const fn of this.events[type] ?? []) fn(event);
     return event;
   }
@@ -42,6 +42,7 @@ class Element {
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
   querySelectorAll() { return this.children; } // sheet-nav buttons
+  closest(selector) { return selector === 'td[data-cell]' && this.dataset.cell ? this : null; }
   newChild() { const child = new Element(); this.append(child); return child; }
   createTHead() { return this.newChild(); }
   createTBody() { return this.newChild(); }
@@ -140,3 +141,40 @@ assertContext('Finance','H45','Tiền cuối kỳ · May-27');
 assertContext('Finance Input','G43','');
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
+
+// Standard grid boundary keys must move both cell focus and reviewed evidence.
+direct("'Sales Input'!AB40");
+const gridKey = (key, options = {}, target = document.activeElement) =>
+  el('grid-wrap').emit('keydown', {key, ...options, target});
+const assertGridNavigation = (key, expected, modifiers = {}) => {
+  assert.equal(gridKey(key,modifiers).defaultPrevented,true,key+' must prevent native scroll inside a cell');
+  assert.equal(document.activeElement.dataset.cell,expected);
+  assert.equal(document.activeElement.attributes['aria-selected'],'true');
+  assert.equal(el('inspect-title').textContent,'Sales Input!'+expected);
+  assert.equal(el('cell-reference').value,"'Sales Input'!"+expected);
+  assert.equal(el('reopen-reference').attributes.href,'workbook.html?sheet=Sales%20Input&cell='+expected);
+};
+assertGridNavigation('End','AH40');
+assertGridNavigation('Home','A40');
+assertGridNavigation('End','AH56',{ctrlKey:true});
+assertGridNavigation('Home','A1',{ctrlKey:true});
+assertGridNavigation('ArrowRight','B1');
+// A sparse row still uses its rendered boundary, not the last nonblank value.
+direct("'Sales Input'!B2");
+assertGridNavigation('End','AH2');
+assert.equal(el('raw').textContent,'(none)');
+assertGridNavigation('Home','A2');
+const beforeIgnoredKeys = evidence();
+assert.equal(gridKey('Home',{shiftKey:true}).defaultPrevented,false);
+assert.equal(gridKey('ArrowLeft',{altKey:true}).defaultPrevented,false);
+assert.equal(gridKey('End',{metaKey:true}).defaultPrevented,false);
+assert.equal(gridKey('End',{isComposing:true}).defaultPrevented,false);
+assert.equal(gridKey('End',{},el('grid-wrap')).defaultPrevented,false);
+const focused = document.activeElement;
+assert.equal(gridKey('End',{}, {closest:()=>focused}).defaultPrevented,false);
+focused.isContentEditable = true;
+assert.equal(gridKey('End').defaultPrevented,false);
+delete focused.isContentEditable;
+assert.deepEqual(evidence(),beforeIgnoredKeys);
+assert.equal(document.activeElement,focused);
+console.log('PASS: Home/End move focus and cited evidence within row and sheet bounds only.');

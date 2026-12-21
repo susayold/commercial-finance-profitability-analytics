@@ -134,7 +134,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <p class="reference-help" id="reference-help"><a id="reopen-reference" href="workbook.html">Reopen this cell</a> works within the extracted draft, not as a public link.</p>
 <p class="reference-status" id="reference-status" role="status"></p>
 </div>
-<p class="tip">Click a cell, use the arrow keys, or paste a reference like Commercial!D121 or a direct link formula like =Control!C5 into Cell / reference.</p>
+<p class="tip">Click a cell, use the arrow keys, or paste a reference like Commercial!D121 or a direct link formula like =Control!C5 into Cell / reference. In the grid, Home and End move to the row edges; add Ctrl for the sheet edges.</p>
 </aside>
 </div>
 <details class="about"><summary>Snapshot provenance and viewer scope</summary>
@@ -460,12 +460,20 @@ el("grid-wrap").addEventListener("click", e => {
 });
 el("grid-wrap").addEventListener("keydown", e => {
   const node = e.target.closest("td[data-cell]");
-  const move = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
-  if (!node || !move) return;
-  e.preventDefault();
+  if (!node || e.target !== node || node.isContentEditable || e.isComposing || e.defaultPrevented ||
+      e.altKey || e.metaKey || e.shiftKey) return;
   const [r,c]=coord(node.dataset.cell);
-  const row = Math.max(1,Math.min(sheet.rows,r+move[0]));
-  const col = Math.max(1,Math.min(sheet.cols,c+move[1]));
+  const move = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+  let row = r, col = c;
+  if (move) {
+    row = Math.max(1,Math.min(sheet.rows,r+move[0]));
+    col = Math.max(1,Math.min(sheet.cols,c+move[1]));
+  } else if (e.key === "Home" || e.key === "End") {
+    const end = e.key === "End";
+    col = end ? sheet.cols : 1;
+    if (e.ctrlKey) row = end ? sheet.rows : 1;
+  } else return;
+  e.preventDefault();
   choose(cols(col)+row,true,true);
 });
 el("address").addEventListener("input",()=>el("address").setCustomValidity(""));
