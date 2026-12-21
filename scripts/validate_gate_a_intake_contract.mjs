@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { gateACloseChronologyIssues } from "./gate_a_close_chronology.mjs";
 
 function parseCsv(text) {
   const rows=[]; let row=[], field="", quoted=false;
@@ -37,7 +38,8 @@ if(mode==="template"){
   add("Allowed statuses",rows.every(r=>["DRAFT","FROZEN","SUPERSEDED"].includes(r.snapshot_status)&&["LIVE_INTERNAL","SIMULATED","DEMO_FIXTURE_ONLY"].includes(r.evidence_class)&&["YES","NO"].includes(r.gate_a_eligible)),"invalid="+rows.filter(r=>!["DRAFT","FROZEN","SUPERSEDED"].includes(r.snapshot_status)||!["LIVE_INTERNAL","SIMULATED","DEMO_FIXTURE_ONLY"].includes(r.evidence_class)||!["YES","NO"].includes(r.gate_a_eligible)).length);
   add("Governance fields populated",rows.every(r=>[r.snapshot_id,r.forecast_version_id,r.source_model_version,r.approver_name,r.approver_role,r.approval_reference,r.source_system,r.source_export_uri,r.actuals_source_uri,r.mapping_note,r.sha256].every(Boolean)),"violations="+rows.filter(r=>![r.snapshot_id,r.forecast_version_id,r.source_model_version,r.approver_name,r.approver_role,r.approval_reference,r.source_system,r.source_export_uri,r.actuals_source_uri,r.mapping_note,r.sha256].every(Boolean)).length);
   add("SHA-256 format",rows.every(r=>/^[A-Fa-f0-9]{64}$/.test(r.sha256)),"invalid="+rows.filter(r=>!/^[A-Fa-f0-9]{64}$/.test(r.sha256)).length);
-  add("Date order",rows.every(r=>{const c=new Date(r.forecast_created_at),cut=new Date(r.forecast_cutoff_at),close=new Date(r.actual_period_close_date+"T23:59:59Z"),av=new Date(r.actual_available_at);return c<=cut&&cut<close&&cut<av}),"violations="+rows.filter(r=>{const c=new Date(r.forecast_created_at),cut=new Date(r.forecast_cutoff_at),close=new Date(r.actual_period_close_date+"T23:59:59Z"),av=new Date(r.actual_available_at);return !(c<=cut&&cut<close&&cut<av)}).length);
+  const chronologyIssues = gateACloseChronologyIssues(rows);
+  add("Date order and closed-actual availability", chronologyIssues.length === 0, chronologyIssues.join("; ") || "valid");
   const expected=r=>r.snapshot_status==="FROZEN"&&r.evidence_class==="LIVE_INTERNAL"&&/^https?:/i.test(r.source_export_uri)&&/^https?:/i.test(r.actuals_source_uri)?"YES":"NO";
   add("Eligibility recomputation",rows.every(r=>r.gate_a_eligible===expected(r)),"mismatches="+rows.filter(r=>r.gate_a_eligible!==expected(r)).length);
   add("Non-eligible rows documented",rows.filter(r=>r.gate_a_eligible==="NO").every(r=>r.exclusion_reason.length>0),"undocumented="+rows.filter(r=>r.gate_a_eligible==="NO"&&!r.exclusion_reason).length);
