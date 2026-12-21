@@ -69,8 +69,8 @@ def build(case):
     drows.append((bad_name,absent,"Receipt missing; amounts withheld",None,None,None,None,None))
     mkeys={"NWC impact":dims[3][0],"Buyer modeled payment":dims[4][0],"Modeled true-up":dims[5][0]}
     # Scope A is the overview default, not permission to override a B-only filter.
-    supported_scope=f"KEEPFILTERS ( Cases[Scope] = {q(good_name)} )"
-    measures={key:f"CALCULATE ( SELECTEDVALUE ( Cases[{col}] ), {supported_scope} )" for key,col in mkeys.items()}
+    supported_scope=f"KEEPFILTERS ( 'Cases'[Scope] = {q(good_name)} )"
+    measures={key:f"CALCULATE ( SELECTEDVALUE ( 'Cases'[{col}] ), {supported_scope} )" for key,col in mkeys.items()}
     out={}
     def js(p,o): out[p]=json.dumps(o,ensure_ascii=False,indent=2)+"\n"
     js(NAME+".pbip",{"$schema":ROOT+"pbip/pbipProperties/1.0.0/schema.json","version":"1.0","artifacts":[{"report":{"path":REPORT}}],"settings":{"enableAutoRecovery":True}})
@@ -79,14 +79,14 @@ def build(case):
     out[MD+"/database.tmdl"]="database 57e064e1-4780-5ba7-a17d-704a4863b2da\n\tcompatibilityLevel: 1600\n\tcompatibilityMode: powerBI\n"
     out[MD+"/model.tmdl"]='model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\tsourceQueryCulture: en-US\n\tdataAccessOptions\n\t\tlegacyRedirects\n\nannotation __PBI_TimeIntelligenceEnabled = 0\n\nannotation PBI_QueryOrder = ["Cases", "POTrace"]\n\nref table Cases\nref table POTrace\n'
     out[MD+"/tables/Cases.tmdl"]=model_table("Cases",dims,srows,measures)
-    out[MD+"/tables/POTrace.tmdl"]=model_table("POTrace",det,drows,{"Supported NWC":f"CALCULATE ( SUM ( POTrace[Net NWC VND m] ), {supported_scope} )"})
+    out[MD+"/tables/POTrace.tmdl"]=model_table("POTrace",det,drows,{"Supported NWC":f"CALCULATE ( SUM ( 'POTrace'[Net NWC VND m] ), {supported_scope} )"})
     # A report/page/visual filter for B must not expose A's synthetic price.
     scope_measures=[
         line for table in ("Cases","POTrace")
         for line in out[MD+f"/tables/{table}.tmdl"].splitlines()
-        if line.startswith("\tmeasure ") and "Cases[Scope]" in line
+        if line.startswith("\tmeasure ") and "'Cases'[Scope]" in line
     ]
-    if len(scope_measures)!=len(mkeys)+1 or any("KEEPFILTERS ( Cases[Scope] = " not in line for line in scope_measures):
+    if len(scope_measures)!=len(mkeys)+1 or any("KEEPFILTERS ( 'Cases'[Scope] = " not in line for line in scope_measures):
         raise ValueError("Scope-sensitive measures must preserve the current scenario filter")
     out[MD+"/relationships.tmdl"]="relationship 87d8af7c-2067-5608-894f-ed10930c240c\n\tfromColumn: POTrace.Scope\n\ttoColumn: Cases.Scope\n"
     out[".gitignore"]="**/.pbi/\n"

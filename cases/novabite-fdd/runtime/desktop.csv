@@ -1,0 +1,5 @@
+﻿"test","rows","values","maxAbsoluteError","Desktop"
+"Default","1","4","0",
+"Unsupported blocked","1","4","0",
+"Real zero","1","2","0",
+"Supported","1","3","0",
