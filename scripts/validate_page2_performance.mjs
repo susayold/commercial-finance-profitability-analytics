@@ -64,10 +64,11 @@ const moneyFields = ['OPEXActualVND', ...categories.values()];
 const roster = csv('data/finance_model/final_v1/fact_opex_headcount.csv',
   ['Period', 'CompanyKey', 'CostCenterKey', 'EvidenceClass', 'SourceSystem', ...moneyFields]);
 const centers = ['CC-SALES', 'CC-MKT', 'CC-FIN', 'CC-OPS', 'CC-IT'];
-const expectedKeys = new Set(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`)
-  .flatMap(month => centers.map(center => `${month}/${center}`)));
+const months = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
+const expectedKeys = new Set(months.flatMap(month => centers.map(center => `${month}/${center}`)));
 const sourceCents = new Map(moneyFields.map(field => [field, 0n]));
 const costCenterCents = new Map(centers.map(center => [center, 0n]));
+const monthCents = new Map(months.map(month => [month, 0n]));
 const readCents = raw => {
   const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(raw ?? '');
   return m ? BigInt(m[1] + m[2] + (m[3] ?? '').padEnd(2, '0')) : null;
@@ -84,7 +85,10 @@ for (const row of roster.filter(row => row.Period?.startsWith('2025-'))) {
     if (value === null) check(false, `OPEX detail source: missing or invalid ${key}/${field}`);
     else {
       sourceCents.set(field, sourceCents.get(field) + value);
-      if (field === 'OPEXActualVND') costCenterCents.set(row.CostCenterKey, costCenterCents.get(row.CostCenterKey) + value);
+      if (field === 'OPEXActualVND') {
+        costCenterCents.set(row.CostCenterKey, costCenterCents.get(row.CostCenterKey) + value);
+        monthCents.set(row.Period, monthCents.get(row.Period) + value);
+      }
     }
   }
 }
@@ -94,6 +98,15 @@ const sourceBn = field => asBn(sourceCents.get(field));
 const detail = sourceBn('OPEXActualVND');
 check(control?.detailTotal === detail && data.totals?.opexActual === detail,
   `OPEX detail total must match FY2025 planning rows (${detail} VND bn)`);
+// The annual OPEX total can tie even if a packet moves expense between closes.
+const publishedMonths = Array.isArray(data.monthly) ? data.monthly : [];
+check(publishedMonths.length === months.length, 'OPEX month checks require exactly twelve FY2025 packet rows');
+for (const month of months) {
+  const rows = publishedMonths.filter(row => row?.month === month);
+  const expected = asBn(monthCents.get(month));
+  check(rows.length === 1 && rows[0].actual?.opex === expected,
+    `OPEX actual ${month} must match FY2025 planning source (${expected} VND bn)`);
+}
 // Page 2 draws every bar directly from this packet, in the given order.
 const plottedCenters = Array.isArray(data.opexByCostCenter) ? data.opexByCostCenter : [];
 check(plottedCenters.length === centers.length, 'OPEX cost-center chart requires exactly five plotted cost centers');
