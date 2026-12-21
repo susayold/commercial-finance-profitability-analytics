@@ -1,0 +1,104 @@
+table Monthly
+
+	measure 'Sales' = SUM('Monthly'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Gross profit' = SUM('Monthly'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'EBITDA' = SUM('Monthly'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Gross margin' = DIVIDE(SUM('Monthly'[C02]),SUM('Monthly'[C01]),0)
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'EBITDA margin' = DIVIDE(SUM('Monthly'[C03]),SUM('Monthly'[C01]),0)
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Receivables' = MAXX(TOPN(1,'Monthly','Monthly'[Month],DESC),'Monthly'[C06])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Inventory' = MAXX(TOPN(1,'Monthly','Monthly'[Month],DESC),'Monthly'[C07])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Trade AP' = MAXX(TOPN(1,'Monthly','Monthly'[Month],DESC),'Monthly'[C08])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Net WC' = MAXX(TOPN(1,'Monthly','Monthly'[Month],DESC),'Monthly'[C09])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Recurring' = SUM('Monthly'[C10])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	column C08
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C08
+
+	column C09
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C09
+
+	column C10
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C10
+
+	partition Monthly = m
+		mode: import
+		source =
+				#table(type table [Month = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number, C08 = number, C09 = number, C10 = number], {
+					{"01  2025-01", 1240, 483.600000000000023, 258.833333000000039, 0.39, 0.208736558870968, 1100, 2500, 1480, 1800, 224.766667000000012},
+					{"02  2025-02", 1310, 510.899999999999977, 272.833332999999982, 0.39, 0.208269719847328, 1120, 2600, 1490, 1900, 238.066666999999995},
+					{"03  2025-03", 1350, 526.5, 280.833332999999982, 0.39, 0.208024691111111, 1180, 2770, 1510, 2100, 245.666667000000018},
+					{"04  2025-04", 1380, 538.200000000000045, 286.833333000000039, 0.39, 0.207850241304348, 1190, 2770, 1520, 2100, 251.366666999999978},
+					{"05  2025-05", 1430, 557.700000000000045, 296.833333000000039, 0.39, 0.207575757342657, 1230, 2860, 1540, 2200, 260.866667000000007},
+					{"06  2025-06", 1480, 577.199999999999932, 306.833332999999925, 0.39, 0.207319819594595, 1250, 2960, 1560, 2300, 270.366667000000007},
+					{"07  2025-07", 1500, 585, 310.833333000000039, 0.39, 0.207222222, 1280, 3060, 1580, 2400, 274.166666999999961},
+					{"08  2025-08", 1520, 592.799999999999955, 64.833333000000039, 0.39, 0.042653508552632, 1300, 3050, 1590, 2400, 277.966666999999973},
+					{"09  2025-09", 1540, 600.600000000000023, 318.833332999999982, 0.39, 0.207034631818182, 1320, 3180, 1620, 2500, 281.766667000000041},
+					{"10  2025-10", 1640, 639.600000000000023, 458.833333000000039, 0.39, 0.279776422560976, 1350, 3410, 1660, 2700, 300.766666999999984},
+					{"11  2025-11", 1760, 686.399999999999864, 362.833332999999868, 0.39, 0.206155302840909, 1400, 3720, 1700, 3000, 323.566666999999995},
+					{"12  2025-12", 1850, 721.5, 380.833333000000039, 0.39, 0.205855855675676, 1500, 4110, 1760, 3400, 340.666666999999961}
+				})

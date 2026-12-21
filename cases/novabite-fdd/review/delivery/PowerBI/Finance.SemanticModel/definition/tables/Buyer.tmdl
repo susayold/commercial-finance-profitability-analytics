@@ -1,0 +1,55 @@
+table Buyer
+
+	measure 'Capture' = AVERAGE('Buyer'[C01])
+		formatString: 0.0%;(0.0%);0.0%
+
+	measure 'Savings' = SUM('Buyer'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Run costs' = SUM('Buyer'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Net savings' = SUM('Buyer'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Discounted' = SUM('Buyer'[C05])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Year
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Year
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	partition Buyer = m
+		mode: import
+		source =
+				#table(type table [Year = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number], {
+					{"01  Y1", 0.4, 80, 25, 55, 49.107142857142854},
+					{"02  Y2", 0.7, 140, 25, 115, 91.677295918367335},
+					{"03  Y3", 1, 200, 25, 175, 124.5615433673469}
+				})

@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "engine": "artifact-tool, reopened exported XLSX",
+  "workbook": "NovaBite_FDD.xlsx",
+  "journal_lines": 304,
+  "journal_balanced_entries": 152,
+  "months": 12,
+  "base_fixture_checks": 15,
+  "tracker_rq05_status": "OPEN",
+  "tracker_open_requests": 3,
+  "what_if_tests": [
+    "Signed EV independent of QoE",
+    "NWC 0.10 passes through true-up",
+    "Missing closing source does not show a price",
+    "Zero is valid and changes cash",
+    "Different measurement dates block comparison",
+    "OPEN add-back needs evidence even if marked accepted",
+    "Buyer synergy never enters standalone EBITDA",
+    "Duplicate closing account blocks signed pricing"
+  ],
+  "fee_excluded_equity_bn": {
+    "signed": 26.3,
+    "repriced": 26.725
+  },
+  "signed_final_cash_bn": 26.1,
+  "true_up_bn": -0.35,
+  "formula_scan": "{\"kind\":\"notice\",\"message\":\"Cell search matched 0 entries.\"}"
+}

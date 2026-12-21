@@ -1,0 +1,50 @@
+table Closing
+
+	measure 'Estimate' = SUM('Closing'[C01])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Payment' = SUM('Closing'[C02])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Change' = SUM('Closing'[C03])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	measure 'Largest deduction' = MIN('Closing'[C04])
+		formatString: #,##0.0;(#,##0.0);0.0
+
+	column Component
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Component
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	partition Closing = m
+		mode: import
+		source =
+				#table(type table [Component = text, C01 = number, C02 = number, C03 = number, C04 = number], {
+					{"01  Signed EV", 30600, 30600, 0, 30600},
+					{"02  Funded debt", -4500, -4500, 0, -4500},
+					{"03  Capex payable", -250, -300, -50, -300},
+					{"04  Eligible cash", 750, 800, 50, 800},
+					{"05  Working capital", 0, -300, -300, -300},
+					{"06  Seller costs", -150, -200, -50, -200}
+				})

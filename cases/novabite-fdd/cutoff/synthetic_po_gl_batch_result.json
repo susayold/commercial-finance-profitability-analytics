@@ -1,0 +1,88 @@
+{
+  "status": "RECONCILED_IN_TRAINING_ONLY",
+  "evidence_class": "SYNTHETIC_FIXTURE",
+  "amount_unit": "VND million",
+  "scoped_po_lines": 2,
+  "scoped_gl_lines": 1,
+  "scoped_gl_totals": {
+    "OPERATING_AP": 0,
+    "OPERATING_GRNI": 50,
+    "DEBT_LIKE": 0,
+    "SELLER_FEES": 0
+  },
+  "verified_remittance_splits": {
+    "SIM-BANK-REMITTANCE-150": 150
+  },
+  "incremental_inventory": 150,
+  "incremental_ap": 0,
+  "incremental_grni": 100,
+  "nwc_delta": 50,
+  "baseline_buyer_cash_payment": 26100,
+  "seller_cash_payment": 26450,
+  "buyer_cash_payment": 26150,
+  "true_up": -300,
+  "historical_buyer_ebitda_unchanged": 3650,
+  "detail": [
+    {
+      "evidence_class": "SYNTHETIC_FIXTURE",
+      "status": "RECONCILED_IN_TRAINING_ONLY",
+      "measurement_date": "2026-01-31T23:59:59+07:00",
+      "po_line_id": "SIM-PO-CUTOFF-07-LINE-01",
+      "basis": "integer VND millions; stand-alone purchase cutoff sensitivity",
+      "inventory_reason": "PRE_CLOSE_RECEIPT",
+      "inventory_delta": 100,
+      "purchase_liability": {
+        "observed_ap": 0,
+        "observed_grni": 0,
+        "post_close_ap_delta": 0,
+        "post_close_grni_delta": -100,
+        "closing_ap": 0,
+        "closing_grni": 100,
+        "baseline_ap_coverage": 0,
+        "baseline_grni_coverage": 0,
+        "incremental_ap": 0,
+        "incremental_grni": 100
+      },
+      "nwc_delta": 0,
+      "buyer_payment_delta": 0,
+      "seller_cash_payment": 26450,
+      "buyer_cash_payment": 26100,
+      "true_up": -350,
+      "baseline_buyer_cash_payment": 26100,
+      "baseline_true_up": -350,
+      "historical_buyer_ebitda_unchanged": 3650,
+      "explanation": "Modeled evidence checks are not approval of the original workbook or a real purchase claim."
+    },
+    {
+      "evidence_class": "SYNTHETIC_FIXTURE",
+      "status": "RECONCILED_IN_TRAINING_ONLY",
+      "measurement_date": "2026-01-31T23:59:59+07:00",
+      "po_line_id": "SIM-PO-CUTOFF-08-LINE-01",
+      "basis": "integer VND millions; stand-alone purchase cutoff sensitivity",
+      "inventory_reason": "PRE_CLOSE_RECEIPT",
+      "inventory_delta": 50,
+      "purchase_liability": {
+        "observed_ap": 0,
+        "observed_grni": 0,
+        "post_close_ap_delta": 0,
+        "post_close_grni_delta": -50,
+        "closing_ap": 0,
+        "closing_grni": 50,
+        "baseline_ap_coverage": 0,
+        "baseline_grni_coverage": 50,
+        "incremental_ap": 0,
+        "incremental_grni": 0
+      },
+      "nwc_delta": 50,
+      "buyer_payment_delta": 50,
+      "seller_cash_payment": 26450,
+      "buyer_cash_payment": 26150,
+      "true_up": -300,
+      "baseline_buyer_cash_payment": 26100,
+      "baseline_true_up": -350,
+      "historical_buyer_ebitda_unchanged": 3650,
+      "explanation": "Modeled evidence checks are not approval of the original workbook or a real purchase claim."
+    }
+  ],
+  "scope": "Separate synthetic scope. Does not establish the original closing adjustment or grant price approval."
+}

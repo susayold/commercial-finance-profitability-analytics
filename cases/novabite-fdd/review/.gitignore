@@ -1,0 +1,7 @@
+!delivery/*.xlsx
+!delivery/*.pdf
+!delivery/*.csv
+!delivery/*.png
+!*.zip
+.pbi/
+*.log

@@ -1,0 +1,49 @@
+[
+  {
+    "name": "Default",
+    "query": "EVALUATE ROW(\"A\",[NWC impact],\"B\",[Buyer modeled payment],\"C\",[Modeled true-up],\"D\",[Supported NWC])",
+    "expect": [
+      [
+        50,
+        26150,
+        -300,
+        50
+      ]
+    ]
+  },
+  {
+    "name": "Unsupported blocked",
+    "query": "EVALUATE CALCULATETABLE(ROW(\"A\",INT(ISBLANK([NWC impact])),\"B\",INT(ISBLANK([Buyer modeled payment])),\"C\",INT(ISBLANK([Modeled true-up])),\"D\",INT(ISBLANK([Supported NWC])),\"gate\",SELECTEDVALUE('Cases'[Price approval])),'Cases'[Scope]=\"B | Missing receipt\")",
+    "expect": [
+      [
+        1,
+        1,
+        1,
+        1,
+        "HOLD - RQ-05 OPEN"
+      ]
+    ]
+  },
+  {
+    "name": "Real zero",
+    "query": "EVALUATE CALCULATETABLE(ROW(\"A\",[Supported NWC],\"B\",INT(ISBLANK([Supported NWC]))),'Cases'[Scope]=\"A | Supported two-PO fixture\", 'POTrace'[PO line]=\"SIM-PO-CUTOFF-07-LINE-01\")",
+    "expect": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "Supported",
+    "query": "EVALUATE CALCULATETABLE(ROW(\"A\",[Supported NWC],\"B\",SUM('POTrace'[Existing GRNI VND m]),\"C\",SUM('POTrace'[Incremental GRNI VND m]),\"gate\",SELECTEDVALUE('Cases'[Price approval])),'Cases'[Scope]=\"A | Supported two-PO fixture\", 'POTrace'[PO line]=\"SIM-PO-CUTOFF-08-LINE-01\")",
+    "expect": [
+      [
+        50,
+        50,
+        0,
+        "HOLD - RQ-05 OPEN"
+      ]
+    ]
+  }
+]

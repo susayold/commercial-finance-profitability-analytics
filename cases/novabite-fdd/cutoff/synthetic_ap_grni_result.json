@@ -1,0 +1,30 @@
+{
+  "evidence_class": "SYNTHETIC_FIXTURE",
+  "status": "RECONCILED_IN_TRAINING_ONLY",
+  "measurement_date": "2026-01-31T23:59:59+07:00",
+  "po_line_id": "SIM-PO-CUTOFF-07-LINE-01",
+  "basis": "integer VND millions; stand-alone purchase cutoff sensitivity",
+  "inventory_reason": "PRE_CLOSE_RECEIPT",
+  "inventory_delta": 100,
+  "purchase_liability": {
+    "observed_ap": 0,
+    "observed_grni": 0,
+    "post_close_ap_delta": 0,
+    "post_close_grni_delta": -100,
+    "closing_ap": 0,
+    "closing_grni": 100,
+    "baseline_ap_coverage": 0,
+    "baseline_grni_coverage": 0,
+    "incremental_ap": 0,
+    "incremental_grni": 100
+  },
+  "nwc_delta": 0,
+  "buyer_payment_delta": 0,
+  "seller_cash_payment": 26450,
+  "buyer_cash_payment": 26100,
+  "true_up": -350,
+  "baseline_buyer_cash_payment": 26100,
+  "baseline_true_up": -350,
+  "historical_buyer_ebitda_unchanged": 3650,
+  "explanation": "Modeled evidence checks are not approval of the original workbook or a real purchase claim."
+}

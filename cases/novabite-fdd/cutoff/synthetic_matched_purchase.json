@@ -1,0 +1,201 @@
+{
+  "evidence_class": "SYNTHETIC_FIXTURE",
+  "scenario_label": "New training exercise; no allocation of earlier workpaper evidence",
+  "closing": {
+    "evidence_class": "SYNTHETIC_FIXTURE",
+    "policy_id": "SIM-AGREED-CLOSING-INVENTORY-SCHEDULE",
+    "policy_status": "APPROVED_FOR_TRAINING",
+    "cutoff": "2026-01-31T23:59:59+07:00",
+    "seller_cutoff": "2026-01-31T23:59:59+07:00",
+    "buyer_cutoff": "2026-01-31T23:59:59+07:00",
+    "signed_ev": 30600,
+    "signed_peg": 2400,
+    "seller_other_close": {
+      "trade_receivable": 1400,
+      "prepayments": 200,
+      "trade_payable": 1750,
+      "operating_accruals": 650,
+      "gross_cash": 1050,
+      "restricted_cash": 300,
+      "funded_debt": 4500,
+      "debt_like_capex": 250,
+      "seller_fees": 150
+    },
+    "buyer_other_close": {
+      "trade_receivable": 1420,
+      "prepayments": 180,
+      "trade_payable": 1770,
+      "operating_accruals": 680,
+      "gross_cash": 1100,
+      "restricted_cash": 300,
+      "funded_debt": 4500,
+      "debt_like_capex": 300,
+      "seller_fees": 200
+    },
+    "lots": [
+      {
+        "sku": "CORE",
+        "lot": "L1",
+        "location": "WH01",
+        "seller_units": 280,
+        "seller_unit_cost": 10,
+        "seller_reserve": 0,
+        "count_at": "2026-02-01T12:00:00+07:00",
+        "counted_units": 284,
+        "unowned_units_at_cutoff": 0,
+        "buyer_unit_cost": 10,
+        "buyer_nrv_per_unit": 10,
+        "post_close": [
+          {
+            "id": "CORE-IN",
+            "at": "2026-02-01T08:00:00+07:00",
+            "units_delta": 7,
+            "evidence": "SIM-CORE-IN"
+          },
+          {
+            "id": "CORE-OUT",
+            "at": "2026-02-01T10:00:00+07:00",
+            "units_delta": -3,
+            "evidence": "SIM-CORE-OUT"
+          }
+        ],
+        "evidence": {
+          "seller_book": "SIM-CORE-SELLER_BOOK",
+          "count": "SIM-CORE-COUNT",
+          "ownership": "SIM-CORE-OWNERSHIP",
+          "cost": "SIM-CORE-COST",
+          "nrv": "SIM-CORE-NRV"
+        }
+      },
+      {
+        "sku": "CUTOFF",
+        "lot": "L1",
+        "location": "WH01",
+        "seller_units": 10,
+        "seller_unit_cost": 10,
+        "seller_reserve": 0,
+        "count_at": "2026-02-01T12:00:00+07:00",
+        "counted_units": 10,
+        "unowned_units_at_cutoff": 0,
+        "buyer_unit_cost": 10,
+        "buyer_nrv_per_unit": 10,
+        "post_close": [
+          {
+            "id": "CUTOFF-IN",
+            "at": "2026-02-01T08:30:00+07:00",
+            "units_delta": 10,
+            "evidence": "SIM-CUTOFF-IN"
+          }
+        ],
+        "evidence": {
+          "seller_book": "SIM-CUTOFF-SELLER_BOOK",
+          "count": "SIM-CUTOFF-COUNT",
+          "ownership": "SIM-CUTOFF-OWNERSHIP",
+          "cost": "SIM-CUTOFF-COST",
+          "nrv": "SIM-CUTOFF-NRV"
+        }
+      },
+      {
+        "sku": "NRV",
+        "lot": "L1",
+        "location": "WH01",
+        "seller_units": 25,
+        "seller_unit_cost": 10,
+        "seller_reserve": 20,
+        "count_at": "2026-02-01T12:00:00+07:00",
+        "counted_units": 25,
+        "unowned_units_at_cutoff": 0,
+        "buyer_unit_cost": 10,
+        "buyer_nrv_per_unit": 6,
+        "post_close": [],
+        "evidence": {
+          "seller_book": "SIM-NRV-SELLER_BOOK",
+          "count": "SIM-NRV-COUNT",
+          "ownership": "SIM-NRV-OWNERSHIP",
+          "cost": "SIM-NRV-COST",
+          "nrv": "SIM-NRV-NRV"
+        }
+      },
+      {
+        "sku": "CONSIGNED",
+        "lot": "L1",
+        "location": "WH01",
+        "seller_units": 7,
+        "seller_unit_cost": 10,
+        "seller_reserve": 0,
+        "count_at": "2026-02-01T12:00:00+07:00",
+        "counted_units": 7,
+        "unowned_units_at_cutoff": 7,
+        "buyer_unit_cost": 10,
+        "buyer_nrv_per_unit": 10,
+        "post_close": [],
+        "evidence": {
+          "seller_book": "SIM-CONSIGNED-SELLER_BOOK",
+          "count": "SIM-CONSIGNED-COUNT",
+          "ownership": "SIM-CONSIGNED-OWNERSHIP",
+          "cost": "SIM-CONSIGNED-COST",
+          "nrv": "SIM-CONSIGNED-NRV"
+        }
+      }
+    ]
+  },
+  "assumed_historical_buyer_ebitda_vnd_m": 3650,
+  "qoe_close_adjustments": [],
+  "purchase": {
+    "po_line_id": "SIM-PO-CUTOFF-07-LINE-01",
+    "lot_key": [
+      "CUTOFF",
+      "L1",
+      "WH01"
+    ],
+    "warehouse_event_id": "CUTOFF-IN",
+    "units": 10,
+    "po_unit_cost": 10,
+    "physical_receipt_at": "2026-01-31T21:00:00+07:00",
+    "title_passed_at": "2026-01-31T20:30:00+07:00",
+    "invoice_status": "POSTED_BY_SNAPSHOT",
+    "invoice_booked_at": "2026-02-01T10:15:00+07:00",
+    "invoice_value": 100,
+    "paid_at_or_before_close": 0,
+    "included_in_base_trade_ap": 0,
+    "included_in_base_grni": 0,
+    "liability_spa_bucket": "OPERATING_NWC",
+    "included_in_base_debt_like": 0,
+    "included_in_base_seller_fees": 0,
+    "required_match": "VERIFIED_FOR_TRAINING",
+    "allow_owned_goods_in_transit": true,
+    "evidence": {
+      "po": "SIM-PROC-PO07",
+      "goods_receipt": "SIM-PROC-GRN07-PHYSICAL",
+      "title": "SIM-PROC-TERM07-FOB",
+      "invoice": "SIM-PROC-INVOICE07",
+      "settlement_history": "SIM-PROC-SUPPLIER07-STATEMENT",
+      "ledger_snapshot": "SIM-PROC-GL07-APGRNI",
+      "baseline_overlap": "SIM-PROC-APP07-OPEN-SEPARATE",
+      "liability_classification": "SIM-SPA-OPERATING-NWC-07"
+    },
+    "snapshot": {
+      "as_of": "2026-02-02T19:00:00+07:00",
+      "ap": 0,
+      "grni": 0
+    },
+    "post_close_ledger": [
+      {
+        "id": "SIM-GL07-INVOICE-RECLASS",
+        "at": "2026-02-01T10:15:00+07:00",
+        "kind": "INVOICE_RECLASS",
+        "ap_delta": 100,
+        "grni_delta": -100,
+        "support": "SIM-PROC-INVOICE07"
+      },
+      {
+        "id": "SIM-GL07-BANK-PAYMENT",
+        "at": "2026-02-02T09:00:00+07:00",
+        "kind": "PAYMENT",
+        "ap_delta": -100,
+        "grni_delta": 0,
+        "support": "SIM-PROC-PAYMENT07"
+      }
+    ]
+  }
+}

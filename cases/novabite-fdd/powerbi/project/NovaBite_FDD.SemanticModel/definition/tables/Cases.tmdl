@@ -1,0 +1,57 @@
+table Cases
+
+	column 'Scope'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Scope
+
+	column 'Training status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Training status
+
+	column 'Price approval'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Price approval
+
+	column 'Modeled delta VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Modeled delta VND m
+
+	column 'Modeled payment VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Modeled payment VND m
+
+	column 'Modeled true-up VND m'
+		dataType: int64
+		formatString: #,0;(#,0);0
+		summarizeBy: none
+		sourceColumn: Modeled true-up VND m
+
+	column 'Issue'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Issue
+
+	measure 'NWC impact' = CALCULATE ( SELECTEDVALUE ( 'Cases'[Modeled delta VND m] ), KEEPFILTERS ( 'Cases'[Scope] = "A | Supported two-PO fixture" ) )
+		formatString: #,0;(#,0);0
+
+	measure 'Buyer modeled payment' = CALCULATE ( SELECTEDVALUE ( 'Cases'[Modeled payment VND m] ), KEEPFILTERS ( 'Cases'[Scope] = "A | Supported two-PO fixture" ) )
+		formatString: #,0;(#,0);0
+
+	measure 'Modeled true-up' = CALCULATE ( SELECTEDVALUE ( 'Cases'[Modeled true-up VND m] ), KEEPFILTERS ( 'Cases'[Scope] = "A | Supported two-PO fixture" ) )
+		formatString: #,0;(#,0);0
+
+	partition Cases = m
+		mode: import
+		source =
+			let
+			    Raw = #table({"Scope", "Training status", "Price approval", "Modeled delta VND m", "Modeled payment VND m", "Modeled true-up VND m", "Issue"}, {{"A | Supported two-PO fixture", "TRAINING ONLY", "HOLD - RQ-05 OPEN", 50, 26150, -300, "Selected subset; not proof of full inventory."}, {"B | Missing receipt", "OPEN", "HOLD - RQ-05 OPEN", null, null, null, "Receipt missing; no modeled decision amounts released."}}),
+			    Typed = Table.TransformColumnTypes(Raw, {{"Scope", type text}, {"Training status", type text}, {"Price approval", type text}, {"Modeled delta VND m", Int64.Type}, {"Modeled payment VND m", Int64.Type}, {"Modeled true-up VND m", Int64.Type}, {"Issue", type text}}, "en-US")
+			in
+			    Typed
