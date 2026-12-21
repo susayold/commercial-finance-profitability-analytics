@@ -102,7 +102,7 @@ h1 {color:var(--navy); font-size:38px; line-height:1.12; letter-spacing:-.045em;
 <div class="jumps">
 <form id="jump-preset" class="jump-group">
 <label for="preset">Manager cell</label><select id="preset" required><option value="">Choose a preset…</option>
-<optgroup label="CFO View"><option value="0:H10">Net sales, FY Outlook (H10)</option><option value="0:J12">EBITDA vs budget (J12)</option><option value="0:B16">Lowest month-end cash (B16)</option><option value="0:M16">Facility alert (M16)</option></optgroup>
+<optgroup label="CFO View"><option value="0:H10">Net sales, FY Outlook (H10)</option><option value="0:J12">EBITDA vs budget (J12)</option><option value="0:B16">Lowest month-end cash (B16)</option><option value="0:M16">Forecast opening revolver-limit check (M16)</option></optgroup>
 <optgroup label="Finance"><option value="3:I45">June ending cash (I45)</option><option value="3:I47">June cash-floor gap (I47)</option><option value="3:J37">July opening revolver (J37)</option></optgroup>
 <optgroup label="Finance Input"><option value="5:G17">April Base DSO (G17)</option><option value="5:H21">May Base DIO (H21)</option><option value="5:I49">June Base cap (I49)</option><option value="5:J49">July Base cap (J49)</option></optgroup>
 </select><button type="submit">Open preset</button>
@@ -629,6 +629,35 @@ function checksCashEvidence(a, data) {
       !cellDisplay(guide?.cells.find(c => c[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
   return ["Reported month-end cash (not movement)",month,basis,"VND millions"].join(" · ");
 }
+// The saved headline evaluates forecast opening revolver balances, not covenants.
+function facilityScopeEvidence(a, data) {
+  if (sheet.name !== "CFO View" || a !== "M16" || data?.[1] !== "str" ||
+      cellDisplay(data) !== "Không phát hiện vượt" ||
+      data[4] !== "IF(COUNTIF(M41:M52,\"Vượt\")>0,TEXT(INDEX(K41:K52,MATCH(\"Vượt\",M41:M52,0)),\"mm/yyyy\")&\": \"&IF(INDEX(O41:O52,MATCH(\"Vượt\",M41:M52,0))<0.1,\"<0.1\",TEXT(INDEX(O41:O52,MATCH(\"Vượt\",M41:M52,0)),\"#,##0.0\"))&\" triệu\",IF(COUNTIF(M41:M52,\"Chưa rõ\")>0,\"Chưa đủ dữ liệu\",IF(COUNTIF(M41:M52,\"Actual\")=12,\"Không có kỳ dự phóng\",\"Không phát hiện vượt\")))") return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const number = c => c?.[1] === "n" && c[3] != null && String(c[3]).trim() !== "" &&
+    Number.isFinite(Number(c[3])) && Number(c[3]) >= 0;
+  const cutoff = source("Control","C6");
+  if (cellDisplay(source("Control","C5")) !== "Base" || cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null ||
+      saved("M15") !== "Dư nợ đầu kỳ vượt hạn mức" || saved("M40") !== "Đối chiếu HM" ||
+      saved("N40") !== "Hạn mức" || saved("O40") !== "Số vượt" ||
+      saved("K44") !== "Apr-27" || saved("K52") !== "Dec-27") return "";
+  for (let row=41; row<=52; row++) {
+    const status = saved("M"+row), excess = cell("O"+row);
+    if (row <= 43) {
+      if (status !== "Actual" || excess?.[1] !== "str" || excess[3] !== "") return "";
+    } else {
+      const column = String.fromCharCode(68+row-41);
+      const limit = cell("N"+row), opening = source("Finance",column+"37");
+      if (status !== "Khớp" || excess?.[1] !== "n" || excess[3] !== "0" ||
+          !number(limit) || !number(opening) || source("Finance Input",column+"48")?.[3] !== limit[3] ||
+          Number(opening[3]) > Number(limit[3])+0.000001) return "";
+    }
+  }
+  return "No excess detected on opening revolving debt · Apr–Dec forecast vs selected limits · Jan–Mar simulated actuals excluded · Not a covenant test or funding approval";
+}
 function inspect(a) {
   refreshReference(sheet.name,a);
   const data = sheet.map.get(a);
@@ -644,7 +673,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data) || facilityScopeEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;

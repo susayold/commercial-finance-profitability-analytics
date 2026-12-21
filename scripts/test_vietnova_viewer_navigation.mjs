@@ -400,6 +400,41 @@ for (const [name,ref,index,value] of [
 console.log('PASS: saved June cash bridge cites gross draw and net financing separately; later months, actual period, and missing source do not inherit its caption.');
 
 
+// The archived policy monitor speaks only about supported forecast openings and selected caps.
+assert.match(html,/<option value="0:M16">Forecast opening revolver-limit check \(M16\)<\/option>/);
+const limitCue = 'No excess detected on opening revolving debt · Apr–Dec forecast vs selected limits · Jan–Mar simulated actuals excluded · Not a covenant test or funding approval';
+assertContext('CFO View','M16',limitCue);
+assert.equal(el('raw').textContent,'Không phát hiện vượt');
+assertContext('CFO View','O41','');
+assert.equal(el('raw').textContent,'""');
+assertContext('CFO View','O52','');
+assert.equal(el('raw').textContent,'0'); // no excess is not no outstanding principal
+assertContext('Finance','O37','Nợ quay vòng đầu kỳ · Dec-27');
+assert.equal(el('raw').textContent,'4.3475774215053775');
+for (const [name,ref,index,value,expected] of [
+  ['CFO View','M16',4,'COUNT(O41:O52)',''],
+  ['CFO View','M16',3,'Chưa đủ dữ liệu',''],
+  ['CFO View','M15',3,'Dư nợ cuối kỳ',''],
+  ['CFO View','M44',3,'Chưa rõ',''],
+  ['CFO View','M48',3,'Vượt',''],
+  ['CFO View','O41',3,null,''],
+  ['CFO View','O44',3,null,''],
+  ['CFO View','O48',3,'2',''],
+  ['CFO View','N52',3,'Infinity',''],
+  ['CFO View','N52',3,'0',''],
+  ['Finance','O37',3,'23',''],
+  ['Finance Input','O48',3,'21',''],
+  ['Control','C6',3,'4',''],
+]) {
+  const c = receiptCell(name,ref), old = c[index];
+  try {
+    c[index]=value; direct('CFO View!M16');
+    assert.equal(el('evidence-context').textContent,expected,name+'!'+ref);
+  } finally { c[index]=old; }
+}
+console.log('PASS: the saved facility note covers nine forecast openings only, preserving real zero, excluded actuals and unverified or excess states.');
+
+
 // The saved Finance row 42 is before a draw, not remaining capacity at closing.
 const forecastCapacity = month => 'Forecast revolver capacity before draw (not month-end headroom) · '+month+' · VND millions';
 assertContext('Finance','I42',forecastCapacity('Jun-27'));
