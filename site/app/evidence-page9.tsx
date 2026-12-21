@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, Database, FileCheck
 import linkQa from '../data/generated/recruiter-link-qa.json';
 import forecastData from '../data/generated/page8-forecast.json';
 import commercialData from '../data/generated/page3-commercial.json';
+import dashboardSnapshot from '../data/dashboard_snapshot.json';
 
 const linkQaStatus = linkQa.overall_status === 'PASS' || linkQa.overall_status === 'FAIL' ? linkQa.overall_status : 'UNKNOWN';
 const linkQaTimestamp = typeof linkQa.generated_on === 'string' ? Date.parse(linkQa.generated_on) : NaN;
@@ -53,6 +54,25 @@ const gateLabel = firstHurdle !== undefined && channelsWithCM.every(({ hurdle })
 const ledgerGateSummary = channelsWithCM.length > 0 && channelsWithCM.length === channels.length
   ? `${belowHurdle} of ${channels.length} channels below ${gateLabel}.`
   : 'Check individual channel CM before applying the hurdle.';
+// Page 7 publishes this series in VND million. Use the full FY2026 Downside cohort,
+// not the December capsule (which represents year-end, not necessarily the trough).
+function downsideCashTrough() {
+  const downside = Array.isArray(dashboardSnapshot.liquidity)
+    ? dashboardSnapshot.liquidity.filter(row => row?.scenario === 'Downside') : [];
+  const months = new Set(downside.map(row => row.month));
+  const complete = downside.length === 12 && months.size === 12 &&
+    Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`).every(month => months.has(month));
+  if (!complete || downside.some(row => !Number.isFinite(row.endingCash) || !Number.isFinite(row.minCashPolicy))) return null;
+  const lowest = downside.reduce((low, row) => row.endingCash < low.endingCash ||
+    (row.endingCash === low.endingCash && row.month < low.month) ? row : low);
+  return { ...lowest, tied: downside.some(row => row.month !== lowest.month && row.endingCash === lowest.endingCash) };
+}
+const cashTrough = downsideCashTrough();
+// Keep the series' 0.01m precision visible if a value is just below its floor.
+const cashBn = new Intl.NumberFormat('en', { minimumFractionDigits: 3, maximumFractionDigits: 5 });
+const fmtVndBn = (value: number) => `${cashBn.format(value === 0 ? 0 : value / 1000)}bn`;
+const troughMonth = cashTrough ? new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  .format(new Date(`${cashTrough.month}-01T00:00:00Z`)) : null;
 const boundaries = [
   ['1–3', 'Canonical FY2025 Base scenario', commercialBasis(canonical.revenue, canonical.contribution), 'Core P&L ties within this scenario; its CM does not clear individual channel gates.', 'PASS'],
   ['3', 'Detailed FY2025 channel ledger (simulated)', commercialBasis(totals.revenue, totals.contribution), <>Non-additive to Base. {ledgerGateSummary} <a href="#commercial">Page 3 channel economics</a>.</>, 'SCOPE ONLY'],
@@ -60,7 +80,11 @@ const boundaries = [
   ['5', 'Standalone 36-SKU costing rehearsal', 'Modeled Actual COGS 6.6076bn', 'Not same as Page 2 COGS 55.5988bn', 'PASS'],
   ['6', 'Resource-planning OPEX layer', 'Planning 14.5155bn vs core 14.0194bn', 'Open bridge +496.1m', 'OPEN'],
   ['7', '12-SKU final_v1 inventory', 'Inventory 8.753bn', 'Do not mix with Page 5 36-SKU layer', 'PASS'],
-  ['7', 'FY2026 liquidity stress rehearsal', 'Floor 1.200bn · Downside min closing cash 0.460bn', 'Separate from Page 8. PASS is for scope only; Dec Downside is below the floor.', 'PASS'],
+  ['7', 'FY2026 liquidity stress rehearsal', cashTrough
+    ? `Downside min closing cash ${fmtVndBn(cashTrough.endingCash)} (${cashTrough.tied ? 'first reached ' : ''}${troughMonth}) · Same-month floor ${fmtVndBn(cashTrough.minCashPolicy)}`
+    : 'Downside minimum not available', cashTrough
+    ? `Separate from Page 8. Cash at the trough is ${cashTrough.endingCash < cashTrough.minCashPolicy ? 'below' : 'at or above'} its modeled floor.`
+    : 'Separate from Page 8. Requires all 12 modeled Downside closing cash and floor values.', cashTrough ? 'SCOPE ONLY' : 'OPEN'],
   ['8', 'FY2026–FY2028 plan rehearsal', 'Minimum cash guardrail 8.0bn', 'Do not mix with Page 7 stress policy', 'PASS'],
   ['Public', 'Observed / calculated public-company lane', 'Separate subject area', 'No VietNova operating fact tie', 'PASS'],
 ];
