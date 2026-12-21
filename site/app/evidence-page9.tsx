@@ -110,7 +110,7 @@ const navigator = [
   ['Source Controls', 'data/finance_model/final_v1/source_control.csv', 'PASS'], ['Claim Registry', 'data/governance/claim_registry.csv', 'OPEN'],
   ['Release Gate', 'reports/NON_POWERBI_RELEASE_GATE_2026-09-01.json', 'PASS'], ['Scope Boundary QA', 'reports/NONBI_SCOPE_BOUNDARY_QA_2026-09-02.json', 'PASS'],
   ['Recruiter Link QA snapshot', 'reports/RECRUITER_SITE_LINK_QA_FINAL.json', linkQaStatus], ['Release Manifest', 'reports/NONBI_RELEASE_MANIFEST_2026-09-02.md', 'PASS'],
-  ['Three-Year Plan', 'data/planning/three_year_operating_plan.csv', 'PASS'], ['Three-Year Reconciliation', 'data/planning/operating_plan_reconciliation.csv', 'PASS'],
+  ['Three-Year Plan', 'data/planning/three_year_operating_plan.csv', 'PASS'], ['FY2026 Plan Build Checks (24 rows)', 'data/planning/operating_plan_reconciliation.csv', 'PASS'],
 ];
 
 const supportingDocumentsId = 'evidence-supporting-documents';
