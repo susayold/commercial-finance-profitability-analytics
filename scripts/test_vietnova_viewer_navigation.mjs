@@ -400,6 +400,41 @@ for (const [name,ref,index,value] of [
 console.log('PASS: saved June cash bridge cites gross draw and net financing separately; later months, actual period, and missing source do not inherit its caption.');
 
 
+// A number in an ungated equity roll-forward is not itself the release check.
+const equityGuide = read('index.html').match(/<span\b[^>]*\bid=["']saved-equity-trace["'][^>]*>([\s\S]*?)<\/span>/i)?.[1];
+assert.ok(equityGuide, 'Missing archived equity proof handoff');
+assert.match(equityGuide,/href="workbook\.html\?sheet=Finance&amp;cell=O78">Closing retained earnings/);
+assert.match(equityGuide,/href="workbook\.html\?sheet=Finance&amp;cell=O60">Closing equity/);
+assert.match(equityGuide,/populated roll-forward is not a substitute for the tie-out/);
+assertContext('Finance','O78','Closing retained earnings (opening balance plus profit after tax) · Dec-27 forecast · VND millions');
+assert.equal(el('raw').textContent,'75.10868445539096');
+assert.equal(el('formula').textContent,'=O38+N(O22)');
+assertContext('Finance','O60','Closing equity (paid-in capital plus retained earnings) · Dec-27 forecast · VND millions');
+assert.equal(el('raw').textContent,'153.10868445539097');
+assertContext('Finance','O61','');
+assert.equal(el('raw').textContent,'0');
+assertContext('Checks','O17','');
+assert.equal(el('raw').textContent,'Khớp');
+assertContext('Finance','H60',''); // distinct May provisional example must not inherit saved December context
+for (const [name,ref,index,value] of [
+  ['Finance','O22',3,null], ['Finance','O22',3,'Infinity'], ['Finance','O57',3,null],
+  ['Finance','O61',3,null], ['Finance','O87',3,'Thiếu hoặc sai dữ liệu'],
+  ['Finance','O78',4,'O38'], ['Finance','O60',4,'O78'], ['Finance','O8',3,'Actual mô phỏng'],
+  ['Finance','B78',3,'Lợi nhuận sau thuế'], ['Checks','O17',3,'Chưa đủ'],
+  ['Control','C6',3,'12'],
+]) {
+  const c = receiptCell(name,ref), saved = c[index];
+  try {
+    c[index] = value;
+    direct('Finance!O78'); assert.equal(el('evidence-context').textContent,'');
+    assert.equal(el('raw').textContent,'75.10868445539096');
+    direct('Finance!O60'); assert.equal(el('evidence-context').textContent,'');
+    assert.equal(el('raw').textContent,'153.10868445539097');
+  } finally { c[index] = saved; }
+}
+console.log('PASS: the saved December retained earnings and equity roles do not claim release when PAT, assets or tie-out evidence is missing.');
+
+
 // The archived policy monitor speaks only about supported forecast openings and selected caps.
 assert.match(html,/<option value="0:M16">Forecast opening revolver-limit check \(M16\)<\/option>/);
 const limitCue = 'No excess detected on opening revolving debt · Apr–Dec forecast vs selected limits · Jan–Mar simulated actuals excluded · Not a covenant test or funding approval';

@@ -629,6 +629,27 @@ function checksCashEvidence(a, data) {
       !cellDisplay(guide?.cells.find(c => c[0] === "B14")).includes("số tiền tính bằng VND triệu")) return "";
   return ["Reported month-end cash (not movement)",month,basis,"VND millions"].join(" · ");
 }
+// Describe only the reconciled archived December equity trace; provisional roll-forwards are not released.
+function equityCloseEvidence(a,data) {
+  if (sheet.name !== "Finance" || !["O78","O60"].includes(a)) return "";
+  const cell = ref => sheet.map.get(ref);
+  const saved = ref => cellDisplay(cell(ref));
+  const source = (name,ref) => snapshot.sheets.find(s => s.name === name)?.cells.find(c => c[0] === ref);
+  const cutoff = source("Control","C6"), date = cell("O7"), tie = cell("O61");
+  const number = c => c?.[1] === "n" && c[2] === 200 && c[3] != null && String(c[3]).trim() !== "" && Number.isFinite(Number(c[3]));
+  if (cutoff?.[1] !== "n" || cutoff[3] !== "3" || cutoff[4] !== null || cellDisplay(source("Control","C5")) !== "Base" ||
+      date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!O7" || saved("O7") !== "Dec-27" ||
+      source("Control","O7")?.[3] !== date[3] || saved("O8") !== "Dự phóng" ||
+      saved("B38") !== "Lợi nhuận giữ lại đầu kỳ" || saved("B22") !== "Lợi nhuận sau thuế" ||
+      saved("B59") !== "Vốn góp" || saved("B60") !== "Vốn chủ sở hữu" || saved("B78") !== "Lợi nhuận giữ lại cuối kỳ" ||
+      !cellDisplay(source("Start Here","B14")).includes("số tiền tính bằng VND triệu") ||
+      ![data,cell("O22"),cell("O38"),cell("O57"),cell("O59"),cell("O60"),cell("O78"),tie].every(number) ||
+      cell("O38")[4] !== "N78" || cell("O78")[4] !== "O38+N(O22)" || cell("O60")[4] !== "O59+O78" ||
+      tie[3] !== "0" || tie[4] !== 'IF(COUNT(O57)=1,O57-O58-O60,"")' || saved("O87") !== "Đạt" ||
+      cellDisplay(source("Checks","O17")) !== "Khớp") return "";
+  return (a === "O78" ? "Closing retained earnings (opening balance plus profit after tax)"
+    : "Closing equity (paid-in capital plus retained earnings)")+" · Dec-27 forecast · VND millions";
+}
 // The saved headline evaluates forecast opening revolver balances, not covenants.
 function facilityScopeEvidence(a, data) {
   if (sheet.name !== "CFO View" || a !== "M16" || data?.[1] !== "str" ||
@@ -673,7 +694,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data) || facilityScopeEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || inventoryCloseEvidence(a,data) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || aprilReceiptsEvidence(a,data) || juneSupplierEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data) || equityCloseEvidence(a,data) || facilityScopeEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
