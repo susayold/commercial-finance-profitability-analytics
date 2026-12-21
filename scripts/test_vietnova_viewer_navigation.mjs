@@ -327,6 +327,43 @@ for (const [name,ref,index,value,expected] of [
 console.log('PASS: unlike monthly COGS, the exact forecast/budget stock cost source is VND per modeled sales unit; no-cache, unsupported precision and changed source withhold the cue.');
 
 
+// The full-year OPEX benefit belongs to forecast, not the simulated closed period.
+const opex = read('index.html').match(/<span\b[^>]*\bid=["']opex-period-proof["'][^>]*>([\s\S]*?)<\/span>/i)?.[1];
+assert.ok(opex, 'Missing saved Base OPEX period bridge');
+const opexRoutes = [...opex.matchAll(/href="([^"]+)">([^<]+)<\/a>/g)].map(([,route,label])=>[route,label]);
+assert.deepEqual(opexRoutes,[
+  ['workbook.html?sheet=Finance&amp;cell=D14','January simulated OPEX'],
+  ['workbook.html?sheet=Finance%20Input&amp;cell=D10','January OPEX budget'],
+  ['workbook.html?sheet=Finance&amp;cell=G14','April forecast OPEX'],
+  ['workbook.html?sheet=Finance%20Input&amp;cell=G10','April OPEX budget'],
+]);
+assert.match(opex,/VND 0\.50m full-year favorable variance is not a booked saving/);
+assert.match(opex,/Jan–Mar simulated actual OPEX was VND 0\.30m over budget/);
+assert.match(opex,/Apr–Dec forecast OPEX is VND 0\.80m under budget/);
+const opexSource = (name,ref) => snapshot.sheets.find(s=>s.name===name).cells.find(c=>c[0]===ref);
+assert.equal(opexSource('Control','C5')[3],'Base');
+assert.equal(opexSource('Control','C6')[3],'3');
+const toDong = c => {
+  const amount = c?.[1] === 'n' && /^([0-9]+)(?:\.([0-9]{1,6}))?$/.exec(c[3]);
+  assert.ok(amount, 'OPEX evidence must be present and numeric');
+  return BigInt(amount[1]+(amount[2] || '').padEnd(6,'0'));
+};
+const opexSplit = cols => [...cols].reduce(([outlook,budget],col) => [
+  outlook + toDong(opexSource('Finance',col+'14')), budget + toDong(opexSource('Finance Input',col+'10'))
+], [0n,0n]);
+const closedOpex = opexSplit('DEF'), forecastOpex = opexSplit('GHIJKLMNO');
+assert.deepEqual(closedOpex,[15_600_000n,15_300_000n]);
+assert.deepEqual(forecastOpex,[49_500_000n,50_300_000n]);
+assert.equal(closedOpex[1]-closedOpex[0]+forecastOpex[1]-forecastOpex[0],500_000n);
+for (const [index,col] of [...'DEFGHIJKLMNO'].entries()) {
+  assert.equal(opexSource('Finance',col+'8')[3],index < 3 ? 'Actual mô phỏng' : 'Dự phóng');
+  assert.equal(opexSource('Finance',col+'14')[4],`IF(${index+1}<=Control!$C$6,'Finance Input'!${col}57,'Finance Input'!${col}12)`);
+  if (index >= 3) assert.equal(toDong(opexSource('Finance',col+'14')),5_500_000n);
+}
+for (const invalid of [null,'','Infinity']) assert.throws(()=>toDong(['G14','n',200,invalid]),/OPEX evidence must be present/);
+console.log('PASS: the saved OPEX period bridge cites both closed and forecast rows and ties every month to the exact signed variance.');
+
+
 // A cash-floor draw can exceed net financing cash flow.
 const bridge = read('index.html').match(/<p\b[^>]*\bid=["']june-financing-bridge["'][^>]*>([\s\S]*?)<\/p>/i)?.[1];
 assert.ok(bridge, 'Missing saved Base June financing bridge');
