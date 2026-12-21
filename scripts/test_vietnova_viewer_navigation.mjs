@@ -248,9 +248,46 @@ assert.equal(el('shown').textContent,'(blank)');
 assertContext('Sales Input','E11','B / Retail · Jan-27 · Simulated actual input · Units');
 assert.equal(el('raw').textContent,'0');
 assert.equal(el('shown').textContent,'0');
-assertContext('Sales Input','Z55',''); // price per unit is not a volume input
+assertContext('Sales Input','AA55',''); // adjacent discount rate is not a volume or unit price
 assertContext('Finance','O55',''); // same coordinate, different worksheet
 console.log('PASS: Sales Input volume evidence distinguishes approved budget, original forecast driver, blank actual and genuine zero.');
+
+const priceBadge = 'B / Retail · Dec-27 · Gross price · Original forecast driver (before scenario factor) · VND millions per unit';
+assertContext('Sales Input','F11','B / Retail · Jan-27 · Gross price · Simulated actual input · VND millions per unit');
+assert.equal(el('raw').textContent,'0.08');
+assertContext('Sales Input','P55','B / Retail · Dec-27 · Gross price · Approved budget (simulated) · VND millions per unit');
+assert.equal(el('shown').textContent,'0.08000');
+assertContext('Sales Input','Z55',priceBadge);
+assert.equal(el('shown').textContent,'0.08200');
+assert.equal(el('raw').textContent,'0.082');
+assertContext('Sales Input','F55','');
+assert.equal(el('raw').textContent,'(none)');
+assert.equal(el('shown').textContent,'(blank)');
+assertContext('Sales Input','AA55','');
+assert.equal(el('shown').textContent,'7.6%');
+const sales = loadedSnapshot.sheets.find(s=>s.name==='Sales Input').cells;
+const commercialPrice = loadedSnapshot.sheets.find(s=>s.name==='Commercial').cells.find(c=>c[0]==='O178');
+const driverPrice = sales.find(c=>c[0]==='Z55');
+const driverIdentity = sales.find(c=>c[0]==='D55');
+const priceCases = [
+  [driverPrice,3,'0',priceBadge],
+  [driverPrice,1,'str',''],
+  [driverPrice,3,' ',''],
+  [driverIdentity,4,'B55',''],
+  [commercialPrice,4,"IF(FALSE,ROUND('Sales Input'!Z55*Control!O15,6),0)",''], // stale substring in a dead branch is insufficient
+];
+for (const [cell,index,mutation,expected] of priceCases) {
+  const original = cell[index];
+  try {
+    cell[index] = mutation;
+    direct('Sales Input!Z55');
+    assert.equal(el('evidence-context').hidden,!expected);
+    assert.equal(el('evidence-context').textContent,expected);
+    if (mutation==='0') assert.equal(el('raw').textContent,'0');
+  } finally { cell[index] = original; }
+}
+console.log('PASS: Sales Input unit-price evidence is distinct from volume/rate and preserves approved, original pre-factor, actual and unavailable scope.');
+
 
 // Checks row 16 is a guarded month-end cash balance, not the monthly cash movement.
 assertContext('Checks','I16','Reported month-end cash (not movement) · Jun-27 · Forecast · VND millions');

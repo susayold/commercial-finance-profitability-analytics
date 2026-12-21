@@ -410,6 +410,43 @@ function salesVolumeEvidence(a, data) {
       saved(column+"6") !== source[0] || saved(column+"8") !== "Sản lượng") return "";
   return [sku+" / "+channel,month,source[1],"Units"].join(" · ");
 }
+// Gross price is a per-unit monetary driver, unlike the adjacent units and discount rate.
+function salesGrossPriceEvidence(a, data) {
+  const point = /^([FPZ])([1-9][0-9]?)$/.exec(a);
+  if (sheet.name !== "Sales Input" || !point || +point[2] < 9 || +point[2] > 56 ||
+      data?.[1] !== "n" || data[2] !== 205 || data[4] !== null || typeof data[3] !== "string" || !data[3].trim() ||
+      !Number.isFinite(Number(data[3])) || Number(data[3]) < 0) return "";
+  const [,column,row] = point;
+  const [anchor,section,basis] = {
+    F: ["E6","ACTUAL","Simulated actual input"],
+    P: ["O6","APPROVED BUDGET (MÔ PHỎNG)","Approved budget (simulated)"],
+    Z: ["Y6","DRIVER FORECAST GỐC","Original forecast driver (before scenario factor)"],
+  }[column];
+  const saved = ref => cellDisplay(sheet.map.get(ref));
+  const date = sheet.map.get("A"+row);
+  const period = /^Control!([D-O])7$/.exec(date?.[4] ?? "")?.[1];
+  const identity = sheet.map.get("D"+row);
+  const month = cellDisplay(date), sku = saved("B"+row), channel = saved("C"+row);
+  const control = snapshot.sheets.find(s=>s.name==="Control");
+  const guide = snapshot.sheets.find(s=>s.name==="Start Here");
+  if (saved("A8") !== "Kỳ" || saved("B8") !== "SKU" || saved("C8") !== "Kênh" ||
+      date?.[1] !== "n" || date[2] !== 202 || !period || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
+      control?.cells.find(c=>c[0]===period+"7")?.[3] !== date[3] ||
+      !sku || !channel || cellDisplay(identity) !== sku+"-"+channel || identity[4] !== `B${row}&"-"&C${row}` ||
+      saved(anchor) !== section || saved(column+"8") !== "Giá gộp/đv" ||
+      !cellDisplay(guide?.cells.find(c=>c[0]==="B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const group = sku+" / "+channel;
+  if (column === "Z") {
+    const commercial = snapshot.sheets.find(s=>s.name==="Commercial");
+    const block = commercial?.cells.find(c=>/^B[1-9][0-9]*$/.test(c[0]) && cellDisplay(c)===group);
+    const price = block ? Number(block[0].slice(1))+4 : null;
+    if (!price || cellDisplay(commercial.cells.find(c=>c[0]==="B"+price)) !== "Giá gộp/đv") return "";
+    const monthNumber = period.charCodeAt(0)-67;
+    const activePrice = `IF(${period}${price-3}="OK",IF(${monthNumber}<=Control!$C$6,'Sales Input'!F${row},ROUND('Sales Input'!${a}*Control!${period}15,6)),"")`;
+    if (commercial.cells.find(c=>c[0]===period+price)?.[4] !== activePrice) return "";
+  }
+  return [group,month,"Gross price",basis,"VND millions per unit"].join(" · ");
+}
 // The saved Checks row caption says "net cash after funding", but the guarded source is a balance.
 function checksCashEvidence(a, data) {
   const coordinate = /^([D-O])16$/.exec(a);
@@ -451,7 +488,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
