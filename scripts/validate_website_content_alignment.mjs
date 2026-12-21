@@ -63,24 +63,56 @@ const excel = read('site/app/excel/page.tsx');
 need(!/ManagementConclusion|Detailed conclusions/.test(excel), 'Excel route must not render detailed conclusions');
 need(excel.indexOf('className="excel-live-filebar"') > 0 && excel.indexOf('className="excel-live-filebar"') < excel.indexOf('className="excel-live-viewer"') && excel.indexOf('className="excel-live-viewer"') < excel.indexOf('className="excel-model-grid"'), 'Excel preview must precede workbook selection');
 need(/Standalone · Not Additive to Core P&amp;L/.test(p4) && /not additive to the core FY2025 company P&amp;L/.test(p4) && /SYNTHETIC REHEARSAL/.test(p4), 'Page 4 standalone boundary missing');
-// Page 4's FY2025 aggregate DSO must use the matching summary's total AR and annual net sales, not a mean.
+// Page 4 reads one governed FY2025 schedule for the portfolio, channels and accounts.
 const p4DsoSource = p4.split('export default')[0];
+const api = p4DsoSource.replace(/\s+/g, '');
 const p4DsoScore = p4.match(/<Metric\b[^>]*\blabel="Portfolio DSO"[^>]*\/>/)?.[0] ?? '';
+const p4Score = p4.split('</Section>').find((section) => section.includes('title="Profitability Scorecard"')) ?? '';
 const p4DsoTable = p4.split('</Section>').find((section) => /\bchannelSummary\.map\s*\(/.test(section)) ?? '';
 const p4DsoBasis = /\b(?:total\s+)?AR\s*[÷/]\s*(?:total\s+)?net sales\s*[×*]\s*365\b/i;
+const page4Fields = {
+  gross: 'gross_sales_vnd_mn', discounts: 'discounts_vnd_mn', rebates: 'rebates_vnd_mn',
+  returns: 'returns_vnd_mn', net: 'net_sales_vnd_mn', cogs: 'cogs_vnd_mn', delivery: 'delivery_vnd_mn',
+  support: 'customer_support_vnd_mn', contribution: 'contribution_vnd_mn', margin: 'contribution_margin_pct',
+  ar: 'ar_balance_vnd_mn', dso: 'dso_days', wc: 'working_capital_cost_vnd_mn',
+  after: 'contribution_after_wc_cost_vnd_mn', terms: 'payment_terms_days',
+};
+const sourceFields = p4DsoSource.match(/\bconst\s+amounts\s*=\s*\{([^{}]*)\}\s*as\s+const/)?.[1] ?? '';
+const fieldTuple = /(\w+)\s*:\s*'([a-z_]+)'/g;
+const fieldEntries = [...sourceFields.matchAll(fieldTuple)].map(([, name, column]) => [name, column]);
+const fieldMap = new Map(fieldEntries);
+need(/\bimport\s+customerSchedule\s+from\s+['"]\.\.\/\.\.\/data\/customer_profitability_synthetic\.csv\?raw['"]\s*;/.test(p4DsoSource) &&
+  fieldEntries.length === Object.keys(page4Fields).length && fieldMap.size === fieldEntries.length &&
+  sourceFields.replace(fieldTuple, '').replace(/[\s,]/g, '') === '' &&
+  Object.entries(page4Fields).every(([name, column]) => fieldMap.get(name) === column) &&
+  api.includes('constcustomers=readCustomers(customerSchedule);') &&
+  api.includes("Object.entries(amounts).map(([key,col])=>[key,row[col]===''?NaN:Number(row[col])])") &&
+  api.includes('rows.push({...values,id:row.customer_id,name:row.customer_name,channel:row.channel,strategic:row.strategic_flag') &&
+  api.includes("sum(customers,keyasAmountKey)") &&
+  p4.includes('Published FY2025 baseline commentary'),
+  'Page 4 must bind the portfolio and account fields to the governed FY2025 synthetic CSV and label the fixed published commentary');
 const p4DsoCalculation = /\bfunction\s+dsoDays\b[^{}]*\{[^{}]*\?\s*arBalance\s*\/\s*annualNetSales\s*\*\s*365\s*:\s*null\b/.test(p4DsoSource) &&
-  /\bconst\s+portfolioDso\s*=\s*dsoDays\(\s*customerProfitabilitySummary\.totals\.ar_balance_vnd_mn\s*,\s*customerProfitabilitySummary\.totals\.net_sales_vnd_mn\s*\)\s*;/.test(p4DsoSource) &&
-  /\bconst\s+basis\s*=\s*customerProfitabilitySummary\.channel_summary\[channel\]\s*;/.test(p4DsoSource) &&
-  /\bdso:\s*dsoDays\(\s*basis\.ar_balance_vnd_mn\s*,\s*basis\.net_sales_vnd_mn\s*\)\s*}/.test(p4DsoSource);
+  api.includes('constportfolioDso=dsoDays(total.ar,total.net);') &&
+  api.includes('constrows=customers.filter(c=>c.channel===channel);') &&
+  api.includes("constnet=sum(rows,'net')") && api.includes("ar=sum(rows,'ar');") &&
+  api.includes('dso:dsoDays(ar,net)');
 const p4DsoDisplay = /Portfolio DSO\s*<strong>\s*\{\s*fmtDso\(\s*portfolioDso\s*\)\s*}\s*<\/strong>/.test(p4) &&
   /\bvalue=\{\s*fmtDso\(\s*portfolioDso\s*\)\s*}/.test(p4DsoScore) &&
   /<td>\s*\{\s*fmtDso\(\s*r\.dso\s*\)\s*}\s*<\/td>/.test(p4DsoTable) &&
   /<tr\b[^>]*\bclassName="total"[^>]*>[^]*?<td>\s*\{\s*fmtDso\(\s*portfolioDso\s*,\s*2\s*\)\s*}\s*<\/td>\s*<\/tr>/.test(p4DsoTable);
 need(p4DsoCalculation && p4DsoDisplay && p4DsoBasis.test(p4DsoScore) && p4DsoBasis.test(p4DsoTable) &&
   !/\bAR[-\s]+weighted\b/i.test(p4DsoScore + p4DsoTable), 'Page 4 aggregate DSO basis or displayed source mismatch');
-// Page 4 uses a fixed synthetic C06 review card; tie its visible evidence to the current source before releasing.
-const [customerHeader, ...customerSource] = read('data/customer_profitability_synthetic.csv').trim().split(/\r?\n/).map(line => line.split(','));
-const c06Fields = ['customer_id','ar_balance_vnd_mn','net_sales_vnd_mn','dso_days','working_capital_cost_vnd_mn','contribution_after_wc_cost_vnd_mn','payment_terms_days'];
+need(/\bAR Balance\s*<b>\{bn\(total\.ar\)\}bn<\/b>/.test(p4Score) &&
+  /\bWC Cost\s*<b>\{bn\(total\.wc\)\}bn<\/b>/.test(p4Score) &&
+  /label="After-WC Contribution"\s+value=\{bn\(total\.after\)\+"bn"\}/.test(p4Score) &&
+  /\['Working-Capital Cost',\s*-total\.wc,\s*'down'\]\s*,\s*\['After-WC',\s*total\.after,\s*'start'\]/.test(p4) &&
+  /const selected=customers\.find\(c=>c\.id===selectedId\b/.test(p4) &&
+  /id="cust4-selected-account"[^]*?After-WC contribution VND\s+\{\(selected\.after\/1000\)\.toFixed\(3\)\}bn[^]*?DSO \{fmtDso\([^}]*?selected\.dso[^}]*?\)\}/.test(p4),
+  'Page 4 cash and contribution evidence must read the same schedule in the scorecard, bridge and selected account');
+
+// Independent source checks stay in force; confirm the rendered C06 expressions use these columns and units.
+const [customerHeader, ...customerSource] = read('data/customer_profitability_synthetic.csv').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(line => line.split(','));
+const c06Fields = ['customer_id', ...Object.values(page4Fields)];
 const c06Schema = new Set(customerHeader).size === customerHeader.length && c06Fields.every(field => customerHeader.includes(field));
 const c06Rows = customerSource.filter(row => row[customerHeader.indexOf('customer_id')] === 'C06');
 const c06Sections = p4.split('</Section>').filter(section => section.includes('title="Account Review Case — C06"'));
@@ -97,57 +129,52 @@ const c06Dso = c06Numeric('dso_days');
 const c06Wc = c06Numeric('working_capital_cost_vnd_mn');
 const c06After = c06Numeric('contribution_after_wc_cost_vnd_mn');
 const c06Terms = c06Numeric('payment_terms_days');
-const c06Valid = c06Schema && c06Rows.length === 1 && c06Rows[0].length === customerHeader.length && [c06Ar,c06Net,c06Dso,c06Wc,c06After,c06Terms].every(Number.isFinite) &&
-  c06Ar >= 0 && c06Wc >= 0 && c06Net > 0 && c06Dso >= 0 && Number.isSafeInteger(c06Terms) && c06Terms >= 0;
-need(c06Valid, 'Page 4 C06: expected the required source columns and one complete valid synthetic row; restore C06 evidence before releasing the review case');
-if (c06Valid) {
-  const expected = [
-    ['AR Balance', `${(c06Ar / 1000).toFixed(1)}bn`],
-    ['DSO', `${c06Dso.toFixed(2)}d`],
-    ['WC Cost', `${(c06Wc / 1000).toFixed(2)}bn`],
-    ['After-WC Contribution', `${(c06After / 1000).toFixed(2)}bn`],
-    ['After-WC Margin', `${(c06After / c06Net * 100).toFixed(2)}%`],
-    ['Payment Terms', `${c06Terms}d`],
-  ];
-  for (const [label, value] of expected) {
-    const cells = c06Shown.filter(([, key]) => key.trim() === label);
-    const actual = cells.length === 1 ? cells[0][2].trim() : null;
-    need(actual === value, `Page 4 C06 ${label}: displayed ${actual ?? 'missing or duplicate'}, source ${value}; refresh the C06 account review case before release`);
-  }
-  // The waterfall is a distinct, signed VND bn view: net/after-WC reconciliation alone does not tie its drivers.
-  const c06WaterfallFields = [
-    ['Gross Sales', 'gross_sales_vnd_mn', 'start'],
-    ['Discounts', 'discounts_vnd_mn', 'down'],
-    ['Rebates', 'rebates_vnd_mn', 'down'],
-    ['Returns', 'returns_vnd_mn', 'down'],
-    ['Net Sales', 'net_sales_vnd_mn', 'start'],
-    ['COGS', 'cogs_vnd_mn', 'down'],
-    ['Delivery', 'delivery_vnd_mn', 'down'],
-    ['Support', 'customer_support_vnd_mn', 'down'],
-    ['Contribution', 'contribution_vnd_mn', 'start'],
-  ];
-  const c06Amounts = c06WaterfallFields.map(([, field]) => c06Numeric(field));
-  const c06SourceOk = c06Amounts.every((n, i) => Number.isFinite(n) && (n >= 0 || c06WaterfallFields[i][1] === 'contribution_vnd_mn'));
-  need(c06SourceOk, 'Page 4 C06 waterfall: source requires nine valid driver values in VND million; restore the source breakdown before release');
-  const c06Waterfall = c06Section.match(/<div className="cust4-waterfall compact">\s*\{\s*([^]*?)\.map\(([^]*?)<\/div>\s*<div className="cust4-c06-metrics">/);
-  const c06BarTuple = /\[\s*'([^']+)'\s*,\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*'(start|down)'\s*\]/g;
-  const c06BarSeries = c06Waterfall?.[1] ?? '';
-  const c06Bars = [...c06BarSeries.matchAll(c06BarTuple)];
-  const c06BarView = c06Waterfall?.[2].replace(/\s/g, '') ?? '';
-  const c06BarShapeOk = c06BarSeries.replace(c06BarTuple, '_').replace(/\s/g, '') === '[_,_,_,_,_,_,_,_,_]' &&
-    /\baside\s*=\s*"\(VND bn\)"/.test(c06Section) &&
-    c06BarView.includes("className={`wf-col${tone}`}") &&
-    c06BarView.includes("<b>{Number(value)<0?'(':''}{Math.abs(Number(value)).toFixed(1)}{Number(value)<0?')':''}</b></div><span>{label}</span>");
-  need(c06BarShapeOk, 'Page 4 C06 waterfall: require nine visible signed bars in VND bn (one decimal); refresh the C06 case before release');
-  if (c06BarShapeOk && c06SourceOk) {
-    const display = (bn) => bn < 0 ? `(${Math.abs(bn).toFixed(1)})` : bn.toFixed(1);
-    for (const [i, [label, , tone]] of c06WaterfallFields.entries()) {
-      const [, shownLabel, shownBn, shownTone] = c06Bars[i];
-      const actual = display(Number(shownBn));
-      const expected = display(c06Amounts[i] / 1000 * (tone === 'down' ? -1 : 1));
-      need(shownLabel === label && shownTone === tone && actual === expected,
-        `Page 4 C06 waterfall ${label}: displayed ${shownLabel} ${actual} (${shownTone}), source ${expected} VND bn (${tone}); refresh the C06 waterfall before release`);
-    }
+const c06Contribution = c06Numeric('contribution_vnd_mn');
+const c06Valid = c06Schema && c06Rows.length === 1 && c06Rows[0].length === customerHeader.length &&
+  [c06Ar,c06Net,c06Dso,c06Wc,c06After,c06Terms,c06Contribution].every(Number.isFinite) &&
+  c06Ar >= 0 && c06Wc >= 0 && c06Net > 0 && c06Dso >= 0 && Number.isSafeInteger(c06Terms) && c06Terms >= 0 &&
+  Math.abs(c06Dso - c06Ar / c06Net * 365) <= 0.02 &&
+  Math.abs(c06Wc - c06Ar * 0.1) <= 0.5 && Math.abs(c06Contribution - c06Wc - c06After) <= 0.5;
+need(c06Valid, 'Page 4 C06: expected one complete synthetic row with reconciled DSO and after-WC contribution');
+need(/\bconst\s+c06\s*=\s*customers\.find\(\s*c\s*=>\s*c\.id\s*===\s*'C06'\s*\)/.test(p4) &&
+  api.includes('constbn=(v:number)=>(v/1000).toFixed(1);') &&
+  api.includes("constpercent=(part:number,base:number,digits=1)=>base>0?(part/base*100).toFixed(digits)+'%':'n/a';") &&
+  /function\s+dsoDays\b/.test(p4DsoSource) &&
+  /const\s+fmtDso[^]*?maximumFractionDigits:\s*digits[^]*?}d/.test(p4DsoSource),
+  'Page 4 C06 must use its governed account, VND bn, days and contribution margin formatters');
+const c06Bindings = [
+  ['AR Balance', '{bn(c06.ar)}bn'], ['DSO', '{fmtDso(c06.dso,2)}'],
+  ['WC Cost', '{(c06.wc/1000).toFixed(2)}bn'], ['After-WC Contribution', '{(c06.after/1000).toFixed(2)}bn'],
+  ['After-WC Margin', '{percent(c06.after,c06.net,2)}'], ['Payment Terms', '{c06.terms}d'],
+];
+for (const [label, expected] of c06Bindings) {
+  const cells = c06Shown.filter(([, key]) => key.trim() === label);
+  const actual = cells.length === 1 ? cells[0][2].replace(/\s/g, '') : null;
+  need(actual === expected, 'Page 4 C06 ' + label + ': must display the governed field, not a fixed or unrelated value');
+}
+const c06WaterfallFields = [
+  ['Gross Sales', 'gross', 'start'], ['Discounts', 'discounts', 'down'], ['Rebates', 'rebates', 'down'],
+  ['Returns', 'returns', 'down'], ['Net Sales', 'net', 'start'], ['COGS', 'cogs', 'down'],
+  ['Delivery', 'delivery', 'down'], ['Support', 'support', 'down'], ['Contribution', 'contribution', 'start'],
+];
+const c06Amounts = c06WaterfallFields.map(([, field]) => c06Numeric(page4Fields[field]));
+need(c06Amounts.every((n, i) => Number.isFinite(n) && (n >= 0 || c06WaterfallFields[i][1] === 'contribution')),
+  'Page 4 C06 waterfall: source requires nine valid driver values in VND million');
+const c06Waterfall = c06Section.match(/<div className="cust4-waterfall compact">\s*\{\s*([^]*?)\.map\(([^]*?)<\/div>\s*<div className="cust4-c06-metrics">/);
+const c06BarTuple = /\[\s*'([^']+)'\s*,\s*(-?)c06\.(\w+)\s*,\s*'(start|down)'\s*\]/g;
+const c06BarSeries = c06Waterfall?.[1] ?? '';
+const c06Bars = [...c06BarSeries.matchAll(c06BarTuple)];
+const c06BarView = c06Waterfall?.[2].replace(/\s/g, '') ?? '';
+const c06BarShapeOk = c06BarSeries.replace(c06BarTuple, '_').replace(/\s/g, '') === '[_,_,_,_,_,_,_,_,_]' &&
+  /\baside\s*=\s*"\(VND bn\)"/.test(c06Section) &&
+  c06BarView.includes('className={`wf-col${tone}`}') &&
+  c06BarView.includes("<b>{Number(value)<0?'(':''}{bn(Math.abs(Number(value)))}{Number(value)<0?')':''}</b></div><span>{label}</span>");
+need(c06BarShapeOk, 'Page 4 C06 waterfall: require nine visible signed source bars in VND bn (one decimal)');
+if (c06BarShapeOk) {
+  for (const [i, [label, field, tone]] of c06WaterfallFields.entries()) {
+    const [, shownLabel, sign, shownField, shownTone] = c06Bars[i];
+    need(shownLabel === label && shownField === field && shownTone === tone && sign === (tone === 'down' ? '-' : ''),
+      'Page 4 C06 waterfall ' + label + ': expected its own signed governed driver, not a fixed or unrelated value');
   }
 }
 need(/no plant BOM, purchase-order or production-hour evidence is claimed/.test(p5), 'Page 5 plant-evidence boundary missing');
