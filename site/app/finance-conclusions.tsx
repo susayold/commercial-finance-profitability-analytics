@@ -105,6 +105,20 @@ const otherChannelsBelow = commercialOwner.channels.filter(row => row.channelKey
 const clearedChannelNames = channelsMeetingHurdle.map(row => row.channel).join(' and ');
 const remainingChannelNames = otherChannelsBelow.map(row => row.channel).join(', ');
 
+export const promotionCaseSummary = (() => {
+  const rows = commercialOwner.promotions;
+  if (rows.length !== 8 || new Set(rows.map(row => row?.event)).size !== rows.length ||
+      !rows.every(row => /^E0[1-8]$/.test(row?.event) && row.evidence === 'SIMULATED_DERIVED' &&
+        [row.spend, row.incrementalContribution, row.roi].every(Number.isFinite) && row.spend > 0 &&
+        (row.decision === 'APPROVE_WITH_GUARDRAIL' || row.decision === 'REJECT') &&
+        Math.abs(row.roi - row.incrementalContribution / row.spend * 100) <= 0.0001)) return null;
+  return {
+    count: rows.length,
+    approved: rows.filter(row => row.decision === 'APPROVE_WITH_GUARDRAIL').length,
+    rejected: rows.filter(row => row.decision === 'REJECT').length,
+    negative: rows.filter(row => row.incrementalContribution < 0).map(row => row.event).sort(),
+  };
+})();
 function pricingCaseReadout(rows: typeof commercialOwner.pricing) {
   if (!Array.isArray(rows) || !rows.length || new Set(rows.map(row => row?.id)).size !== rows.length ||
       !rows.every(row => row && typeof row.id === 'string' && row.id.trim() &&
@@ -367,8 +381,10 @@ const reports = {
       ],
       [
         "Promotion discipline",
-        "3 approved · 5 rejected · 4 negative-contribution cases",
-        "The eight cases show that positive revenue lift can coexist with negative incremental contribution. E07 has positive contribution but only 23.12% ROI and misses the 25% hurdle. Scale approved cases only after verifying incremental margins and post-event results."
+        promotionCaseSummary
+          ? `${promotionCaseSummary.approved} meet the modeled screen · ${promotionCaseSummary.rejected} rejected · ${promotionCaseSummary.negative.length} negative-contribution cases`
+          : 'Promotion case outcomes unavailable',
+        "Revenue lift does not prove positive contribution, and a positive contribution can still miss the 25% ROI hurdle. Meeting the modeled case screen is not approval to scale; verify incremental margins and post-event results."
       ],
       [
         "Pricing trade-offs",
@@ -705,7 +721,9 @@ const reports = {
       ],
       [
         "Commercial priorities",
-        "3 of 5 channels below margin hurdle · 5 of 8 promotions rejected",
+        `3 of 5 channels below margin hurdle · ${promotionCaseSummary
+          ? `${promotionCaseSummary.rejected} of ${promotionCaseSummary.count} promotions rejected`
+          : 'promotion case outcomes unavailable'}`,
         "The results point to selective channel and promotion allocation. The modeled contribution change above comes from reallocating the fixed budget, not extra spending. Test the proposal before approval."
       ],
       [
