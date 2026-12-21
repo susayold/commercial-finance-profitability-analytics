@@ -179,6 +179,40 @@ assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX o
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// The Manager unit-contribution handoff needs both April volume denominators on the correct basis.
+const marketplaceDetail = read('index.html').match(/<details\b[^>]*\bid=["']b-marketplace-run-rate["'][^>]*>([\s\S]*?)<\/details>/i)?.[1];
+assert.ok(marketplaceDetail);
+for (const [address,basis,raw] of [['G233','Base forecast','194'],['G255','Budget','163']]) {
+  const routes = [...marketplaceDetail.matchAll(/\bhref=["']([^"']+)["']/g)].map(([, route]) => route);
+  assert.ok(routes.includes('workbook.html?sheet=Commercial&amp;cell='+address), 'Missing Manager denominator link '+address);
+  assertContext('Commercial',address,'B / Marketplace · Apr-27 · '+basis+' · Modeled units');
+  assert.equal(el('raw').textContent,raw);
+}
+assertContext('Commercial','D233','B / Marketplace · Jan-27 · Simulated actual · Modeled units');
+assertContext('Commercial','D255','B / Marketplace · Jan-27 · Budget · Modeled units');
+assert.equal(el('raw').textContent,'0');
+assert.equal(el('shown').textContent,'0');
+assertContext('Commercial','O233','B / Marketplace · Dec-27 · Base forecast · Modeled units');
+assertContext('Commercial','G246','B / Marketplace · Apr-27 · Base forecast · VND millions');
+const volumeCell = (name,ref) => loadedSnapshot.sheets.find(s=>s.name===name).cells.find(c=>c[0]===ref);
+for (const [name,ref,index,value] of [
+  ['Commercial','G233',3,null], ['Commercial','G233',3,'Infinity'],
+  ['Commercial','G233',3,'194.5'], ['Commercial','G233',2,200],
+  ['Commercial','G233',4,"'Sales Input'!Y24"], ['Commercial','G8',3,''],
+  ['Commercial','B233',3,'Giá gộp/đv'], ['Sales Input','B24',3,'A'],
+  ['Sales Input','A24',3,'46722'],
+]) {
+  const cell = volumeCell(name,ref), original = cell[index];
+  try {
+    cell[index] = value;
+    direct('Commercial!G233');
+    assert.equal(el('evidence-context').hidden,true,name+'!'+ref);
+    if (value === null) assert.equal(el('raw').textContent,'(none)');
+  } finally { cell[index] = original; }
+}
+console.log('PASS: Manager B Marketplace forecast/budget links resolve exact volume denominators, with zero, month, formula and source guards.');
+
+
 // The saved Finance row 42 is before a draw, not remaining capacity at closing.
 const forecastCapacity = month => 'Forecast revolver capacity before draw (not month-end headroom) · '+month+' · VND millions';
 assertContext('Finance','I42',forecastCapacity('Jun-27'));

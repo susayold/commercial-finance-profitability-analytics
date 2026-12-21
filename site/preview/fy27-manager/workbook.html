@@ -272,15 +272,16 @@ el("copy-formula").addEventListener("click", async () => {
     button.removeAttribute("aria-disabled");
   }
 });
-// Use saved worksheet labels for the B / Marketplace monthly money block only.
-// Units, per-unit prices and rates in the surrounding input rows are not VND millions.
-function commercialEvidence(a) {
+// Preserve B / Marketplace's saved basis and distinguish the two source-checked
+// quantity denominators from the surrounding monetary result rows.
+function commercialEvidence(a, data) {
   const coord = /^([D-O])([0-9]{3})$/.exec(a);
   if (sheet.name !== "Commercial" || !coord) return "";
   const [,column,rowText] = coord;
   const row = Number(rowText);
-  const budget = row >= 257 && row <= 269;
-  if (!budget && !(row >= 243 && row <= 254)) return "";
+  const units = row === 233 || row === 255;
+  const budget = row === 255 || (row >= 257 && row <= 269);
+  if (!units && !budget && !(row >= 243 && row <= 254)) return "";
   const saved = ref => cellDisplay(sheet.map.get(ref));
   const group = saved("B230"), month = saved(column+"7"), label = saved("B"+row);
   if (group !== "B / Marketplace" || !/^[A-Z][a-z]{2}-[0-9]{2}$/.test(month) ||
@@ -297,7 +298,23 @@ function commercialEvidence(a) {
       if (["Base","Upside","Downside"].includes(scenario)) basis = scenario+" forecast";
     }
   }
-  return basis ? [group,month,basis,"VND millions"].join(" · ") : "";
+  if (!basis) return "";
+  if (units) {
+    const monthNumber = column.charCodeAt(0)-67;
+    const sourceRow = 8+4*monthNumber;
+    const formula = budget
+      ? `IF(${column}232="OK",'Sales Input'!O${sourceRow},"")`
+      : `IF(${column}231="OK",IF(${monthNumber}<=Control!$C$6,'Sales Input'!E${sourceRow},ROUND('Sales Input'!Y${sourceRow}*Control!${column}10,0)),"")`;
+    const date = sheet.map.get(column+"7");
+    const sales = snapshot.sheets.find(s => s.name === "Sales Input");
+    const source = ref => sales?.cells.find(c => c[0] === ref);
+    if (label !== (budget ? "Budget lượng" : "Lượng") ||
+        data?.[1] !== "n" || data[2] !== 204 || !/^[0-9]+$/.test(data[3]) || !Number.isSafeInteger(Number(data[3])) ||
+        data[4] !== formula || date?.[1] !== "n" || date[2] !== 202 || date[4] !== "Control!"+column+"7" ||
+        source("A"+sourceRow)?.[3] !== date[3] || cellDisplay(source("B"+sourceRow)) !== "B" ||
+        cellDisplay(source("C"+sourceRow)) !== "Marketplace") return "";
+  }
+  return [group,month,basis,units ? "Modeled units" : "VND millions"].join(" · ");
 }
 // Finance Input mixes days, percentage rates, and VND millions under reused formats and row captions.
 const financeInputDrivers = [
@@ -526,7 +543,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a,data) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
