@@ -311,4 +311,56 @@ check('one-VND BS and CF agreement does not hide a two-VND TB-to-BS gap', [
   december(bs, { cash_closing_vnd: add(1), total_assets_vnd: add(1), balance_check_vnd: add(1) }),
 ], 1, /PASS cash_tie_controls[^\n]*\nFAIL cash_tb_closing_tie [^\n]*2025-12\/TB 1000 vs BS cash\n/);
 
+
+const movedToTaxTb = change(change(originals.get(tb), '2025-12', { debit_vnd: add(-10_000_000) }, '6200'),
+  '2025-12', { debit_vnd: add(10_000_000) }, '6300');
+check('balanced finance-expense to tax reclassification preserves PAT and cash but violates both archived bases', [
+  december(is, { finance_cost_vnd: add(-10_000_000), pbt_proxy_vnd: add(10_000_000), tax_proxy_vnd: add(10_000_000) }),
+  [tb, movedToTaxTb],
+], 1, /PASS cash_cfo_composition[^]*FAIL archived_finance_expense_source [^\n]*2025-12\/finance_cost_vnd vs source[^\n]*2025-12\/TB 6200 vs source\nFAIL archived_below_ebit_bridge [^\n]*2025-12\/tax_proxy_vnd[^\n]*2025-12\/TB 6300/);
+const debtExpenseInput = 'data/operating_inputs/debt.csv';
+check('missing archived facility interest expense holds only its source attribution, not repayment math', [
+  changeCostDriver(debtExpenseInput, 'month', '2025-12-01', 'interest_expense', ''),
+], 1, /PASS debt_export_gross_cash_ties[^\n]*\nFAIL archived_finance_expense_source [^\n]*2025-12\/[^\n]*missing or invalid interest_expense\nPASS archived_below_ebit_bridge/);
+function addCents(delta) {
+  return value => {
+    const [, sign, whole, fraction = ''] = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(value);
+    const cents = (sign ? -1n : 1n) * (BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))) + delta;
+    const magnitude = cents < 0n ? -cents : cents;
+    return `${cents < 0n ? '-' : ''}${magnitude / 100n}.${String(magnitude % 100n).padStart(2, '0')}`;
+  };
+}
+const extraRevenue = 1_200_000_000;
+const modeledTax = 1_069_538_040n; // VND10,695,380.40 on PBT VND53,476,902.00.
+const deltaPat = BigInt(extraRevenue) * 100n - modeledTax;
+const salesLines = originals.get(salesSource).split(/\r?\n/);
+const salesHead = salesLines[0].split(','), sourceMonth = salesHead.indexOf('month');
+const syntheticSale = salesLines.findIndex(line => line.split(',')[sourceMonth] === '2025-12-01');
+assert.ok(syntheticSale > 0);
+const sale = salesLines[syntheticSale].split(',');
+for (const field of ['gross_sales', 'net_sales']) {
+  const col = salesHead.indexOf(field);
+  sale[col] = add(extraRevenue)(sale[col]);
+}
+salesLines[syntheticSale] = sale.join(',');
+const positivePnl = {
+  ...Object.fromEntries(['gross_sales_vnd', 'net_revenue_vnd', 'gross_profit_vnd', 'contribution_profit_vnd',
+    'ebitda_project_proxy_vnd', 'ebitda_statement_proxy_vnd', 'ebit_proxy_vnd', 'pbt_proxy_vnd'].map(field => [field, add(extraRevenue)])),
+  tax_proxy_vnd: addCents(modeledTax), pat_proxy_vnd: addCents(deltaPat),
+};
+const positiveTb = change(change(change(originals.get(tb), '2025-12', { debit_vnd: addCents(deltaPat) }, '1000'),
+  '2025-12', { credit_vnd: add(extraRevenue) }, '4000'), '2025-12', { debit_vnd: addCents(modeledTax) }, '6300');
+const positiveInputs = [
+  [salesSource, salesLines.join('\n')], december(is, positivePnl), [tb, positiveTb],
+  december(cf, Object.fromEntries(['pat_proxy_vnd', 'cfo_vnd', 'pre_financing_fcf_vnd',
+    'net_cash_change_vnd', 'cash_closing_vnd'].map(field => [field, addCents(deltaPat)]))),
+  december(bs, Object.fromEntries(['cash_closing_vnd', 'equity_closing_vnd', 'total_assets_vnd',
+    'total_liabilities_equity_vnd'].map(field => [field, addCents(deltaPat)]))),
+];
+check('synthetic positive PBT releases only after its modeled 20% tax, PAT and cash roll', positiveInputs, 0,
+  /PASS archived_finance_expense_source[^\n]*\nPASS archived_below_ebit_bridge/);
+check('a taxable modeled PBT cannot be assigned a zero tax proxy', [
+  ...positiveInputs, december(is, { ...positivePnl, tax_proxy_vnd: '0.00' }),
+], 1, /FAIL archived_below_ebit_bridge [^\n]*2025-12\/tax_proxy_vnd/);
+
 console.log(`${count}/${count} archived cash validator fixtures passed; source exports unchanged.`);

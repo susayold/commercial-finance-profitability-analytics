@@ -397,7 +397,7 @@ for (const row of debtRows) {
     debtGrainIssues.add(`${row.month || 'blank month'}/${facility || 'blank facility'}`);
     continue;
   }
-  month.set(facility, ['opening_balance', 'drawdown', 'repayment', 'closing_balance'].map(field => cents(row[field])));
+  month.set(facility, ['opening_balance', 'drawdown', 'repayment', 'closing_balance', 'interest_expense'].map(field => cents(row[field])));
 }
 for (const row of tb.filter(row => row.account === '2500')) {
   if (!debtByMonth.has(row.period) || tbDebtByMonth.has(row.period)) {
@@ -446,6 +446,49 @@ add('debt_export_balance_ties', debtGrainOk && !debtRollIssues.size && !debtTieI
   debtDetail('synthetic source closing debt vs BS and TB 2500 credit less debit, within 1 VND', debtTieIssues));
 add('debt_export_gross_cash_ties', debtGrainOk && !debtRollIssues.size && !debtCashIssues.size,
   debtDetail('synthetic source gross draws and repayments separately vs CF, within 1 VND', debtCashIssues));
+/* Archived expense evidence only: neither financing cash paid nor actual tax.
+ * Tie pre-journal expense to the signed RCF/TERM source, then redo the
+ * builder's loss-floor / 20% tax proxy using bigint cents. */
+const archivedFinanceSourceIssues = [], archivedEarningsIssues = [];
+if (debtGrainOk && rawTbGrainOk) for (const row of income) {
+  const month = debtByMonth.get(row.period);
+  const amounts = facilityKeys.map(facility => month.get(facility)[4]);
+  const reported = cents(row.finance_cost_vnd);
+  if (amounts.includes(null)) {
+    for (const [i, value] of amounts.entries()) if (value === null) {
+      archivedFinanceSourceIssues.push(`${row.period}/${facilityKeys[i]} missing or invalid interest_expense`);
+    }
+  } else {
+    const expected = amounts.reduce((sum, value) => sum + value, 0n);
+    const [debit, credit] = tbByMonth.get(row.period).get('6200') ?? [null, null];
+    if (!cashNear(reported, expected)) archivedFinanceSourceIssues.push(`${row.period}/finance_cost_vnd vs source`);
+    if (!cashNear(debit === null || credit === null ? null : debit - credit, expected)) {
+      archivedFinanceSourceIssues.push(`${row.period}/TB 6200 vs source`);
+    }
+  }
+}
+add('archived_finance_expense_source', debtGrainOk && rawTbGrainOk && !archivedFinanceSourceIssues.length,
+  cashDetail('archived synthetic finance expense vs same-month RCF/TERM interest expense and signed TB 6200, within 1 VND',
+    debtGrainOk && rawTbGrainOk ? archivedFinanceSourceIssues : ['debt and raw TB grain not established']));
+if (rawTbGrainOk) for (const row of income) {
+  const [ebitda, da, finance] = ['ebitda_statement_proxy_vnd', 'depreciation_vnd', 'finance_cost_vnd'].map(field => cents(row[field]));
+  if ([ebitda, da, finance].includes(null)) {
+    archivedEarningsIssues.push(`${row.period} (missing or invalid signed earnings component)`);
+    continue;
+  }
+  const ebit = ebitda - da, pbt = ebit - finance;
+  const tax = pbt > 0n ? (pbt * 20n + 50n) / 100n : 0n;
+  for (const [field, expected] of Object.entries({
+    ebit_proxy_vnd: ebit, pbt_proxy_vnd: pbt, tax_proxy_vnd: tax, pat_proxy_vnd: pbt - tax,
+  })) if (!cashNear(cents(row[field]), expected)) archivedEarningsIssues.push(`${row.period}/${field}`);
+  const [debit, credit] = tbByMonth.get(row.period).get('6300') ?? [null, null];
+  if (!cashNear(debit === null || credit === null ? null : debit - credit, tax)) {
+    archivedEarningsIssues.push(`${row.period}/TB 6300 vs modeled tax`);
+  }
+}
+add('archived_below_ebit_bridge', rawTbGrainOk && !archivedEarningsIssues.length,
+  cashDetail('archived statement EBITDA less D&A, finance expense, and 20% of positive PBT only (synthetic tax proxy), within 1 VND',
+    rawTbGrainOk ? archivedEarningsIssues : ['raw TB grain not established']));
 add('evidence_boundary', income.every(row => row.evidence_class === 'SIMULATED/DERIVED') && journals.every(row => row.evidence_class === 'SIMULATED'), 'synthetic/derived labels present');
 const failures = check.filter(row => !row.ok);
 for (const row of check) console.log(`${row.ok ? 'PASS' : 'FAIL'} ${row.name} — ${row.detail}`);
