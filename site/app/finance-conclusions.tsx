@@ -133,6 +133,19 @@ export function channelMarginCheck(row: { cm: number; hurdle: number }) {
 }
 const channelsMeetingHurdle = commercialOwner.channels.filter(row => channelMarginCheck(row) === 'pass');
 const otherChannelsBelow = commercialOwner.channels.filter(row => row.channelKey !== 'CH03' && channelMarginCheck(row) === 'fail');
+// Both Dashboard surfaces must agree with the complete Page 3 owner cohort.
+export const dashboardChannelHurdleReadout = (() => {
+  const rows = commercialOwner.channels;
+  const expected = ['CH01', 'CH02', 'CH03', 'CH04', 'CH05'];
+  if (!Array.isArray(rows) || rows.length !== expected.length ||
+      !expected.every(id => rows.filter(row => row?.channelKey === id).length === 1) ||
+      !rows.every(row => Number.isFinite(row.netRevenue) && row.netRevenue > 0 &&
+        Number.isFinite(row.contribution) && channelMarginCheck(row) !== 'unverified' &&
+        Math.abs(row.cm - row.contribution / row.netRevenue * 100) < 1e-9)) return null;
+  const below = rows.filter(row => channelMarginCheck(row) === 'fail').length;
+  return dashboardPlanOwner.commercial?.channelsBelowCmHurdle === below
+    ? { below, count: rows.length } : null;
+})();
 const clearedChannelNames = channelsMeetingHurdle.map(row => row.channel).join(' and ');
 const remainingChannelNames = otherChannelsBelow.map(row => row.channel).join(', ');
 
@@ -754,10 +767,12 @@ const reports = {
       ],
       [
         "Commercial priorities",
-        `3 of 5 channels below margin hurdle · ${promotionCaseSummary
+        `${dashboardChannelHurdleReadout
+          ? `${dashboardChannelHurdleReadout.below} of ${dashboardChannelHurdleReadout.count} channels below their CM hurdles`
+          : 'Channel margin screens unavailable'} · ${promotionCaseSummary
           ? `${promotionCaseSummary.rejected} of ${promotionCaseSummary.count} promotions rejected`
           : 'promotion case outcomes unavailable'}`,
-        "The results point to selective channel and promotion allocation. The modeled contribution change above comes from reallocating the fixed budget, not extra spending. Test the proposal before approval."
+        "Review channel and promotion economics before allocating spend. The modeled contribution change above comes from reallocating the fixed budget, not extra spending. Test the proposal before approval."
       ],
       [
         "Working capital",
