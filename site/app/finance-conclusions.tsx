@@ -2,6 +2,17 @@
 import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
 import cashOwner from '../data/generated/page7-cash-wc.json';
+import commercialOwner from '../data/generated/page3-commercial.json';
+
+const fmtGtn = (value: number) => value.toFixed(2);
+const { grossSales: commercialGross, revenue: commercialNet, gtnLeakage: commercialDeductions } = commercialOwner.totals;
+const commercialGtnReady = [commercialGross, commercialNet, commercialDeductions].every(Number.isFinite)
+  && commercialGross > 0 && Math.abs(commercialGross - commercialNet - commercialDeductions) < 1e-9;
+const marketplaceGtn = commercialOwner.channels.find(row => row.channelKey === 'CH03');
+const marketplaceGtnLabel = marketplaceGtn && Number.isFinite(marketplaceGtn.grossSales)
+  && marketplaceGtn.grossSales > 0 && Number.isFinite(marketplaceGtn.gtnLeakage)
+  ? ` and ${fmtGtn(marketplaceGtn.gtnLeakage / marketplaceGtn.grossSales * 100)}% gross-to-net leakage`
+  : '';
 
 const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
 const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
@@ -112,12 +123,14 @@ const reports = {
       [
         "Channel economics",
         "Marketplace 9.48% CM vs 25% hurdle",
-        "Marketplace is the weakest of the five modeled channels; its 12% fee assumption and 7.40% gross-to-net leakage demand a specific cost and pricing review. Modern Trade (24.71%) and D2C (22.97%) also fall below the hurdle."
+        `Marketplace is the weakest of the five modeled channels; review costs and pricing given its 12% fee assumption${marketplaceGtnLabel}. Modern Trade (24.71%) and D2C (22.97%) also fall below the hurdle.`
       ],
       [
         "Revenue quality",
-        "VND 4.68bn gross-to-net leakage",
-        "The simulated sales ledger moves from VND 84.79bn gross sales to VND 80.11bn net revenue. Gross-to-net leakage is approximately 5.52% of gross sales. Review discounts and returns before describing gross revenue growth as value creation."
+        commercialGtnReady ? `VND ${fmtGtn(commercialDeductions)}bn gross-to-net leakage` : "Gross-to-net basis unavailable",
+        commercialGtnReady
+          ? `The simulated sales ledger moves from VND ${fmtGtn(commercialGross)}bn gross sales to VND ${fmtGtn(commercialNet)}bn net revenue. Gross-to-net leakage is approximately ${fmtGtn((commercialGross - commercialNet) / commercialGross * 100)}% of gross sales. Review discounts and returns before describing gross revenue growth as value creation.`
+          : "Verify gross sales, net revenue and deductions before drawing a revenue-quality conclusion."
       ],
       [
         "Promotion discipline",

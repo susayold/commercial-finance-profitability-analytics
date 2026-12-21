@@ -41,6 +41,19 @@ function ChannelEconomics() { const max = Math.max(...data.channels.map((c) => c
 function GtnBridge() {
   const gross = data.totals.grossSales;
   const net = data.totals.revenue;
+  const grossRate = (amount: number, basis: number) =>
+    Number.isFinite(amount) && Number.isFinite(basis) && basis > 0 ? amount / basis * 100 : null;
+  const market = data.channels.find(c => c.channelKey === 'CH03');
+  const d2c = data.channels.find(c => c.channelKey === 'CH04');
+  const channelGtn = data.channels.map(c => ({ channel: c.channel, rate: grossRate(c.gtnLeakage, c.grossSales) }));
+  const marketDiscount = market ? grossRate(market.discount, market.grossSales) : null;
+  const marketReturns = market ? grossRate(market.returns, market.grossSales) : null;
+  const marketDeductions = market ? grossRate(market.gtnLeakage, market.grossSales) : null;
+  const d2cReturns = d2c ? grossRate(d2c.returns, d2c.grossSales) : null;
+  const d2cRanksFirst = d2cReturns !== null && data.channels.filter(c => c !== d2c).every(c => {
+    const rate = grossRate(c.returns, c.grossSales);
+    return rate !== null && d2cReturns > rate;
+  });
   const items = [
     ['Discount', data.channels.reduce((s, c) => s + c.discount, 0)],
     ['Returns', data.channels.reduce((s, c) => s + c.returns, 0)],
@@ -48,6 +61,7 @@ function GtnBridge() {
     ['Voucher Support', data.channels.reduce((s, c) => s + c.voucherSupport, 0)],
   ] as const;
   const deductions = items.reduce((sum, [, amount]) => sum + amount, 0);
+  const totalRate = Math.abs(gross - net - deductions) < 1e-9 ? grossRate(gross - net, gross) : null;
   const zeroInputs = items.slice(2).filter(([, amount]) => amount === 0).map(([name]) => name.toLowerCase());
   return <div className="comm3-gtn">
     <div>
@@ -67,7 +81,7 @@ function GtnBridge() {
       </div>
       <p className="comm3-note">VND bn. Gross and net columns share a sales scale; red bars show share of total modeled deductions. {zeroInputs.length > 0 && <>Zero inputs ({zeroInputs.join(' and ')}) do not establish that real deductions were absent.</>}</p>
     </div>
-    <div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{f(data.totals.gtnLeakage)}bn</strong><span>Total leakage · {pct(data.totals.gtnLeakage / gross * 100)} of Gross Sales</span>{data.channels.slice().sort((a, b) => b.gtnRate - a.gtnRate).map((c) => <p key={c.channel}><span>{c.channel}</span><b>{pct(c.gtnRate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> Review Marketplace discounts: they account for 6.80 percentage points of its 7.40% modeled leakage; returns account for 0.60. In D2C, validate return credits and reasons: modeled return value is 1.80% of gross sales, the highest rate in this ledger. Neither rate identifies a cause.</div></div>
+    <div className="comm3-gtn-side"><h3>Gross-to-Net quality</h3><strong>{totalRate === null ? 'n/a' : `${f(deductions)}bn`}</strong><span>Total leakage · {totalRate === null ? 'gross-to-net basis unavailable' : `${pct(totalRate)} of Gross Sales`}</span>{channelGtn.sort((a, b) => (b.rate ?? -Infinity) - (a.rate ?? -Infinity)).map(({ channel, rate }) => <p key={channel}><span>{channel}</span><b>{rate === null ? 'n/a' : pct(rate)}</b></p>)}<div className="comm3-callout small"><XCircle size={16} /> {marketDiscount === null || marketReturns === null || marketDeductions === null ? 'Verify the Marketplace gross-sales and deduction basis before interpreting its rates.' : `Review Marketplace discounts: they account for ${f(marketDiscount, 2)} percentage points of its ${f(marketDeductions, 2)}% modeled leakage; returns account for ${f(marketReturns, 2)}.`} {' '}{d2cReturns === null ? 'Verify the D2C gross-sales and return basis before interpreting its rate.' : `In D2C, validate return credits and reasons: modeled return value is ${f(d2cReturns, 2)}% of gross sales${d2cRanksFirst ? ', the highest rate in this ledger' : ''}.`} Rates alone do not identify a cause.</div></div>
   </div>;
 }
 function commercialPvmChain() {
