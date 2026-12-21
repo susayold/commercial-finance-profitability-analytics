@@ -387,6 +387,22 @@ add('cash_cfo_composition', cashGrainOk && !cfoCompositionIssues.length,
  * to CF; closing stocks tie separately to BS and raw TB (not saved PASS flags).
  * Scope is the archived synthetic ledger, not Page 7 or physical stock. */
 const wcClosingIssues = [];
+// Archived generator only: the product master owns standard cost per unit.
+// These are carrying-value inputs, not a physical stock count or an NRV test.
+const inventoryMasterFile = path.join(ROOT, 'data', 'operating_inputs', 'product_master.csv');
+const inventoryStandardCost = new Map(), inventoryCostMasterIssues = [];
+if (!fs.existsSync(inventoryMasterFile)) inventoryCostMasterIssues.push('missing synthetic product_master.csv');
+for (const row of fs.existsSync(inventoryMasterFile) ? readCsv(inventoryMasterFile) : []) {
+  const sku = row.sku_id, standard = cents(row.standard_cogs);
+  if (!sku || sku.trim() !== sku || inventoryStandardCost.has(sku) || standard === null || standard < 0n) {
+    inventoryCostMasterIssues.push(`${sku || 'blank SKU'} (invalid or duplicate standard cost)`);
+    continue;
+  }
+  inventoryStandardCost.set(sku, standard);
+}
+if (inventoryStandardCost.size !== 36) inventoryCostMasterIssues.push('expected 36 archived product costs');
+const inventoryValuationIssues = [];
+let inventorySourceGrainOk = false;
 for (const [leg, filename, keyFields, expectedCount, account, normalSign] of [
   ['ar', 'receivables.csv', ['customer_id'], 24, '1100', 1n],
   ['ap', 'payables.csv', ['supplier_id'], 4, '2000', -1n],
@@ -407,10 +423,20 @@ for (const [leg, filename, keyFields, expectedCount, account, normalSign] of [
     }
     let open, close;
     if (leg === 'inventory') {
-      // Same-month modeled valuation basis: whole units × VND/unit, then
-      // the source's closing inventory_value. No physical-flow or NRV test.
       const units = cents(row.opening_units), cost = cents(row.unit_cost);
       close = cents(row.inventory_value);
+      if (!inventoryCostMasterIssues.length) {
+        const masterCost = inventoryStandardCost.get(row.sku_id);
+        const closingUnits = cents(row.closing_units);
+        const context = `${period}/${displayKey}`;
+        if (masterCost === undefined || cost !== masterCost) {
+          inventoryValuationIssues.push(`${context} (unit cost vs product master)`);
+        }
+        if (masterCost === undefined || closingUnits === null || closingUnits < 0n || closingUnits % 100n !== 0n ||
+            close !== closingUnits / 100n * masterCost) {
+          inventoryValuationIssues.push(`${context} (closing value vs whole units × standard cost)`);
+        }
+      }
       open = units !== null && units >= 0n && units % 100n === 0n && cost !== null && cost >= 0n
         ? units / 100n * cost : null;
       if (close !== null && close < 0n) close = null;
@@ -447,6 +473,7 @@ for (const [leg, filename, keyFields, expectedCount, account, normalSign] of [
   if (!sourceValid) {
     wcClosingIssues.push(`${filename} (source coverage or amount invalid)`);
   }
+  if (leg === 'inventory') inventorySourceGrainOk = sourceValid;
   add(`cash_${leg}_movement_source`, cashGrainOk && !issues.size,
     'archived synthetic same-month closing less opening vs separate cash-flow movement, within 1 VND'
       + (issues.size ? `; ${[...issues].join(', ')}` : ''));
@@ -454,6 +481,11 @@ for (const [leg, filename, keyFields, expectedCount, account, normalSign] of [
 add('working_capital_closing_stock_ties', rawTbGrainOk && !wcClosingIssues.length,
   cashDetail('same-month archived AR, inventory and AP closing source vs BS and signed TB 1100/1200/2000, within 1 VND',
     rawTbGrainOk ? wcClosingIssues : ['raw TB grain not established']));
+add('archived_inventory_standard_cost_valuation',
+  cashGrainOk && inventorySourceGrainOk && !inventoryCostMasterIssues.length && !inventoryValuationIssues.length,
+  cashDetail('archived closing SKU/warehouse value = whole units × product-master standard cost at exact cents',
+    [...inventoryCostMasterIssues, ...inventoryValuationIssues,
+      ...(!inventorySourceGrainOk ? ['inventory source grain or amount upstream failed'] : [])]));
 /* Archived synthetic financing only. Match each source facility and month to the
  * exports, not the stored DEBT_TIE/PASS rows and not the FY26/FY27 schedules. */
 const debtFile = path.join(ROOT, 'data', 'operating_inputs', 'debt.csv');

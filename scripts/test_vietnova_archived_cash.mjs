@@ -26,6 +26,7 @@ const originals = new Map([
   'data/operating_inputs/receivables.csv',
   'data/operating_inputs/payables.csv',
   'data/operating_inputs/inventory.csv',
+  'data/operating_inputs/product_master.csv',
   assetSource, salesSource, feesSource, opexSource,
 ].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 
@@ -154,6 +155,49 @@ check('December PAT and inventory both +1m keep CFO unchanged but fail the inven
   december(cf, { pat_proxy_vnd: add(1_000_000), change_inventory_vnd: add(1_000_000) }),
 ], 1, /FAIL cash_inventory_movement_source .*2025-12/);
 const inventory = 'data/operating_inputs/inventory.csv';
+function changeStockValuation(text, month, warehouse, sku, changes) {
+  const lines = text.split(/\r?\n/), header = lines[0].split(',');
+  const [m, w, s] = ['month', 'warehouse_id', 'sku_id'].map(field => header.indexOf(field));
+  const i = lines.findIndex(line => {
+    const cells = line.split(',');
+    return cells[m] === month && cells[w] === warehouse && cells[s] === sku;
+  });
+  assert.ok(i > 0);
+  const cells = lines[i].split(',');
+  for (const [field, update] of Object.entries(changes)) {
+    const col = header.indexOf(field);
+    assert.ok(col >= 0);
+    cells[col] = typeof update === 'function' ? update(cells[col]) : update;
+  }
+  lines[i] = cells.join(',');
+  return lines.join('\n');
+}
+const stockSource = originals.get(inventory);
+const decemberWarehousePair = cents => changeStockValuation(
+  changeStockValuation(stockSource, '2025-12-01', 'WH_N', 'SKU034', { inventory_value: addCents(cents) }),
+  '2025-12-01', 'WH_S', 'SKU034', { inventory_value: addCents(-cents) });
+const bothStockLegs = /FAIL archived_inventory_standard_cost_valuation [^\n]*2025-12\/WH_N\/SKU034[^\n]*2025-12\/WH_S\/SKU034/;
+check('offsetting warehouse values preserve the SKU and month totals but do not tie to their quantities',
+  [[inventory, decemberWarehousePair(1_000_000_001n)]], 1, bothStockLegs);
+check('offsetting one-cent warehouse valuation errors are still invalid under exact standard costs',
+  [[inventory, decemberWarehousePair(1n)]], 1, bothStockLegs);
+const janCosts = [
+  ['WH_N', 'SKU001', 1385n, -200n], ['WH_S', 'SKU001', 1603n, 100n], ['WH_N', 'SKU012', 1167n, 100n],
+];
+const copiedRowCost = janCosts.reduce((rows, [warehouse, sku, units, delta]) =>
+  changeStockValuation(rows, '2023-01-01', warehouse, sku,
+    { unit_cost: addCents(delta), inventory_value: addCents(units * delta) }), stockSource);
+check('copied unit costs and recomputed line values match internally but not the master; period stocks stay equal',
+  [[inventory, copiedRowCost]], 1,
+  /FAIL archived_inventory_standard_cost_valuation [^\n]*2023-01\/WH_N\/SKU001 \(unit cost vs product master\)/);
+check('blank closing quantity cannot stand in for the legitimate zero inventory value',
+  [[inventory, changeStockValuation(stockSource, '2025-12-01', 'WH_N', 'SKU016', { closing_units: '' })]], 1,
+  /FAIL archived_inventory_standard_cost_valuation [^\n]*2025-12\/WH_N\/SKU016/);
+const master = 'data/operating_inputs/product_master.csv';
+const masterRows = originals.get(master).split(/\r?\n/);
+check('duplicate archived product standard cost cannot silently select one row',
+  [[master, [...masterRows.filter(Boolean), masterRows[1]].join('\n')]], 1,
+  /FAIL archived_inventory_standard_cost_valuation [^\n]*SKU001 \(invalid or duplicate standard cost\)/);
 const inventoryLines = originals.get(inventory).split(/\r?\n/);
 const inventoryHeader = inventoryLines[0].split(',');
 const stockCols = ['month', 'opening_units', 'inventory_value'].map(field => inventoryHeader.indexOf(field));
