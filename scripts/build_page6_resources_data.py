@@ -28,13 +28,21 @@ actual_keys = [(row["Period"], row["ProjectKey"]) for row in rows]
 if len(actual_keys) != len(expected) or set(actual_keys) != expected:
     raise SystemExit("Page 6 CAPEX requires one FY2025/VN row per month and project P-001 through P-006")
 
+# Approval at close is a dated decision, unlike the repeated project envelope.
+closing = {row["ProjectKey"]: row for row in rows if row["Period"] == "2025-12"}
+for pid, row in closing.items():
+    status, decision = row["ApprovalStatus"], row["Decision"]
+    if (row.get("EvidenceClass") != "SIMULATED" or row.get("SourceSystem") != "synthetic_capex"
+            or status not in {"APPROVED", "PENDING"} or decision not in {"Proceed", "Review"}
+            or (decision == "Proceed" and status != "APPROVED")):
+        raise SystemExit(f"Page 6 CAPEX requires verified December evidence and status/decision for {pid}")
 projects = {}
 for row in rows:
     pid = row["ProjectKey"]
     item = projects.setdefault(pid, {
         "id": pid,
         "name": row["Project"],
-        "status": row["ApprovalStatus"].upper(),
+        "status": closing[pid]["ApprovalStatus"],
         "budgetBn": 0.0,
         "actualBn": 0.0,
         "paybackMonths": int(float(row["PaybackMonths"])),
@@ -60,7 +68,7 @@ focus_project = {
     "id": focus["id"],
     "name": focus["name"].title(),
     "budgetBn": round(focus["budgetBn"], 3),
-    "status": "PENDING / REVIEW" if focus["status"] == "PENDING" else focus["status"],
+    "status": f'{focus["status"]} / {closing["P-006"]["Decision"].upper()}',
     "paybackMonths": focus["paybackMonths"],
 }
 

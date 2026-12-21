@@ -9,6 +9,37 @@ import performanceOwner from '../data/generated/page2-performance.json';
 import costingOwner from '../data/generated/page5-costing.json';
 import dashboardPlanOwner from '../data/generated/page10-dashboard.json';
 import resourceOpexSource from '../../data/finance_model/final_v1/fact_opex_headcount.csv?raw';
+import resourceCapexSource from '../../data/finance_model/final_v1/fact_capex.csv?raw';
+import resourceCapexPacket from '../data/generated/page6-resources.json';
+
+function readResourceCapexClose(csv: string) {
+  const columns = ['Period', 'CompanyKey', 'ProjectKey', 'ApprovalStatus', 'Decision', 'EvidenceClass', 'SourceSystem'];
+  const [header, ...lines] = csv.trim().split(/\r?\n/).map(line => line.split(','));
+  if (columns.some(col => header.filter(value => value === col).length !== 1) ||
+      resourceCapexPacket.sourceFile !== 'data/finance_model/final_v1/fact_capex.csv') return null;
+  const at = Object.fromEntries(columns.map(col => [col, header.indexOf(col)]));
+  const packet = new Map(resourceCapexPacket.projects.map(row => [row.id, row]));
+  const ids = Array.from({ length: 6 }, (_, i) => `P-00${i+1}`);
+  if (resourceCapexPacket.projects.length !== ids.length || !ids.every(id => packet.has(id))) return null;
+  const byProject = new Map<string, { status: string; decision: string }>();
+  for (const row of lines) {
+    if (row[at.Period] !== '2025-12' || row[at.CompanyKey] !== 'VN') continue;
+    const id = row[at.ProjectKey], status = row[at.ApprovalStatus], decision = row[at.Decision];
+    if (row.length !== header.length || byProject.has(id) || packet.get(id)?.status !== status ||
+        row[at.EvidenceClass] !== 'SIMULATED' || row[at.SourceSystem] !== 'synthetic_capex' ||
+        !['APPROVED', 'PENDING'].includes(status) || !['Proceed', 'Review'].includes(decision) ||
+        (decision === 'Proceed' && status !== 'APPROVED')) return null;
+    byProject.set(id, { status, decision });
+  }
+  if (byProject.size !== ids.length || !ids.every(id => byProject.has(id))) return null;
+  const approved = [...byProject.values()].filter(row => row.status === 'APPROVED').length;
+  const pending = ids.length - approved;
+  if (resourceCapexPacket.capexPortfolio.approvedCount !== approved ||
+      resourceCapexPacket.capexPortfolio.pendingCount !== pending) return null;
+  return { byProject, approved, pending, reviewIds: ids.filter(id => byProject.get(id)?.decision === 'Review') };
+}
+
+export const resourceCapexClose = readResourceCapexClose(resourceCapexSource);
 
 const costing = costingOwner.fy2025;
 const displayedCostVarianceM = Number.isFinite(costing.totalVarianceVnd)
@@ -536,7 +567,9 @@ const reports = {
       [
         "Capital allocation",
         "VND 6.55bn envelope · 58.74% modeled utilization",
-        "Six projects account for VND 3.85bn of modeled deployment. P-006 energy retrofit is the only pending project; the modeled 22-month payback alone does not establish an approved investment case."
+        resourceCapexClose
+          ? `Six projects account for VND 3.85bn of modeled deployment. December approval: ${resourceCapexClose.approved} approved, ${resourceCapexClose.pending} pending. ${resourceCapexClose.reviewIds.length ? 'Review before proceeding: ' + resourceCapexClose.reviewIds.join(', ') + '. ' : ''}Assumed payback does not establish an approved investment case.`
+          : "Six projects account for VND 3.85bn of modeled deployment. December approval decisions are unavailable until the published packet ties to the six source rows. Assumed payback is not clearance."
       ],
       [
         "Unresolved OPEX bridge",

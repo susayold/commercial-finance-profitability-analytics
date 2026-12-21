@@ -22,7 +22,7 @@ eq(p.utilizationPct, 58.74, 'P6-CAPEX-09 portfolio utilization', 0.01);
 const capexSource = 'data/finance_model/final_v1/fact_capex.csv';
 if (d.sourceFile !== capexSource) fail('P6-CAPEX-CLOSE: expected the governed six-project source');
 const [header, ...fact] = fs.readFileSync(path.join(root, capexSource), 'utf8').trim().split(/\r?\n/).map(line => line.split(','));
-const columns = ['Period', 'CompanyKey', 'ProjectKey', 'ApprovalStatus', 'Decision', 'BudgetCAPEXVND', 'ExpectedAnnualContributionVND', 'PaybackMonths'];
+const columns = ['Period', 'CompanyKey', 'ProjectKey', 'ApprovalStatus', 'Decision', 'BudgetCAPEXVND', 'ExpectedAnnualContributionVND', 'PaybackMonths', 'EvidenceClass', 'SourceSystem'];
 if (columns.some(key => header.filter(name => name === key).length !== 1)) fail('P6-CAPEX-CLOSE: missing or duplicate source field');
 const col = (row, name) => row[header.indexOf(name)];
 const focusRows = fact.filter(row => col(row, 'Period') === '2025-12' && col(row, 'CompanyKey') === 'VN' && col(row, 'ProjectKey') === 'P-006');
@@ -57,6 +57,13 @@ if (decProjects.length !== d.projects.length || byProject.size !== decProjects.l
 for (const item of d.projects) {
   const sourceRow = byProject.get(item.id);
   if (!sourceRow) fail('P6-CAPEX-RANK: missing Dec-2025 source for ' + item.id);
+  const closingStatus = col(sourceRow, 'ApprovalStatus');
+  const closingDecision = col(sourceRow, 'Decision');
+  if (col(sourceRow, 'EvidenceClass') !== 'SIMULATED' || col(sourceRow, 'SourceSystem') !== 'synthetic_capex' ||
+      !['APPROVED', 'PENDING'].includes(closingStatus) || !['Proceed', 'Review'].includes(closingDecision) ||
+      (closingDecision === 'Proceed' && closingStatus !== 'APPROVED') || item.status !== closingStatus) {
+    fail('P6-CAPEX-APPROVAL: ' + item.id + ' requires its verified December approval and decision');
+  }
   const read = name => {
     const text = col(sourceRow, name);
     const value = Number(text);
@@ -70,6 +77,11 @@ for (const item of d.projects) {
     fail('P6-CAPEX-RANK: '+item.id+' published payback does not match its FY2025 close assumption and contribution proxy');
   }
 }
+const approvalCount = status => decProjects.filter(row => col(row, 'ApprovalStatus') === status).length;
+if (p.approvedCount !== approvalCount('APPROVED') || p.pendingCount !== approvalCount('PENDING')) {
+  fail('P6-CAPEX-APPROVAL: portfolio counts must use December project approval');
+}
+console.log('PASS: Page 6 approval status and counts tie to six governed December decision rows');
 // Tie each displayed FY2025 deployment independently, not only the portfolio sum.
 const deploymentMonths = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
 const projectIds = Array.from({ length: 6 }, (_, i) => `P-${String(i + 1).padStart(3, '0')}`);
