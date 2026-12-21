@@ -19,7 +19,42 @@ function marginScreenLabel(row: (typeof data.channels)[number]) {
 
 function Hero() { return <><section className="comm3-hero"><div><span className="comm3-eyebrow">COMMERCIAL PERFORMANCE REPORT</span><h1>Growth is attractive only<br />when price, promotion and<br />channel mix protect contribution.</h1><p>FY2025 commercial finance review — tracing price, volume, mix and gross-to-net leakage through channel contribution, promotion ROI, pricing tests and budget allocation decisions.</p><div className="comm3-actions"><a href="#performance">← Back to P&amp;L Report</a><a href="#profitability">View Profitability Analysis →</a></div></div><aside><span>COMMERCIAL DECISION</span><h2>Protect contribution before funding more volume.</h2><p>Treat the fixed-budget reallocation as a proposal. Release increases only after the promotion ROI and channel margin gates both clear.</p></aside></section><div className="comm3-context"><span>Period <b>FY2025</b></span><span>View <b>Commercial Finance</b></span><span>Channels <b>5</b></span><span>CM Hurdle <b>{channelHurdleContext}</b></span><span>Data type <b>Simulated / Derived</b></span><span>Budget Policy <b>Fixed Envelope</b></span></div></> }
 function Heading({ n, children, note }: { n: string; children: React.ReactNode; note?: string }) { return <div className="comm3-heading"><b>{n}</b><div><h2>{children}</h2>{note && <p>{note}</p>}</div></div> }
-function Scorecard() { const approved = data.promotions.filter((p) => p.decision === 'APPROVE_WITH_GUARDRAIL').length; const rejected = data.promotions.length - approved; const neg = data.promotions.filter((p) => p.incrementalContribution < 0).length; const spend = data.promotions.reduce((s, p) => s + p.spend, 0); const inc = data.promotions.reduce((s, p) => s + p.incrementalContribution, 0); const cards: Array<{ label: string; value: string; icon: typeof BarChart3 }> = [['Net Revenue', `${f(data.canonical.revenue)}bn`, BarChart3], ['Commercial Contribution', `${f(data.canonical.contribution)}bn`, CircleDollarSign], ['Contribution Margin', pct(data.canonical.contributionMargin), Gauge], ['Canonical CM reference', pct(data.canonical.hurdle), Target], ['Promotion Cases', '8', WalletCards], ['Fixed Budget Envelope', '4.35bn', Database]].map(([label, value, icon]) => ({ label: String(label), value: String(value), icon: icon as typeof BarChart3 })); return <><div className="comm3-cards six">{cards.map(({ label, value, icon: I }) => <div key={label}><I size={23} /><small>{label}</small><strong>{value}</strong><span>FY2025 Base</span></div>)}</div><div className="comm3-callout"><CheckCircle2 size={18} /> Portfolio ROI is <b>{pct(inc / spend * 100)}</b> and clears the 25% hurdle, but <b>{rejected} of 8</b> promotion cases fail the decision rule ({neg} destroy contribution).</div></> }
+const promotionRoiReference = 25; // REC-01/02 event-level ROI reference; not a portfolio approval.
+function portfolioRoiReadout(rows: typeof data.promotions) {
+  if (rows.length !== 8 || new Set(rows.map(row => row.event)).size !== rows.length) return null;
+  // The packet stores VND bn. Recover exact monetary cents so a near-25% display cannot flip the decision.
+  const cents = (value: number) => {
+    if (!Number.isFinite(value)) return null;
+    const scaled = value * 1e11;
+    const rounded = Math.round(scaled);
+    return Number.isSafeInteger(rounded) && Math.abs(scaled - rounded) <= Math.max(1e-7, Number.EPSILON * Math.abs(scaled) * 4)
+      ? BigInt(rounded) : null;
+  };
+  let totalSpend = BigInt(0), totalContribution = BigInt(0), rejected = 0, negative = 0;
+  for (const row of rows) {
+    const spend = cents(row.spend);
+    const contribution = cents(row.incrementalContribution);
+    if (!row.event?.trim() || spend === null || spend <= BigInt(0) || contribution === null ||
+      (row.decision !== 'APPROVE_WITH_GUARDRAIL' && row.decision !== 'REJECT')) return null;
+    totalSpend += spend;
+    totalContribution += contribution;
+    if (row.decision === 'REJECT') rejected++;
+    if (contribution < BigInt(0)) negative++;
+  }
+  const numerator = totalContribution * BigInt(100);
+  const reference = totalSpend * BigInt(promotionRoiReference);
+  const result = numerator === reference ? 'at' : numerator > reference ? 'above' : 'below';
+  const ratio = Number(numerator) / Number(totalSpend);
+  const shown = result !== 'at' && f(ratio) === f(promotionRoiReference)
+    ? `${result === 'above' ? '>' : '<'}${pct(promotionRoiReference)}` : pct(ratio);
+  return { result, shown, rejected, negative, count: rows.length };
+}
+function Scorecard() { const promotion = portfolioRoiReadout(data.promotions); const cards: Array<{ label: string; value: string; icon: typeof BarChart3 }> = [['Net Revenue', `${f(data.canonical.revenue)}bn`, BarChart3], ['Commercial Contribution', `${f(data.canonical.contribution)}bn`, CircleDollarSign], ['Contribution Margin', pct(data.canonical.contributionMargin), Gauge], ['Canonical CM reference', pct(data.canonical.hurdle), Target], ['Promotion Cases', '8', WalletCards], ['Fixed Budget Envelope', '4.35bn', Database]].map(([label, value, icon]) => ({ label: String(label), value: String(value), icon: icon as typeof BarChart3 })); return <><div className="comm3-cards six">{cards.map(({ label, value, icon: I }) => <div key={label}><I size={23} /><small>{label}</small><strong>{value}</strong><span>FY2025 Base</span></div>)}</div><div className="comm3-callout" style={promotion && promotion.result !== 'below' ? undefined : {background:'#fff7e6',color:'#684709',borderColor:'#e8d5a3'}}>
+      {promotion && promotion.result !== 'below' ? <CheckCircle2 size={18} aria-hidden="true" /> : <XCircle size={18} style={{color:'#80561a'}} aria-hidden="true" />}
+      {promotion
+        ? <span>Spend-weighted portfolio ROI is <b>{promotion.shown}</b> ({promotion.result} the {promotionRoiReference}% event ROI reference). <b>{promotion.rejected} of {promotion.count}</b> cases are rejected; {promotion.negative} have negative modeled contribution. Assess each case before funding.</span>
+        : <span>Spend-weighted portfolio ROI unavailable. Verify positive promotion spend and complete case records before comparing ROI.</span>}
+    </div></> }
 function channelLedgerSummary(rows: typeof data.channels) {
   const netRevenue = rows.reduce((total, row) => total + row.netRevenue, 0);
   const contribution = rows.reduce((total, row) => total + row.contribution, 0);
