@@ -179,6 +179,44 @@ assertContext('Finance Input','G57',''); // booked OPEX is not a planned CAPEX o
 assertContext('Control','C5','');
 console.log('PASS: the saved term-principal inputs, selected driver, and cash result identify distinct evidence.');
 
+// The December inventory cost basis excludes the off-inventory adjustment in P&L COGS.
+const stockBasis = 'Inventory-eligible COGS (excludes off-inventory adjustment) · Dec-27 · Forecast';
+const financeStockBadge = stockBasis+' · Source: Commercial!O20 · VND millions';
+const sourceStockBadge = stockBasis+' · Feeds Finance!O74 · VND millions';
+assertContext('Finance','O74',financeStockBadge);
+assert.equal(el('raw').textContent,'73.33449999999999');
+assert.equal(el('formula').textContent,'=Commercial!O20');
+assertContext('Commercial','O20',sourceStockBadge);
+assert.equal(el('raw').textContent,'73.33449999999999');
+assertContext('Finance','O11','');
+assert.equal(el('raw').textContent,'73.5345');
+assertContext('Finance','N74',''); // keep this evidence cue limited to the two reviewed December cells
+const stockCell = (name,ref) => loadedSnapshot.sheets.find(s=>s.name===name).cells.find(c=>c[0]===ref);
+const financeStock = stockCell('Finance','O74'), commercialStock = stockCell('Commercial','O20');
+const stockMutations = [
+  [[financeStock,3,'0'],[commercialStock,3,'0']],
+  [[financeStock,3,'73.5']],
+  [[commercialStock,3,null]],
+  [[commercialStock,4,'SUM(O79,O135)']],
+  [[stockCell('Finance','O75'),4,'N(O11)']],
+  [[stockCell('Finance','O77'),4,"N(O11)*'Finance Input'!O20/'Finance Input'!O9"]],
+  [[stockCell('Finance','O8'),3,'Actual mô phỏng']],
+];
+for(const [i,changes] of stockMutations.entries()) {
+  const originals = changes.map(([c,j])=>[c,j,c[j]]);
+  try {
+    for(const [c,j,value] of changes)c[j]=value;
+    for(const [ref,expected] of [['Finance!O74',financeStockBadge],['Commercial!O20',sourceStockBadge]]){
+      direct(ref);
+      assert.equal(el('evidence-context').hidden,i!==0);
+      assert.equal(el('evidence-context').textContent,i===0?expected:'');
+      if(i===0) assert.equal(el('raw').textContent,'0');
+    }
+  } finally {for(const [c,j,value] of originals)c[j]=value;}
+}
+console.log('PASS: December inventory-eligible COGS source/link roles match and reject a stale, absent or differently scoped value.');
+
+
 // Finance interest is a monthly VND amount, not the monthly rate or a payment date.
 const bookedInterestBadge = 'Booked interest (simulated) · Jan-27 · VND millions';
 const forecastInterestBadge = 'Forecast interest · Dec-27 · (Opening term + revolver debt) × monthly rate · VND millions';

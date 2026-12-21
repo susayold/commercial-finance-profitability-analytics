@@ -342,6 +342,32 @@ function financeInputEvidence(a,data) {
   }
   return [metric,month,basis,unit].join(" · ");
 }
+// The December inventory-eligible COGS is a different basis from reported P&L COGS.
+function inventoryCogsEvidence(a) {
+  const financeSelection = sheet.name === "Finance" && a === "O74";
+  const commercialSelection = sheet.name === "Commercial" && a === "O20";
+  if (!financeSelection && !commercialSelection) return "";
+  const native = (name,ref) => snapshot.sheets.find(s=>s.name===name)?.cells.find(c=>c[0]===ref);
+  const finance = ref => native("Finance",ref), commercial = ref => native("Commercial",ref);
+  const linked = finance("O74"), source = commercial("O20");
+  const savedAmount = c => c?.[1] === "n" && c[2] === 200 && typeof c[3] === "string" &&
+    c[3].trim() !== "" && Number.isFinite(Number(c[3]));
+  if (!savedAmount(linked) || !savedAmount(source) || linked[3] !== source[3] || linked[4] !== "Commercial!O20" ||
+      source[4] !== 'IF(COUNT(O79,O135,O191,O247)=4,SUM(O79,O135,O191,O247),"")' ||
+      cellDisplay(finance("B74")) !== "Giá vốn đưa vào tính tồn kho" ||
+      cellDisplay(commercial("B20")) !== "Giá vốn tính vào tồn kho" ||
+      cellDisplay(finance("B75")) !== "Điều chỉnh giá vốn ngoài tồn kho" ||
+      finance("O75")?.[4] !== "N(O11)-N(O74)" ||
+      finance("O77")?.[4] !== "N(O74)*'Finance Input'!O20/'Finance Input'!O9" ||
+      !cellDisplay(native("Start Here","B14")).includes("số tiền tính bằng VND triệu")) return "";
+  const date = finance("O7"), linkedDate = commercial("O7"), controlDate = native("Control","O7");
+  if (date?.[1] !== "n" || date[2] !== 202 || linkedDate?.[1] !== "n" || linkedDate[2] !== 202 ||
+      date[4] !== "Control!O7" || linkedDate[4] !== "Control!O7" ||
+      date[3] !== linkedDate[3] || date[3] !== controlDate?.[3] || cellDisplay(date) !== "Dec-27" ||
+      cellDisplay(finance("O8")) !== "Dự phóng" || cellDisplay(commercial("O8")) !== "Forecast") return "";
+  const link = financeSelection ? "Source: Commercial!O20" : "Feeds Finance!O74";
+  return ["Inventory-eligible COGS (excludes off-inventory adjustment)","Dec-27","Forecast",link,"VND millions"].join(" · ");
+}
 // The Finance interest output is an amount; its booked and forecast branches use different sources.
 function financeInterestEvidence(a, data) {
   const match = /^([D-O])20$/.exec(a);
@@ -488,7 +514,7 @@ function inspect(a) {
   else if (format === 207 && type === "n") {desc = "Value exists; the workbook’s number format hides it"; display = "(hidden by number format)";}
   else if (formula !== null) desc = "Cached formula result from the saved workbook";
   el("inspect-desc").textContent = desc;
-  const context = commercialEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
+  const context = commercialEvidence(a) || inventoryCogsEvidence(a) || financeInputEvidence(a,data) || financeInterestEvidence(a,data) || financeCashEvidence(a,data) || salesVolumeEvidence(a,data) || salesGrossPriceEvidence(a,data) || checksCashEvidence(a,data);
   el("evidence-context").textContent = context;
   el("evidence-context").hidden = !context;
   el("shown").textContent = display;
