@@ -147,7 +147,39 @@ function allocationEvidence() {
   }
   return `Modern Trade: proposed VND ${f(proposal.delta * 1000, 0)}m increase at ${pct(proposal.marginalRoi)} modeled marginal ROI, but ${f(channel.cm, 2)}% channel CM is below its ${f(channel.hurdle, 0)}% hurdle. Hold the increase pending review.`;
 }
-function Budget() { const current = data.budget.reduce((s, r) => s + r.current, 0); const recommended = data.budget.reduce((s, r) => s + r.recommended, 0); const max = Math.max(...data.budget.map((r) => r.recommended)); return <div className="comm3-budget"><div className="comm3-budget-bars">{data.budget.map((r) => <div key={r.channel}><span>{r.channel}</span><i><b style={{ width: `${r.current / max * 100}%` }} /><em style={{ width: `${r.recommended / max * 100}%` }} /></i><strong>{f(r.recommended)}bn</strong><small>{signed(r.delta)}bn</small></div>)}<div className="comm3-budget-legend"><i /> Current <i /> Proposed</div></div><div className="comm3-budget-summary"><h3>Fixed-envelope proposal</h3><div><span>Current budget</span><b>{f(current)}bn</b></div><div><span>Proposed budget</span><b>{f(recommended)}bn</b></div><div><span>Modeled Δ contribution</span><b className="positive">+55m</b></div><p>{allocationEvidence()}</p></div></div> }
+function Budget() {
+  const rows = data.budget;
+  const total = (field: 'current' | 'recommended' | 'incrementalContribution') => {
+    if (!rows.length || !rows.every((row) => Number.isFinite(row[field]))) return null;
+    const sum = rows.reduce((value, row) => value + row[field], 0);
+    return Number.isFinite(sum) ? sum : null;
+  };
+  const amountBn = (value: number | null) => value === null || !Number.isFinite(value) ? 'Unavailable' : `${f(value, 2)}bn`;
+  const contributionBn = total('incrementalContribution');
+  const contributionMn = contributionBn === null ? null : contributionBn * 1000;
+  const modeledDelta = contributionMn === null || !Number.isFinite(contributionMn)
+    ? 'Unavailable'
+    : `${contributionMn.toLocaleString('en-US', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })}m`;
+  const contributionTone = contributionMn !== null && Number.isFinite(contributionMn) && Math.abs(contributionMn) >= 0.005
+    ? contributionMn > 0 ? 'positive' : 'negative'
+    : undefined;
+  const barMax = Math.max(0, ...rows.flatMap(({current, recommended}) => [current, recommended]).filter(Number.isFinite));
+  return <div className="comm3-budget">
+    <div className="comm3-budget-bars">
+      {rows.map((row) => <div key={row.channel}><span>{row.channel}</span><i>
+        {Number.isFinite(row.current) && barMax > 0 && <b style={{ width: `${row.current / barMax * 100}%` }} />}
+        {Number.isFinite(row.recommended) && barMax > 0 && <em style={{ width: `${row.recommended / barMax * 100}%` }} />}
+      </i><strong>{amountBn(row.recommended)}</strong><small>{Number.isFinite(row.delta) ? `${row.delta.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })}bn` : 'Unavailable'}</small></div>)}
+      <div className="comm3-budget-legend"><i /> Current <i /> Proposed</div>
+    </div>
+    <div className="comm3-budget-summary"><h3>Fixed-envelope proposal</h3>
+      <div><span>Current budget</span><b>{amountBn(total('current'))}</b></div>
+      <div><span>Proposed budget</span><b>{amountBn(total('recommended'))}</b></div>
+      <div><span>Modeled Δ contribution · full proposal</span><b className={contributionTone}>{modeledDelta}</b></div>
+      <p>{allocationEvidence()}</p>
+    </div>
+  </div>;
+}
 function Register() { const rows = [{ id: 'REC-01', title: 'Reallocate promotion budget', owner: 'Commercial Finance', action: 'Check promotion ROI ≥25% (contribution after spend ÷ spend) and channel CM ≥25% (contribution ÷ net sales) before releasing increases. E07 remains rejected despite positive ROI.', status: 'REVIEW BEFORE RELEASE' }, { id: 'REC-02', title: 'Stop or redesign negative-contribution promotions', owner: 'Revenue Growth Manager', action: 'Four simulated cases have negative contribution after spend. Do not scale events below 25% ROI; review after the promotion.', status: 'ACTIVE' }, { id: 'REC-03', title: 'Enforce Marketplace price floors', owner: 'E-commerce Finance', action: 'Require Marketplace net CM ≥25% on a fee-inclusive basis and volume loss ≤3%. Verify both in a two-week test before approval; positive modeled contribution alone is not clearance.', status: 'ACTIVE' }]; return <div className="comm3-register">{rows.map((r) => <article key={r.id}><span>{r.id}</span><div><h3>{r.title}</h3><p>{r.action}</p><small>Owner: {r.owner}</small></div><b>{r.status}</b></article>)}</div> }
 function Takeaway() { return <div className="comm3-takeaway"><div><p><CheckCircle2 /> Volume accounts for most of the December-to-December bridge. The net-price effect alone does not prove pricing power.</p><p><CheckCircle2 /> General Trade is the largest revenue pool; Modern Trade, Marketplace and D2C are below the 25% CM hurdle, while Wholesale clears it.</p><p><ArrowDownRight /> GTN leakage is material; e-commerce requires the tightest discount and returns control.</p><p><Target /> Average promotion ROI clears the hurdle, but case-level discipline remains essential.</p><p><WalletCards /> Review the proposed VND 4.35bn allocation without moving funds before both gates clear.</p></div><aside><h3>Next questions</h3><a href="#profitability">Which customers destroy value after working-capital cost? <ArrowRight size={14} /></a><a href="#costing">Where should standard costing explain the margin gap? <ArrowRight size={14} /></a><a href="#cash">Where is cash trapped by channel terms? <ArrowRight size={14} /></a></aside></div> }
 export default function CommercialPageThree() { return <div className="comm3-page"><Hero /><main className="comm3-main"><section><Heading n="1">Commercial Scorecard</Heading><Scorecard /></section><section><Heading n="2" note="Which channels convert sales into contribution after commercial costs?">Channel Economics</Heading><ChannelEconomics /></section><section><Heading n="3" note="Discounts, returns, rebates and voucher support determine revenue quality before contribution. ">Gross-to-Net Revenue Quality</Heading><GtnBridge /></section><section><Heading n="4" note="Monthly SKU × channel chain · VND million">Revenue Driver Bridge</Heading><Pvm /></section><section><Heading n="5" note="Eight cases; decision hurdle is ROI ≥ 25%.">Promotion ROI</Heading><Promotions /></section><section><Heading n="6" note="Which price changes create contribution after volume response?">Pricing Tests</Heading><Pricing /></section><section><Heading n="7" note="Current vs proposed budgets by channel; no approval implied.">Commercial Budget Reallocation</Heading><Budget /></section><section><Heading n="8" note="Simulated case-study controls; no approval to spend or change prices.">Commercial Decision Register</Heading><Register /></section><ManagementConclusion report="commercial" /><p style={{fontSize:12,lineHeight:1.6,color:'#53645b',margin:'16px 0 0'}}>Commercial results use simulated sales data and derived management estimates, including PVM, promotion and budget scenarios.</p></main></div> }
