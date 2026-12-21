@@ -284,11 +284,29 @@ check('a difference just above one VND is not permitted', [
 
 
 // The modeled 1% example is approved in the rehearsal but was not posted to the base exports.
-const illustrative = originals.get('data/accounting/journal_adjustments.csv');
-assert.match(illustrative, /^RECLASS-2025-12,2025-12,1,6000,285352\.5,0,reclass,/m);
-assert.match(illustrative, /^RECLASS-2025-12,2025-12,2,5200,0,285352\.5,reclass,/m);
-check('illustrative balanced journal remains unposted in the archived P&L and TB basis', [],
-  0, /PASS journal_double_entry[^]*PASS archived_income_trade_opex_source/);
+const illustrativePath = 'data/accounting/journal_adjustments.csv';
+const illustrative = originals.get(illustrativePath);
+const changeReclass = (account, updates, text = illustrative) =>
+  change(text, 'RECLASS-2025-12', updates, account);
+const adjustReclassAmount = amount =>
+  changeReclass('5200', { credit_vnd: amount }, changeReclass('6000', { debit_vnd: amount }));
+check('illustrative balanced journal has exact independent source and remains unposted to archived P&L and TB', [],
+  0, /PASS journal_double_entry[^]*PASS archived_income_trade_opex_source[^]*PASS archived_illustrative_reclass_source/);
+const reversedReclass = changeReclass('5200', { debit_vnd: '285352.50', credit_vnd: '0' },
+  changeReclass('6000', { debit_vnd: '0', credit_vnd: '285352.50' }));
+const bothReclassLegs = /FAIL archived_illustrative_reclass_source [^\n]*2025-12\/6000[^\n]*2025-12\/5200/;
+check('balanced wrong-direction journal contradicts the documented source classification',
+  [[illustrativePath, reversedReclass]], 1, bothReclassLegs);
+check('balanced 2% journal cannot replace the authored 1% rehearsal',
+  [[illustrativePath, adjustReclassAmount('570705.00')]], 1, bothReclassLegs);
+check('balanced one-cent drift is outside the explicit exact-cent journal contract',
+  [[illustrativePath, adjustReclassAmount('285352.51')]], 1, bothReclassLegs);
+check('balanced journal cannot mix close months under one entry ID',
+  [[illustrativePath, changeReclass('5200', { period: '2025-11' })]], 1,
+  /FAIL archived_illustrative_reclass_source [^\n]*invalid month or journal lines[^\n]*2025-12 \(missing reclass\)/);
+check('unused debit or credit side must be numeric zero, not missing',
+  [[illustrativePath, changeReclass('6000', { credit_vnd: '' })]], 1,
+  /FAIL archived_illustrative_reclass_source [^\n]*2025-12\/6000/);
 for (const delta of [5_000_000, -5_000_000]) {
   const tbTradeOpex = change(change(originals.get(tb), '2025-12', { debit_vnd: add(delta) }, '5200'),
     '2025-12', { debit_vnd: add(-delta) }, '6000');

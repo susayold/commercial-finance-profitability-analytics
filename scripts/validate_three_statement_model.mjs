@@ -182,15 +182,52 @@ add('archived_income_cost_bridge', cashGrainOk && !profitIssues.length,
 // Trade support is sourced from commercial costs, not the separate VN
 // headcount-plan OPEX ledger. A reclassification can alter contribution and
 // project EBITDA while statement EBITDA and PAT stay fixed.
+const tradeSpendSource = archivedOperatingCost('commercial_costs.csv', ['trade_spend', 'rebate', 'writeoff'],
+  ['month', 'channel_id', 'sku_id', 'cost_version']);
 const tradeOpexSourceIssues = operatingCostSourceIssues([
-  [archivedOperatingCost('commercial_costs.csv', ['trade_spend', 'rebate', 'writeoff'],
-    ['month', 'channel_id', 'sku_id', 'cost_version']), 'trade_spend_vnd', '5200'],
+  [tradeSpendSource, 'trade_spend_vnd', '5200'],
   [archivedOperatingCost('fact_opex_headcount.csv', ['OPEXActualVND'],
     ['Period', 'CompanyKey', 'CostCenterKey'], true), 'controllable_opex_vnd', '6000'],
 ]);
 add('archived_income_trade_opex_source', rawTbGrainOk && !tradeOpexSourceIssues.length,
   cashDetail('archived synthetic pre-journal trade spend 5200 and VN headcount OPEX 6000 vs separate same-month inputs, within 1 VND',
     tradeOpexSourceIssues));
+
+// This is the GL-bridge teaching journal, not a posting to the base TB or P&L.
+// The paired lines transfer 1% of that month's raw trade-spend total.
+const illustrativeMonths = new Set(), illustrativeIssues = [];
+const illustrativeSourceOk = cashGrainOk && !tradeSpendSource.issues.size;
+if (illustrativeSourceOk) {
+  for (const [id, entry] of journalGroups) {
+    const period = entry[0].period;
+    const rawTrade = tradeSpendSource.totals.get(period);
+    const lines = new Set(entry.map(row => row.line_no));
+    if (!id?.trim() || rawTrade === undefined || illustrativeMonths.has(period) || entry.length !== 2 ||
+        lines.size !== 2 || [...lines].some(line => !/^[1-9][0-9]*$/.test(line)) ||
+        entry.some(row => row.period !== period || row.adjustment_type !== 'reclass')) {
+      illustrativeIssues.push(`${period || 'blank month'}/${id || 'blank entry'} (invalid month or journal lines)`);
+      continue;
+    }
+    illustrativeMonths.add(period);
+    // Nearest cent on 1% of source cents; half ties go toward +Infinity
+    // as in the archive exporter. The explicit zero legs must be numeric.
+    const amount = (rawTrade + (rawTrade < 0n ? -49n : 50n)) / 100n;
+    const byAccount = new Map(entry.map(row => [row.account, row]));
+    const opex = byAccount.get('6000'), trade = byAccount.get('5200');
+    if (cents(opex?.debit_vnd) !== amount || cents(opex?.credit_vnd) !== 0n) {
+      illustrativeIssues.push(`${period}/6000 (expected debit ${amount} hundredths of VND)`);
+    }
+    if (cents(trade?.credit_vnd) !== amount || cents(trade?.debit_vnd) !== 0n) {
+      illustrativeIssues.push(`${period}/5200 (expected credit ${amount} hundredths of VND)`);
+    }
+  }
+  for (const period of periods) {
+    if (!illustrativeMonths.has(period)) illustrativeIssues.push(`${period} (missing reclass)`);
+  }
+}
+add('archived_illustrative_reclass_source', illustrativeSourceOk && !illustrativeIssues.length,
+  cashDetail('one unposted simulated 1% trade-spend journal per month: debit 6000 and credit 5200 at exact cents',
+    illustrativeSourceOk ? illustrativeIssues : ['archived trade-spend source not established']));
 add('cash_tie_controls', cashGrainOk && !failedTies.length,
   cashDetail('raw opening and closing cash flow tie to balance sheet within 1 VND', failedTies));
 
