@@ -3,6 +3,21 @@ import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
 import cashOwner from '../data/generated/page7-cash-wc.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
+import performanceOwner from '../data/generated/page2-performance.json';
+
+const { actualRevenue, budgetRevenue, forecastRevenue, priorRevenue } = performanceOwner.totals;
+const salesComparisons = [
+  ['budget', budgetRevenue],
+  ['forecast', forecastRevenue],
+  ['prior year', priorRevenue],
+] as const;
+function simulatedSalesComparison(label: string, comparator: number) {
+  if (!Number.isFinite(actualRevenue) || !Number.isFinite(comparator) || comparator <= 0) return `${label}: comparison unavailable`;
+  const delta = actualRevenue - comparator;
+  if (Math.abs(delta) < 0.005) return `${label}: in line at shown precision`;
+  const percent = Math.abs(delta / comparator) * 100;
+  return `${label}: VND ${Math.abs(delta).toFixed(2)}bn ${delta > 0 ? 'above' : 'below'} (${percent < 0.05 ? '<0.1' : percent.toFixed(1)}%)`;
+}
 
 const fmtGtn = (value: number) => value.toFixed(2);
 const { grossSales: commercialGross, revenue: commercialNet, gtnLeakage: commercialDeductions } = commercialOwner.totals;
@@ -68,13 +83,13 @@ const reports = {
     "note": "The financial outcomes are modeled using simulated inputs. EBITDA proxy is not statutory EBITDA, and the historical forecast test does not establish live forecast accuracy."
   },
   "performance": {
-    "headline": "Revenue recovery is visible, but margin and cost reconciliation determine the quality of the result.",
-    "verdict": "Distinguish the canonical planning case from simulated management-close actuals. Investigate the revenue gap and controllable-cost bridge before interpreting margin or issuing revised performance guidance.",
+    "headline": "Compare revenue with each benchmark before drawing margin or performance conclusions.",
+    "verdict": "Distinguish the canonical planning case from simulated management-close actuals. Review each revenue variance and the controllable-cost bridge before interpreting margin or issuing revised performance guidance.",
     "findings": [
       [
         "Sales performance",
-        "VND 80.11bn simulated actual revenue",
-        "Actual is about VND 4.49bn (5.3%) below budget, VND 2.40bn (2.9%) below forecast, but VND 8.96bn (12.6%) above prior year. The business shows modeled year-on-year growth while missing planned sales."
+        Number.isFinite(actualRevenue) ? `VND ${actualRevenue.toFixed(2)}bn simulated actual revenue` : "Simulated actual revenue unavailable",
+        `FY2025 simulated actual vs ${salesComparisons.map(([label, comparator]) => simulatedSalesComparison(label, comparator)).join(' · ')}. Check the matched plan version before explaining any variance.`
       ],
       [
         "Gross margin",
