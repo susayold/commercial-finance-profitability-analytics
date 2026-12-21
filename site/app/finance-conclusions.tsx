@@ -253,7 +253,7 @@ const reports = {
       [
         "Cash conversion",
         "54 days Base → 68 days Downside",
-        "The 14-day increase in CCC signals more cash tied up in the operating cycle. Growth should be conditional on receivables collection and inventory quality, not merely the income statement."
+        "Downside assumes a 14-day longer cash-conversion cycle. That flags timing risk, but does not establish that more cash is tied up. Reconcile receivables, inventory and payables before committing to growth."
       ],
       [
         "Upside opportunity",
