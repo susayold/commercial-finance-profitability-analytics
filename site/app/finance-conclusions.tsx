@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 'use client';
 import { ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './finance-conclusions.css';
@@ -6,6 +7,7 @@ import dashboardOwner from '../data/dashboard_snapshot.json';
 import commercialOwner from '../data/generated/page3-commercial.json';
 import performanceOwner from '../data/generated/page2-performance.json';
 import costingOwner from '../data/generated/page5-costing.json';
+import resourceOpexSource from '../../data/finance_model/final_v1/fact_opex_headcount.csv?raw';
 
 const costing = costingOwner.fy2025;
 const displayedCostVarianceM = Number.isFinite(costing.totalVarianceVnd)
@@ -114,6 +116,83 @@ function downsideCashDriverReadout() {
 
 const inventoryRanks = ['first', 'second', 'third', 'fourth', 'fifth'];
 const flaggedTopRanks = cashOwner.inventoryDec.topFive.flatMap((row, i) => row.slowMoving ? [`${row.sku} ranks ${inventoryRanks[i]}`] : []);
+
+// A shared FY2025/VN resource-planning view, not the core management P&L.
+function readResourceOpexTiming(csv: string) {
+  const centers = new Map([['CC-OPS','Operations'], ['CC-SALES','Sales'], ['CC-MKT','Marketing'], ['CC-IT','Technology'], ['CC-FIN','Finance']]);
+  const months = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`);
+  const [header, ...lines] = csv.trim().split(/\r?\n/).map(line => line.split(','));
+  const keys = ['Period','CompanyKey','CostCenterKey','Function','SourceSystem','EvidenceClass','OPEXActualVND','NonPayrollOPEXVND','PayrollVND','BenefitsVND','BonusVND'];
+  if (keys.some(key => header.filter(field => field === key).length !== 1)) return null;
+  const at = Object.fromEntries(keys.map(key => [key, header.indexOf(key)]));
+  const readCents = (raw: string) => {
+    const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(raw ?? '');
+    if (!match) return NaN;
+    const cents = Number(`${match[1]}${match[2]}${(match[3] ?? '').padEnd(2, '0')}`);
+    return Number.isSafeInteger(cents) ? cents : NaN;
+  };
+  const pending = new Set(months.flatMap(period => [...centers.keys()].map(center => `${period}/${center}`)));
+  const monthly = months.map(() => ({ actual: 0, nonPayroll: 0, people: 0 }));
+  const centerChange = new Map([...centers.values()].map(name => [name, 0]));
+  for (const row of lines) {
+    const period = row[at.Period];
+    if (!period?.startsWith('2025-')) continue;
+    const center = row[at.CostCenterKey], name = centers.get(center);
+    if (!name || row.length !== header.length || !pending.delete(`${period}/${center}`) ||
+        row[at.CompanyKey] !== 'VN' || row[at.Function] !== name || row[at.SourceSystem] !== 'synthetic_planning' ||
+        row[at.EvidenceClass] !== 'SIMULATED') return null;
+    const [actual,nonPayroll,payroll,benefits,bonus] = ['OPEXActualVND','NonPayrollOPEXVND','PayrollVND','BenefitsVND','BonusVND']
+      .map(field => readCents(row[at[field]]));
+    const people = payroll + benefits + bonus;
+    if (![actual,nonPayroll,people].every(Number.isSafeInteger) || Math.abs(actual - nonPayroll - people) > 2) return null;
+    const i = months.indexOf(period);
+    monthly[i].actual += actual; monthly[i].nonPayroll += nonPayroll; monthly[i].people += people;
+    centerChange.set(name, (centerChange.get(name) ?? 0) + (i < 3 ? -nonPayroll : i >= 9 ? nonPayroll : 0));
+  }
+  if (pending.size || monthly.some(row => row.actual < 0 || !Object.values(row).every(Number.isSafeInteger))) return null;
+  const quarter = (rows: typeof monthly) => rows.reduce((sum,row) => ({
+    actual: sum.actual + row.actual, nonPayroll: sum.nonPayroll + row.nonPayroll, people: sum.people + row.people,
+  }), { actual: 0, nonPayroll: 0, people: 0 });
+  const q1 = quarter(monthly.slice(0,3)), q4 = quarter(monthly.slice(9));
+  const actual = q4.actual - q1.actual, nonPayroll = q4.nonPayroll - q1.nonPayroll, people = q4.people - q1.people;
+  if (![q1.actual,q4.actual,actual,nonPayroll,people,...centerChange.values()].every(Number.isSafeInteger)) return null;
+  const positive = [...centerChange].filter(([,change]) => change > 0).sort((a,b) => b[1]-a[1]);
+  const cutoff = positive[Math.min(positive.length-1,1)]?.[1] ?? Infinity;
+  return {
+    monthlyBn: monthly.map(row => row.actual / 1e11), q1Bn: q1.actual / 1e11, q4Bn: q4.actual / 1e11,
+    actualM: actual / 1e8, nonPayrollM: nonPayroll / 1e8, peopleM: people / 1e8,
+    rate: q1.actual > 0 ? actual / q1.actual * 100 : null,
+    share: actual > 0 && nonPayroll > 0 ? nonPayroll / actual * 100 : null,
+    leaders: positive.filter(([,change]) => change >= cutoff),
+  };
+}
+
+const resourceOne = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export function signedResourceOpex(value: number | null, unit: string) {
+  if (value === null) return 'Unavailable';
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  const size = Math.abs(value);
+  return value !== 0 && size < 0.05 ? `${sign}(<0.1${unit})` : `${sign}${resourceOne(size)}${unit}`;
+}
+const resourceTiming = readResourceOpexTiming(resourceOpexSource);
+const resourceRate = signedResourceOpex(resourceTiming?.rate ?? null, '%');
+const resourceTimingTitle = !resourceTiming ? 'FY2025 quarter movement is unavailable.' : resourceTiming.actualM === 0
+  ? 'Q4 matches Q1 in total modeled planning OPEX.'
+  : `Modeled FY2025 Q4 planning OPEX is VND ${resourceOne(Math.abs(resourceTiming.actualM))}m ${resourceTiming.actualM > 0 ? 'above' : 'below'} Q1.`;
+const resourceTimingShare = resourceTiming?.share != null ? ` Non-payroll accounts for ${resourceOne(resourceTiming.share)}% of the modeled net increase.` : '';
+const tiedResourceLeaders = !!resourceTiming && resourceTiming.leaders.length >= 2 &&
+  resourceTiming.leaders[0][1] === resourceTiming.leaders[1][1];
+const resourceTimingAction = !resourceTiming
+  ? 'Verify all FY2025 monthly cost-center rows before assigning a spend priority.'
+  : resourceTiming.share !== null && resourceTiming.leaders.length
+    ? `Review the largest positive modeled non-payroll changes${tiedResourceLeaders ? ' (joint leaders)' : ''}: ${resourceTiming.leaders.map(([name,cents]) => `${name} (+VND ${resourceOne(cents / 1e8)}m)`).join(', ')}. Verify invoices, commitments and timing before assigning causes or changing budgets.`
+    : 'Verify invoice and commitment timing before treating this modeled comparison as savings or assigning a cost-center priority.';
+export const resourceOpexReport = {
+  timing: resourceTiming,
+  rate: resourceRate,
+  text: resourceTimingTitle + resourceTimingShare,
+  action: resourceTimingAction,
+};
 
 const reports = {
   "executive": {
@@ -375,9 +454,9 @@ const reports = {
         "People cost of about VND 12.20bn is the largest planning category, while non-payroll OPEX is about VND 2.31bn. Separate structural payroll commitments from controllable external spending when designing cost actions."
       ],
       [
-        "Growth in spending",
-        "Q4 OPEX +26.3% vs Q1",
-        "Non-payroll explains 75.6% of the FY2025 modeled Q4-versus-Q1 OPEX increase. Start with the two largest cost-center increases: Sales (+VND 214.5m) and Operations (+VND 170.8m). The source does not identify vendors or services; verify invoices, contracts and timing before attributing the increase or changing budgets."
+        "Quarterly OPEX movement",
+        resourceTiming?.rate == null ? "Q4 vs Q1 rate unavailable" : `Q4 OPEX ${resourceOpexReport.rate} vs Q1`,
+        `${resourceOpexReport.text} ${resourceOpexReport.action}`
       ],
       [
         "Headcount",
