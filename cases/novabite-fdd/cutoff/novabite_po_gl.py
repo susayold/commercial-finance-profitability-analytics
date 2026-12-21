@@ -250,6 +250,12 @@ def reconcile(request):
             raise InvalidEvidence(f"under/over allocated GL liability: {gl_id}")
     if actual_alloc != manifest_alloc:
         raise InvalidEvidence("PO–GL assignments, amounts or evidence do not match independent allocation manifest")
+    # One scoped liability can cover multiple PO lines, but not multiple legal suppliers.
+    supplier_by_gl = {}
+    for po_id, gl_id in actual_alloc:
+        supplier = record_key(expected_po[po_id], "supplier_id")
+        if supplier_by_gl.setdefault(gl_id, supplier) != supplier:
+            raise InvalidEvidence(f"one closing GL liability cannot span multiple legal suppliers: {gl_id}")
 
     bank = keyed(records(request,"independent_bank_remittances"),"id")
     expected_bank=keyed(records(manifest,"expected_bank_remittances"),"id")
@@ -594,7 +600,7 @@ class Regression(unittest.TestCase):
         self.f["population_manifest"]["gl_bucket_totals"]["amount_unit"] = "USD million"
         self.assert_open("all GL bucket totals")
 
-    def test_valid_shared_GL_requires_conserved_split(self):
+    def set_shared_gl_split(self):
         self.f["matched_purchases"][0]["included_in_base_grni"]=20
         self.f["matched_purchases"][1]["included_in_base_grni"]=30
         old_split=self.f["po_gl_allocations"][0]
@@ -603,8 +609,49 @@ class Regression(unittest.TestCase):
         new_split.update(po_line_id=self.f["matched_purchases"][0]["po_line_id"],amount=20,evidence="SIM-SECONDARY-SPLIT-A")
         self.f["po_gl_allocations"].append(new_split)
         self.f["population_manifest"]["expected_po_gl_allocations"]=deepcopy(self.f["po_gl_allocations"])
+
+    def test_valid_shared_GL_requires_conserved_split(self):
+        self.set_shared_gl_split()
         r=review(self.f)
         self.assertEqual((r["scoped_gl_lines"],r["incremental_grni"],r["buyer_cash_payment"]),(1,100,26150))
+
+    def test_one_shared_closing_gl_liability_needs_one_legal_supplier(self):
+        self.set_shared_gl_split()
+        a, b = self.f["matched_purchases"]
+        m = self.f["population_manifest"]
+        b["supplier_id"] = "SIM-VENDOR-LEGAL-874"
+        next(row for row in m["expected_po_lines"] if row["id"] == b["po_line_id"])["supplier_id"] = b["supplier_id"]
+        bank_a = self.f["independent_bank_remittances"][0]
+        bank_a["bank_debit"] = 100
+        bank_b = dict(bank_a, id="SIM-BANK-REMITTANCE-50-B", bank_debit=50,
+                      payee_supplier_id=b["supplier_id"], evidence="SIM-BANK-STATEMENT-2026-02-02-L010")
+        self.f["independent_bank_remittances"].append(bank_b)
+        m["expected_bank_remittances"] = deepcopy(self.f["independent_bank_remittances"])
+        next(row for row in b["post_close_ledger"] if row["kind"] == "PAYMENT")["support"] = bank_b["id"]
+        app_b = next(row for row in m["expected_remittance_applications"] if row["po_line_id"] == b["po_line_id"])
+        app_b["remittance_id"] = bank_b["id"]
+
+        # Amounts and bank applications tie, but this one liability cannot cover two suppliers.
+        blocked = review(self.f)
+        self.assertEqual((blocked["status"], blocked["nwc_delta"], blocked["buyer_cash_payment"], blocked["true_up"]),
+                         ("OPEN", None, None, None))
+        self.assertIn("multiple legal suppliers", blocked["exception"])
+
+        # Separate evidenced liabilities for each supplier may still reconcile in the same batch.
+        gl_b = self.f["closing_gl"][0]
+        gl_b["balance"] = 30
+        gl_a = dict(gl_b, id="SIM-CLOSING-GRNI-502", liability_id="SIM-VENDOR-OPEN-BALANCE-502",
+                    balance=20, evidence="SIM-CLOSING-GL-ROW-502")
+        self.f["closing_gl"].append(gl_a)
+        m["expected_gl_lines"] = [
+            {key: row[key] for key in ("id", "liability_id", "bucket", "balance")} for row in self.f["closing_gl"]]
+        allocation_a = next(row for row in self.f["po_gl_allocations"] if row["po_line_id"] == a["po_line_id"])
+        allocation_a["gl_line_id"] = gl_a["id"]
+        m["expected_po_gl_allocations"] = deepcopy(self.f["po_gl_allocations"])
+        confirmed = review(self.f)
+        self.assertEqual((confirmed["status"], confirmed["scoped_gl_lines"], confirmed["nwc_delta"],
+                          confirmed["buyer_cash_payment"], confirmed["true_up"]),
+                         ("RECONCILED_IN_TRAINING_ONLY", 2, 50, 26150, -300))
 
     def test_no_prior_GL_coverage_with_explicit_zero_totals_offsets(self):
         self.f["population_manifest"]["expected_gl_lines"]=[]
