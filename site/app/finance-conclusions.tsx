@@ -460,7 +460,7 @@ const reports = {
       [
         "Commercial priorities",
         "3 of 5 channels below margin hurdle · 5 of 8 promotions rejected",
-        "The results point to selective channel and promotion allocation. The proposed VND 55m contribution improvement comes from reallocation of the fixed budget, not extra spending."
+        "The results point to selective channel and promotion allocation. The modeled contribution change above comes from reallocating the fixed budget, not extra spending. Test the proposal before approval."
       ],
       [
         "Working capital",
@@ -486,7 +486,7 @@ const reports = {
       ],
       [
         "Commercial Finance",
-        "Review the fixed-budget proposal. Hold the proposed VND 100m Modern Trade increase until promotion ROI and channel CM both meet the 25% hurdle. Exclude negative-contribution cases.",
+        "Review the fixed-budget proposal. In the published baseline, hold the proposed VND 100m Modern Trade increase until promotion ROI and channel CM both meet the 25% hurdle. Exclude negative-contribution cases.",
         "Monthly close; CM and ROI at least 25%."
       ],
       [

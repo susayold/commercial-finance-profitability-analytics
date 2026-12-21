@@ -1,5 +1,6 @@
 """Build the executive dashboard contract from owner contracts only."""
 import csv
+from decimal import Decimal
 import json
 import math
 from pathlib import Path
@@ -21,6 +22,30 @@ def count_channels_below_cm_hurdle(rows):
             raise ValueError(f"Page 10 channel {row.get('channelKey', '?')}: expected finite numeric CM and own hurdle from Page 3")
         count += cm < hurdle
     return count
+
+
+def budget_contribution_mn(rows):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Page 10 requires a nonempty Page 3 budget proposal")
+    total_cents = 0
+    for row in rows:
+        value = row.get("incrementalContribution") if isinstance(row, dict) else None
+        if not (type(value) in (int, float) and math.isfinite(value)):
+            raise ValueError("Page 10 budget contribution requires finite numeric VND bn per row")
+        scaled = Decimal(str(value)) * 100_000_000_000
+        cents = int(scaled.to_integral_value())
+        # Page 3 converts raw VND to VND bn as a float. Accept only that exact
+        # round trip or the canonical decimal cent representation, not sub-cent input.
+        if abs(cents) > 9_007_199_254_740_991 or (
+            scaled != cents and value != (cents / 100) / 1_000_000_000
+        ):
+            raise ValueError("Page 10 budget contribution requires cent-VND precision")
+        total_cents += cents
+    amount = Decimal(total_cents) / 100_000_000
+    result = int(amount) if amount == amount.to_integral_value() else float(amount)
+    if abs(total_cents) > 9_007_199_254_740_991 or Decimal(str(result)) != amount:
+        raise ValueError("Page 10 modeled contribution cannot be represented at cent-VND precision")
+    return result
 
 
 snapshot = read_json("data/governance/recruiter_metric_snapshot.json")
@@ -58,7 +83,7 @@ commercial = {
     "hurdle": page3["canonical"]["hurdle"],
     "portfolioRoi": round(sum(row["incrementalContribution"] for row in promotions) / sum(row["spend"] for row in promotions) * 100, 3),
     "budget": page3["canonical"]["budgetEnvelope"],
-    "incrementalContribution": round(sum(row["incrementalContribution"] for row in budget_cases) * 1000),
+    "incrementalContribution": budget_contribution_mn(budget_cases),
 }
 
 cash = {

@@ -33,7 +33,7 @@ const portfolioRoi = Math.round(promotionContribution / promotionSpend * 100000)
 if (!Number.isFinite(d.commercial.portfolioRoi) || !Number.isFinite(portfolioRoi) || promotionSpend <= 0) fail('P10-COM-08 portfolio ROI requires positive promotion spend');
 eq(d.commercial.portfolioRoi, portfolioRoi, 'P10-COM-08 spend-weighted promotion ROI');
 const dashboardView = fs.readFileSync(path.join(root, 'site/app/dashboard-page10.tsx'), 'utf8');
-if (!dashboardView.includes('Spend-weighted portfolio ROI') || !dashboardView.includes('Budget reallocation uplift') || dashboardView.includes('Average ROI clears')) fail('P10-COM-09 distinguish promotion ROI from a simple average and the budget model');
+if (!dashboardView.includes('Spend-weighted portfolio ROI') || !dashboardView.includes('Modeled budget Δ contribution') || dashboardView.includes('Average ROI clears')) fail('P10-COM-09 distinguish promotion ROI from a simple average and the budget model');
 eq(d.commercial.approve, p3.promotions.filter((x) => x.decision.startsWith('APPROVE')).length, 'P10-COM-02 approve');
 eq(d.commercial.reject, p3.promotions.filter((x) => x.decision === 'REJECT').length, 'P10-COM-03 reject');
 eq(d.commercial.negativeContributionCases, p3.promotions.filter((x) => x.incrementalContribution < 0).length, 'P10-COM-04 negative contribution cases');
@@ -46,7 +46,20 @@ const channelsBelowOwnHurdle = p3.channels.filter(({ cm, hurdle }) => cm < hurdl
 if (d.commercial.channelsBelowCmHurdle !== channelsBelowOwnHurdle) fail(`P10-COM-06 channels below their CM hurdles: ${d.commercial.channelsBelowCmHurdle} != ${channelsBelowOwnHurdle}`);
 if (d.commercial.positivePromotionsBelowRoiHurdle !== 1 || !p3.promotions.some((x) => x.event === 'E07' && x.incrementalContribution > 0 && x.roi < p3.canonical.hurdle)) fail('P10-COM-07 E07 must be the positive ROI-below-hurdle case');
 eq(d.commercial.budget, p3.canonical.budgetEnvelope, 'P10-04 commercial budget');
-eq(d.commercial.incrementalContribution, p3.budget.reduce((s, x) => s + x.incrementalContribution, 0) * 1000, 'P10-04 contribution');
+// Compare signed whole minor units; do not coerce nulls or tolerate whole-million rounding.
+function budgetCents(value, centsPerUnit, fromPage3, label) {
+  if (!Number.isFinite(value)) fail(`P10-04 ${label}: expected a finite numeric amount`);
+  const cents = Math.round(value * centsPerUnit);
+  const ownerProjection = fromPage3 ? (cents / 100) / 1_000_000_000 : NaN;
+  if (!Number.isSafeInteger(cents) || (value !== cents / centsPerUnit && value !== ownerProjection))
+    fail(`P10-04 ${label}: unsupported cent-VND precision`);
+  return BigInt(cents);
+}
+if (!Array.isArray(p3.budget) || !p3.budget.length) fail('P10-04 requires a nonempty Page 3 budget proposal');
+const expectedBudgetCents = p3.budget.reduce((sum, row) =>
+  sum + budgetCents(row?.incrementalContribution, 100_000_000_000, true, 'Page 3 budget row'), 0n);
+const reportedBudgetCents = budgetCents(d.commercial.incrementalContribution, 100_000_000, false, 'Page 10 budget effect');
+if (reportedBudgetCents !== expectedBudgetCents) fail(`P10-04 budget contribution differs from Page 3: ${reportedBudgetCents} vs ${expectedBudgetCents} cent-VND`);
 eq(d.cash.operatingWc, p7.operatingWcBn, 'P10-05 cash operating WC');
 eq(d.cash.ar61Plus, p7.ar61PlusBn, 'P10-05 AR 61+');
 eq(d.cash.slowInventory, p7.slowInventoryBn, 'P10-05 slow inventory');
