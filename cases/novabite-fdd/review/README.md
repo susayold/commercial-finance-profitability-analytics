@@ -21,3 +21,7 @@ The [seller TB](../synthetic_seller_tb.csv) is in VND billion. History converts 
 Customers contains six hypothetical buyer weights. The ledger lacks a customer identifier. No actual concentration finding is claimed. Loss stresses the single largest buyer. Integration discounts three years of buyer savings at an illustrative rate after implementation cost. Neither changes the signed EV. Use the [request log](../request-log.md) before any price discussion.
 
 Extract the full ZIP on Windows. Open NovaBite.xlsx in Excel Desktop, start Start-Planning.cmd once with Power BI Desktop installed and save changes to the gold inputs. Wait for SYNC OK and switch report pages if cached. The unaccompanied PBIP is a snapshot. [Five Excel shocks](delivery/NovaBite.test.json) and 241 numeric comparisons cover five report pages with 20 mini charts. These are engine and layout checks. Interactive rendering is unverified.
+
+## Branch preview: evidence revision control
+
+Use the [revision guard](revision-guard/README.md) to build a separate workbook from the reviewed copy. Changing close evidence now requires the affected items to be re-attested. The packaged release and its historical tests are untouched; REVIEW is not approval to pay.
