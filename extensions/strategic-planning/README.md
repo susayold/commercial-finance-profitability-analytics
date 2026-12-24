@@ -4,6 +4,8 @@
 
 Warehouse and D2C lead on NPV. Paying VND 3,100m upfront before project receipts breaches the cash floor without new funding. Defer commitment.
 
+[Monthly staging review: defer or stagger Warehouse and D2C](staged-review/README.md) · 4 alternatives, source-linked cash checkpoints, pinned workbook & reproducible checks. Prior [Excel scenario review](delivery/Strategy.review.csv) also recorded `Choice!I11 = HOLD` for DOWNSIDE; no monthly downside cash schedule is inferred from that single decision.
+
 **Try it** · Drivers B4 → DOWNSIDE → Investment B10
 
 [Updated workbook and Power BI](Strategy-review.zip) · [Desktop checks](delivery/verified-desktop.csv) · [Excel tests](delivery/Strategy.review.csv)
