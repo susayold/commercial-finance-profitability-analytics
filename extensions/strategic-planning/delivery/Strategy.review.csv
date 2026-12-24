@@ -1,0 +1,29 @@
+﻿Workbook,Scenario,Cell,Actual,Expected,Result
+Strategy,base,InputAudit!E3,OK,OK,PASS
+Strategy,base,Outlook!B29,0.0,0,PASS
+Strategy,base,Outlook!B38,0.0,0,PASS
+Strategy,base,Outlook!C29,0.0,0,PASS
+Strategy,base,Outlook!C38,0.0,0,PASS
+Strategy,base,Outlook!D29,0.0,0,PASS
+Strategy,base,Outlook!D38,0.0,0,PASS
+Strategy,base,Outlook!E29,0.0,0,PASS
+Strategy,base,Outlook!E38,0.0,0,PASS
+Strategy,base,Outlook!F29,0.0,0,PASS
+Strategy,base,Outlook!F38,0.0,0,PASS
+Strategy,base,Outlook!G29,0.0,0,PASS
+Strategy,base,Outlook!G38,0.0,0,PASS
+Strategy,base,Bridge!B16,2.546585164964199e-11,0,PASS
+Strategy,Drivers!B4 = DOWNSIDE,Outlook!G5,106060.3013160465,106060.3013160465,PASS
+Strategy,Channels!F6 = 0.19,Outlook!G5,134561.59788358997,134561.59788358997,PASS
+Strategy,Packages!E5 = 0,Outlook!D11,5204.404258583432,5204.404258583432,PASS
+Strategy,Growth!B16 = 80,Outlook!D18,-3185.1147452327605,-3185.1147452327605,PASS
+Strategy,Policy!B5 = 0.22,Appraisal!C5,-193.147958977057,-193.147958977057,PASS
+Strategy,Centres!I5 = 0.3,Outlook!D11,4715.733681473522,4715.733681473522,PASS
+Strategy,Centres!H5 = None,InputAudit!E3,HOLD,HOLD,PASS
+Strategy,Centres!H5 = =NA(),InputAudit!E3,HOLD,HOLD,PASS
+Strategy,Centres!H5 = 0.0,InputAudit!E3,OK,OK,PASS
+Strategy,Centres!H5 = 500.0,InputAudit!E3,OK,OK,PASS
+Strategy,Centres!H5 = 501.0,InputAudit!E3,HOLD,HOLD,PASS
+Strategy,Drivers!B4 = DOWNSIDE,Choice!I11,HOLD,HOLD,PASS
+Strategy,Drivers!B4 = DOWNSIDE,MBR!B13,Hold commitments. Fund the cash gap or defer the initial payment.,Hold,PASS
+Strategy,Restored BASE,Investment!B10,HOLD,HOLD,PASS

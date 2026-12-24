@@ -1,0 +1,21 @@
+﻿Workbook,Scenario,Cell,Actual,Expected,Result
+NovaBite,base,InputAudit!E3,OK,OK,PASS
+NovaBite,base,Bridge!C11,26100.0,26100,PASS
+NovaBite,base,Gate!B12,-350.0,-350,PASS
+NovaBite,base,Gate!B13,0.0,0,PASS
+NovaBite,base,Gate!B14,0.0,0,PASS
+NovaBite,base,Gate!B16,0.0,0,PASS
+NovaBite,base,Adjustments!D10,3649.9999960000005,3650,PASS
+NovaBite,Evidence!D6 = 2800,Bridge!C11,25950.0,25950.0,PASS
+NovaBite,Evidence!D13 = 550,Gate!B12,-600.0,-600.0,PASS
+NovaBite,Customers!B5 = 60,Loss!B10,2498.2812460000005,2498.2812460000005,PASS
+NovaBite,Adjustments!B10 = 250,Gate!B10,226.69392310495618,226.69392310495618,PASS
+NovaBite,Gate!B6 = 10,Gate!B11,31999.99996,31999.99996,PASS
+NovaBite,Adjustments!B8 = None,InputAudit!E3,HOLD,HOLD,PASS
+NovaBite,Adjustments!B8 = =NA(),InputAudit!E3,HOLD,HOLD,PASS
+NovaBite,Adjustments!B8 = -250.0,InputAudit!E3,OK,OK,PASS
+NovaBite,Adjustments!B8 = 0.0,InputAudit!E3,OK,OK,PASS
+NovaBite,Adjustments!B8 = 1.0,InputAudit!E3,HOLD,HOLD,PASS
+NovaBite,Flags only. Missing reviewers and references,Gate!B15,HOLD,HOLD,PASS
+NovaBite,All seven records with reviewer and reference,Gate!B15,REVIEW,REVIEW,PASS
+NovaBite,Signoff!D5 = None,Gate!B15,HOLD,HOLD,PASS

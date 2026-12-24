@@ -1,5 +1,15 @@
 # VietNova 2.0 | 25 modules and a five-year capital plan
 
+## Reviewed edition · 24 Dec 2026
+
+Warehouse and D2C lead on NPV. Paying VND 3,100m upfront before project receipts breaches the cash floor without new funding. Defer commitment.
+
+**Try it** · Drivers B4 → DOWNSIDE → Investment B10
+
+[Updated workbook and Power BI](Strategy-review.zip) · [Desktop checks](delivery/verified-desktop.csv) · [Excel tests](delivery/Strategy.review.csv)
+
+Check InputAudit before using the results. A failed sync leaves the prior snapshot visible. The original test inputs and desktop.csv remain for comparison.
+
 [Download Excel and Power BI together](Strategy-review.zip) · [Review PDF](delivery/Strategy.pdf) · [Excel](delivery/Strategy.xlsx) · [PBIP](delivery/PowerBI/Finance.pbip)
 
 ![Executive review](delivery/Strategy.png)

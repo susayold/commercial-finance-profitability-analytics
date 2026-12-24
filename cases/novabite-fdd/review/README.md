@@ -1,5 +1,15 @@
 # NovaBite | Earnings, concentration and closing review
 
+## Reviewed edition · 24 Dec 2026
+
+Modeled payment drops VND 350m. Hold until seven checks have evidence and reviewers. REVIEW allows further assessment only.
+
+**Try it** · Signoff B5:D11 → Gate B15
+
+[Updated workbook and Power BI](NovaBite-review.zip) · [Desktop checks](delivery/verified-desktop.csv) · [Excel tests](delivery/NovaBite.review.csv)
+
+Check InputAudit before using the results. A failed sync leaves the prior snapshot visible. The original test inputs and desktop.csv remain for comparison.
+
 [Download Excel with Power BI](NovaBite-review.zip) · [PDF](delivery/NovaBite.pdf) · [Workbook](delivery/NovaBite.xlsx) · [Desktop tests](delivery/desktop.csv)
 
 ![Review](delivery/NovaBite.png)
