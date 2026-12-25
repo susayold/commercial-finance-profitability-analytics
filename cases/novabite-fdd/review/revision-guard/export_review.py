@@ -78,7 +78,7 @@ def inspect(w,literal):
                     'incomplete cached OK attestation metadata')
             require(ls[f'F{i}'].data_type!='f' and isinstance(reviewed,str) and reviewed==key,
                     'inconsistent cached status vs bound values')
-        rows.append({'item':s[f'A{i}'].value,'status':state,'source_revision':s[f'H{i}'].value,
+        rows.append({'sheet_row':i,'item':s[f'A{i}'].value,'status':state,'source_revision':s[f'H{i}'].value,
                      'current_key_sha256':hashlib.sha256(key.encode()).hexdigest(),
                      'reviewed_key_sha256':hashlib.sha256(reviewed.encode()).hexdigest() if isinstance(reviewed,str) else None})
     # Reconcile signed price/peg and estimate/final evidence independently of formula caches.
@@ -111,7 +111,7 @@ def export(raw,snapshot):
     literal=openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=False)
     try:
         gate_status,values,rows=inspect(w,literal)
-        return dict(snapshot_id=snapshot,workbook_sha256=hashlib.sha256(raw).hexdigest(),
+        return dict(receipt_schema='novabite.review.v1',snapshot_id=snapshot,workbook_sha256=hashlib.sha256(raw).hexdigest(),
             source='last-saved calculation with selected consistency checks, not a live recalculation or bank evidence',
             exported_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),units='VND million',
             status=gate_status,**values,attestations=rows)
