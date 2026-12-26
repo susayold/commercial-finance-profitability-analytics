@@ -1,5 +1,5 @@
 import unittest
-from validate_vietnova_data import validate_panel, n
+from validate_vietnova_data import validate_panel, n, validate_sales, inventory_close
 
 
 class Validation(unittest.TestCase):
@@ -9,6 +9,27 @@ class Validation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_panel('debt.csv',data,['facility_id'],{'01','02'},2)
         validate_panel('debt.csv',rows,['facility_id'],{'01','02'},2)
+
+    def test_sales_grain_and_period(self):
+        manifest = dict(sku_count=1,channel_count=2)
+        rows = [dict(sku_id='A',channel_id=c,month=m,date=m)
+                for m in ('2023-12-01','2024-01-01') for c in ('store','web')]
+        def check(data):
+            validate_sales(data,{r['month'] for r in data},manifest)
+        check(rows)
+        for data in (rows[:-1]+rows[-2:-1], rows[:-1]+[dict(rows[-1],date='2023-12-31')],
+                     [dict(r,date='2024-02-01',month='2024-02-01') if r['month']=='2024-01-01'
+                      else r for r in rows]):
+            with self.assertRaises(ValueError):
+                check(data)
+
+    def test_inventory_cost_and_value(self):
+        row = dict(unit_cost=20, closing_units=3, inventory_value=60,
+                   receipts_units=2, sales_units=3, expiry_writeoff=20)
+        self.assertEqual(inventory_close(row,5),3)
+        for changes in [dict(inventory_value=61),dict(unit_cost=0),dict(closing_units=-1)]:
+            with self.assertRaises(ValueError):
+                inventory_close(dict(row,**changes),5)
 
     def test_required_amount(self):
         for bad in ['', 'NaN', 'inf']:

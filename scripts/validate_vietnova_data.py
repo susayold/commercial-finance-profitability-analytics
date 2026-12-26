@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, csv, json, math
 from collections import defaultdict
 from pathlib import Path
+from datetime import date
 
 def read(path):
     with path.open(encoding="utf-8", newline="") as f:
@@ -29,6 +30,33 @@ def validate_panel(table, rows, keys, months, count):
         raise ValueError(f"{table}: incomplete panel, expected {count} entities across {len(months)} months")
     rows.sort(key=lambda row: row["month"])
 
+def validate_sales(rows, months, manifest):
+    periods = sorted(date.fromisoformat(x) for x in months)
+    if any(d.day != 1 for d in periods) or any(
+        (b.year-a.year)*12+b.month-a.month != 1 for a,b in zip(periods,periods[1:])
+    ):
+        raise ValueError("Sales months must be consecutive month starts")
+    for row in rows:
+        if date.fromisoformat(row['date']).replace(day=1).isoformat() != row['month']:
+            raise ValueError("Sales date outside reporting period")
+    # The v1 generator has one sales line per SKU, channel and month.
+    for field,count in [('sku_id',manifest['sku_count']), ('channel_id',manifest['channel_count'])]:
+        if len({r[field] for r in rows}) != count:
+            raise ValueError("Unexpected sales dimension: "+field)
+    validate_panel("sales_fact.csv", rows, ["sku_id","channel_id"], months,
+                   manifest['sku_count'] * manifest['channel_count'])
+
+
+def inventory_close(row, opening):
+    cost = n(row,"unit_cost")
+    closing = n(row,"closing_units")
+    if cost <= 0 or closing < 0:
+        raise ValueError("Invalid inventory cost or balance")
+    if abs(n(row,"inventory_value") - closing * cost) > 0.5:
+        raise ValueError("Inventory value differs from quantity times cost")
+    return opening+n(row,"receipts_units")-n(row,"sales_units")-n(row,"expiry_writeoff")/cost
+
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--input-dir",type=Path,required=True); args=ap.parse_args()
     checks=[]; errors=[]
@@ -39,6 +67,7 @@ def main():
         raise ValueError('Missing sales periods')
     if len({row['line_id'] for row in sales if row['line_id'].strip()}) != len(sales):
         raise ValueError('Duplicate or missing sales line')
+    validate_sales(sales,months,manifest)
     # Entity counts in the v1 generator contract, independent of the files under test.
     expected = {'debt.csv':2, 'inventory.csv':2*manifest['sku_count'],
                 'payables.csv':4, 'receivables.csv':manifest['customer_count']}
@@ -50,13 +79,15 @@ def main():
         rows=read(args.input_dir/table); prior={}
         validate_panel(table, rows, keys, months, expected[table])
         for i,r in enumerate(rows,1):
-            k=tuple(r[x] for x in keys); opening=n(r,{"inventory.csv":"opening_units","receivables.csv":"opening_ar","payables.csv":"opening_ap","debt.csv":"opening_balance"}[table])
+            k=tuple(r[x].strip() for x in keys); opening=n(r,{"inventory.csv":"opening_units","receivables.csv":"opening_ar","payables.csv":"opening_ap","debt.csv":"opening_balance"}[table])
             if k in prior and abs(opening-prior[k])>0.5: errors.append(f"{table} opening continuity row {i}")
-            if table=="inventory.csv": close=opening+n(r,"receipts_units")-n(r,"sales_units")-n(r,"expiry_writeoff")/max(n(r,"unit_cost"),1)
+            if table=="inventory.csv": close=inventory_close(r, opening)
             elif table=="receivables.csv": close=opening+n(r,"invoiced")-n(r,"cash_collected")-n(r,"credit_note")
             elif table=="payables.csv": close=opening+n(r,"purchases")-n(r,"cash_paid")
             else: close=opening+n(r,"drawdown")-n(r,"repayment")
-            if abs(close-n(r,{"inventory.csv":"closing_units","receivables.csv":"closing_ar","payables.csv":"closing_ap","debt.csv":"closing_balance"}[table]))>1.5: errors.append(f"{table} rollforward row {i}")
+            # AR and AP round opening, payment and closing independently to whole VND.
+            tolerance = 1.5 if table in ("receivables.csv","payables.csv") else 0.5
+            if abs(close-n(r,{"inventory.csv":"closing_units","receivables.csv":"closing_ar","payables.csv":"closing_ap","debt.csv":"closing_balance"}[table]))>tolerance: errors.append(f"{table} rollforward row {i}")
             prior[k]=n(r,{"inventory.csv":"closing_units","receivables.csv":"closing_ar","payables.csv":"closing_ap","debt.csv":"closing_balance"}[table])
             checks.append(table)
     if len(sales)!=manifest["sales_fact_rows"]: errors.append("manifest sales_fact_rows mismatch")
