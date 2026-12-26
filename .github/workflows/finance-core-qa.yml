@@ -18,6 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+      - name: Reconcile sales and receivables for the Power BI dataset
+        run: |
+          python scripts/test_finance_panels.py
+          python scripts/validate_vietnova_data.py --input-dir powerbi/data/current
       - name: Run final recruiter release QA
         run: node scripts/run_final_recruiter_release_qa.mjs
       - name: Upload finance core QA

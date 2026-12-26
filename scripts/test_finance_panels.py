@@ -1,5 +1,5 @@
 import unittest
-from validate_vietnova_data import validate_panel, n, validate_sales, inventory_close
+from validate_vietnova_data import validate_panel, n, validate_sales, inventory_close, reconcile_sales, master_index
 
 
 class Validation(unittest.TestCase):
@@ -30,6 +30,29 @@ class Validation(unittest.TestCase):
         for changes in [dict(inventory_value=61),dict(unit_cost=0),dict(closing_units=-1)]:
             with self.assertRaises(ValueError):
                 inventory_close(dict(row,**changes),5)
+
+    def test_sales_to_receivables(self):
+        sale = dict(line_id="1", month="Jan", sku_id="A", customer_id="X", region="North",
+                    channel_id="web", units=2, gross_sales=100, discount=10, returns=5, net_sales=85)
+        invoices = [dict(month="Jan", customer_id=c, invoiced=v) for c,v in [("X",85),("Y",0)]]
+        def check(rows, ar=invoices):
+            reconcile_sales(rows, ar, {"A": dict(list_price=50)},
+                            {c: dict(region="North") for c in "XY"}, {"web": {}})
+        check([sale])
+        for change in [dict(customer_id="Y"), dict(customer_id="Z"), dict(region="East"),
+                       dict(channel_id="bad"), dict(sku_id="B"), dict(units=3),
+                       dict(discount=-1, returns=16), dict(returns=-1, discount=16)]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check([dict(sale, **change)])
+        with self.assertRaises(ValueError):
+            check([sale], invoices[1:])
+        with self.assertRaises(ValueError):
+            check([sale], [dict(invoices[0], month="Feb")])
+
+    def test_master_integrity(self):
+        for keys in (["X","X"], [" "], ["X "], []):
+            with self.assertRaises(ValueError):
+                master_index([dict(id=k) for k in keys], "id", 1)
 
     def test_required_amount(self):
         for bad in ['', 'NaN', 'inf']:

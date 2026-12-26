@@ -47,6 +47,43 @@ def validate_sales(rows, months, manifest):
                    manifest['sku_count'] * manifest['channel_count'])
 
 
+def master_index(rows, field, count):
+    index = {row[field]: row for row in rows}
+    if len(index) != count or len(index) != len(rows) or any(
+        not key or key != key.strip() for key in index
+    ):
+        raise ValueError(f"Invalid or duplicate master key: {field}")
+    return index
+
+
+def reconcile_sales(sales, receivables, products, customers, channels):
+    # The synthetic v1 contract records gross sales at list price and
+    # invoices net of returns and discounts, in whole VND.
+    billed = defaultdict(int)
+    for row in sales:
+        sku, customer = row["sku_id"], row["customer_id"]
+        if sku not in products or customer not in customers or row["channel_id"] not in channels:
+            raise ValueError(f"Unknown sales dimension on {row['line_id']}")
+        if row["region"] != customers[customer]["region"]:
+            raise ValueError(f"Customer region mismatch on {row['line_id']}")
+        price = n(products[sku], "list_price")
+        units, gross, discount, returns, net = (
+            n(row, key) for key in ("units", "gross_sales", "discount", "returns", "net_sales")
+        )
+        if price <= 0 or any(x < 0 or not x.is_integer()
+                             for x in (price, units, gross, discount, returns, net)):
+            raise ValueError(f"Invalid sales quantity or amount on {row['line_id']}")
+        if gross != units * price:
+            raise ValueError(f"Gross sales mismatch on {row['line_id']}")
+        billed[row["month"], customer] += int(net)
+    for row in receivables:
+        key = row["month"], row["customer_id"]
+        if key[1] not in customers or n(row, "invoiced") != billed.pop(key, 0):
+            raise ValueError(f"Receivables differ from net sales for {key}")
+    if billed:
+        raise ValueError(f"Missing receivables for {next(iter(billed))}")
+
+
 def inventory_close(row, opening):
     cost = n(row,"unit_cost")
     closing = n(row,"closing_units")
@@ -68,6 +105,11 @@ def main():
     if len({row['line_id'] for row in sales if row['line_id'].strip()}) != len(sales):
         raise ValueError('Duplicate or missing sales line')
     validate_sales(sales,months,manifest)
+    ar = read(args.input_dir/"receivables.csv")
+    reconcile_sales(sales, ar,
+                    master_index(read(args.input_dir/"product_master.csv"), "sku_id", manifest["sku_count"]),
+                    master_index(read(args.input_dir/"customer_master.csv"), "customer_id", manifest["customer_count"]),
+                    master_index(read(args.input_dir/"channel_master.csv"), "channel_id", manifest["channel_count"]))
     # Entity counts in the v1 generator contract, independent of the files under test.
     expected = {'debt.csv':2, 'inventory.csv':2*manifest['sku_count'],
                 'payables.csv':4, 'receivables.csv':manifest['customer_count']}
@@ -76,7 +118,8 @@ def main():
         if abs(n(r,"net_sales")-(n(r,"gross_sales")-n(r,"discount")-n(r,"returns")))>0.5: errors.append(f"sales_net row {i}")
         if abs(n(r,"contribution_margin")-(n(r,"net_sales")-n(r,"cogs")-n(r,"freight")-n(r,"payment_fee")-n(r,"commission")-n(r,"trade_spend")))>0.5: errors.append(f"contribution_margin row {i}")
     for table,keys in [("inventory.csv",("warehouse_id","sku_id")),("receivables.csv",("customer_id",)),("payables.csv",("supplier_id",)),("debt.csv",("facility_id",))]:
-        rows=read(args.input_dir/table); prior={}
+        rows = ar if table == "receivables.csv" else read(args.input_dir/table)
+        prior = {}
         validate_panel(table, rows, keys, months, expected[table])
         for i,r in enumerate(rows,1):
             k=tuple(r[x].strip() for x in keys); opening=n(r,{"inventory.csv":"opening_units","receivables.csv":"opening_ar","payables.csv":"opening_ap","debt.csv":"opening_balance"}[table])
