@@ -61,19 +61,28 @@ Path('queries.json').write_text(json.dumps(queries))
 print('DAX queries',len(queries))
 if 'compare' in sys.argv:
  results=json.load(open('resultsv.json',encoding='utf-8-sig'))
+ if len(results)!=len(checks):
+  raise ValueError(f"Expected {len(checks)} DAX results, received {len(results)}")
  out=[];bad=[]
  for i,(name,expected,keys) in enumerate(checks):
-  actual=results[i];assert len(actual)==len(expected),(i,name,len(actual),len(expected))
+  actual=results[i]
   errors=[];n=len(expected[0])-len(keys)
+  width=n+len(keys)
+  if any(len(row)!=width for row in actual+expected):
+   raise ValueError(f"Query {i+1} {name} expects {width} columns")
+  index={tuple(row[:n]):row for row in actual}
+  wanted={tuple(row[:n]) for row in expected}
+  if len(index)!=len(actual) or len(wanted)!=len(expected) or index.keys()!=wanted:
+   raise ValueError(f"Query {i+1} {name} has duplicate or mismatched keys")
   for row in expected:
-   result=next(t for t in actual if t[:n]==row[:n])
+   result=index[tuple(row[:n])]
    for k,x,y in zip(keys,row[n:],result[n:]):
     delta=0 if x==y else abs(x-y)
-    if delta>1e-6:bad.append((i,k,row[:n],x,y))
+    if not math.isfinite(delta) or delta>1e-6:bad.append((i,k,row[:n],x,y))
     errors.append(delta)
   out.append([i+1,name,len(actual),len(keys),len(errors),max(errors)])
  print('compared',sum(r[4] for r in out),'max',max(r[-1] for r in out),'bad',len(bad),bad[:5])
- assert not bad
+ if bad:raise ValueError(f"{len(bad)} DAX values failed reconciliation")
  with open('desktop-validation.csv','w',newline='') as f:
   writer=csv.writer(f);writer.writerow(['query','grain','rows','metrics','comparisons','max_abs_error']);writer.writerows(out)
 
